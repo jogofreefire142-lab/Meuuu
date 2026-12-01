@@ -1,26 +1,35 @@
--- ZUMHUB SMART V2 (Revisado, Sem Falhas & Ultra-Compacto)
+-- ZUMHUB SMART V2 (Edição Máxima Inteligência - Cérebro Central + Raycast + Auto Counter)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local VirtualInputManager = game:GetService("VirtualInputManager")
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 local CoreGui = game:GetService("CoreGui")
 
--- Remove versão anterior se executar duas vezes
 if CoreGui:FindFirstChild("ZumSmartV2") then
     CoreGui.ZumSmartV2:Destroy()
 end
 
--- Variáveis de Estado
+-- Estados das Funções
 local SmartHitbox = false
 local SmartCamlock = false
 local SmartDodge = false
 local SpeedAtivo = false
-local InfJumpAtivo = false
+local AutoBlockAtivo = false
+local FpsLimpo = false
 
-local TamanhoHitbox = 11
-local RaioCombate = 40
+-- Configurações de Combate
+local TamanhoHitbox = 10.5
+local RaioBusca = 42
+local RaioDesengajar = 48
+
+-- Variáveis do Cérebro Central
+local AlvoAtual = nil
 local CooldownEsquiva = false
+local CooldownFinalizador = false
+local Bloqueando = false
+local InicioBloqueio = 0
 
 -- Interface Ultra-Compacta (Arrastável)
 local ScreenGui = Instance.new("ScreenGui")
@@ -49,7 +58,6 @@ Title.TextSize = 11
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.Parent = MainBar
 
--- Botão Minimizar/Maximizar (- / +)
 local ToggleBtn = Instance.new("TextButton")
 ToggleBtn.Size = UDim2.new(0, 24, 0, 22)
 ToggleBtn.Position = UDim2.new(1, -27, 0.5, -11)
@@ -61,7 +69,6 @@ ToggleBtn.TextSize = 14
 ToggleBtn.Parent = MainBar
 Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 6)
 
--- Gaveta Retrátil
 local DropFrame = Instance.new("Frame")
 DropFrame.Size = UDim2.new(1, 0, 0, 192)
 DropFrame.Position = UDim2.new(0, 0, 1, 4)
@@ -99,30 +106,36 @@ local function CriarBotao(nome, ordem, callback)
     end)
 end
 
--- 1. Smart Hitbox
+-- Restaura Hitbox de todos os jogadores
+local function LimparTodasHitboxes()
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = p.Character.HumanoidRootPart
+            hrp.Size = Vector3.new(2, 2, 1)
+            hrp.Transparency = 1
+        end
+    end
+end
+
+-- 1. Smart Hitbox (Direcionada ao Alvo Único)
 CriarBotao("Smart Hitbox", 0, function(v)
     SmartHitbox = v
     if not v then
-        for _, p in pairs(Players:GetPlayers()) do
-            if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
-                p.Character.HumanoidRootPart.Size = Vector3.new(2, 2, 1)
-                p.Character.HumanoidRootPart.Transparency = 1
-            end
-        end
+        LimparTodasHitboxes()
     end
 end)
 
--- 2. Smart Camlock
+-- 2. Smart Camlock (Preditivo + Finalizador)
 CriarBotao("Smart Camlock", 1, function(v)
     SmartCamlock = v
 end)
 
--- 3. Auto Esquiva
+-- 3. Auto Esquiva (Direcional Segura via Raycast)
 CriarBotao("Auto Esquiva", 2, function(v)
     SmartDodge = v
 end)
 
--- 4. Velocidade Extra (Segura contra reset do jogo)
+-- 4. Speed Boost Natural
 CriarBotao("Speed Boost", 3, function(v)
     SpeedAtivo = v
     local char = LocalPlayer.Character
@@ -131,12 +144,16 @@ CriarBotao("Speed Boost", 3, function(v)
     end
 end)
 
--- 5. Pulo Infinito
-CriarBotao("Pulo Infinito", 4, function(v)
-    InfJumpAtivo = v
+-- 5. Auto Block + Counter Punitivo
+CriarBotao("Auto Block", 4, function(v)
+    AutoBlockAtivo = v
+    if not v and Bloqueando then
+        Bloqueando = false
+        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F, false, game)
+    end
 end)
 
--- 6. Botão FPS Boost
+-- 6. Botão FPS Boost (100% Permitido e Seguro)
 local FpsBtn = Instance.new("TextButton")
 FpsBtn.Size = UDim2.new(0.9, 0, 0, 26)
 FpsBtn.Position = UDim2.new(0.05, 0, 0, 158)
@@ -148,53 +165,163 @@ FpsBtn.TextSize = 11
 FpsBtn.Parent = DropFrame
 Instance.new("UICorner", FpsBtn).CornerRadius = UDim.new(0, 6)
 
+local function OtimizarObjeto(obj)
+    if obj:IsA("BasePart") then
+        obj.Material = Enum.Material.SmoothPlastic
+        obj.CastShadow = false
+        obj.Reflectance = 0
+    elseif obj:IsA("Decal") or obj:IsA("Texture") then
+        obj.Transparency = 1
+    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+        obj.Enabled = false
+    elseif obj:IsA("Explosion") then
+        obj.BlastPressure = 1
+        obj.BlastRadius = 1
+    end
+end
+
 FpsBtn.MouseButton1Click:Connect(function()
-    for _, obj in pairs(workspace:GetDescendants()) do
-        if obj:IsA("BasePart") then
-            obj.Material = Enum.Material.SmoothPlastic
-            obj.CastShadow = false
-        elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") then
-            obj.Enabled = false
+    if FpsLimpo then return end
+    FpsLimpo = true
+    FpsBtn.Text = "⏳ Otimizando..."
+
+    Lighting.GlobalShadows = false
+    Lighting.FogEnd = 9e9
+    Lighting.Brightness = 1
+    Lighting.EnvironmentDiffuseScale = 0
+    Lighting.EnvironmentSpecularScale = 0
+
+    for _, efeito in pairs(Lighting:GetChildren()) do
+        if efeito:IsA("PostEffect") or efeito:IsA("BloomEffect") or efeito:IsA("BlurEffect") or efeito:IsA("DepthOfFieldEffect") or efeito:IsA("SunRaysEffect") then
+            efeito.Enabled = false
         end
     end
-    FpsBtn.Text = "✅ Lag Limpo!"
-end)
 
--- Evento do Pulo Infinito
-UserInputService.JumpRequest:Connect(function()
-    if InfJumpAtivo then
-        local char = LocalPlayer.Character
-        if char and char:FindFirstChildOfClass("Humanoid") then
-            char:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+    local terrain = workspace:FindFirstChildOfClass("Terrain")
+    if terrain then
+        terrain.WaterWaveSize = 0
+        terrain.WaterWaveSpeed = 0
+        terrain.WaterReflectance = 0
+        terrain.WaterTransparency = 0
+    end
+
+    local objetos = workspace:GetDescendants()
+    for i, obj in ipairs(objetos) do
+        OtimizarObjeto(obj)
+        if i % 300 == 0 then
+            task.wait()
         end
     end
+
+    workspace.DescendantAdded:Connect(function(novoObj)
+        if FpsLimpo then
+            OtimizarObjeto(novoObj)
+        end
+    end)
+
+    FpsBtn.Text = "✅ FPS Otimizado!"
+    FpsBtn.BackgroundColor3 = Color3.fromRGB(25, 85, 50)
 end)
 
--- Busca Alvo Inteligente no Raio de Combate
-local function BuscarAlvoInteligente()
-    local meuChar = LocalPlayer.Character
-    if not meuChar or not meuChar:FindFirstChild("HumanoidRootPart") then return nil end
-    local minhaPos = meuChar.HumanoidRootPart.Position
+-- Cérebro Central: Valida e Elege o Alvo Prioritário Único
+local function AtualizarAlvoPrioritario(meuHrp)
+    if AlvoAtual and AlvoAtual.Parent then
+        local hum = AlvoAtual.Parent:FindFirstChild("Humanoid")
+        local dist = (meuHrp.Position - AlvoAtual.Position).Magnitude
+        if hum and hum.Health > 0 and dist <= RaioDesengajar then
+            return AlvoAtual, dist
+        end
+    end
 
+    AlvoAtual = nil
     local melhorAlvo = nil
-    local menorDist = RaioCombate
+    local melhorScore = math.huge
+    local distFinal = math.huge
 
     for _, p in pairs(Players:GetPlayers()) do
         if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = p.Character.HumanoidRootPart
             local hum = p.Character:FindFirstChild("Humanoid")
             if hum and hum.Health > 0 then
-                local dist = (minhaPos - p.Character.HumanoidRootPart.Position).Magnitude
-                if dist < menorDist then
-                    menorDist = dist
-                    melhorAlvo = p.Character.HumanoidRootPart
+                local dist = (meuHrp.Position - hrp.Position).Magnitude
+                if dist <= RaioBusca then
+                    -- Pontuação inteligente: prioriza proximidade + pouca vida
+                    local score = dist + (hum.Health * 0.25)
+                    if score < melhorScore then
+                        melhorScore = score
+                        melhorAlvo = hrp
+                        distFinal = dist
+                    end
                 end
             end
         end
     end
-    return melhorAlvo
+
+    AlvoAtual = melhorAlvo
+    return AlvoAtual, distFinal
 end
 
--- Loop Principal Seguro
+-- Verifica animação de golpe em inimigos muito próximos
+local function VerificarAtaqueProximo(meuHrp)
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = p.Character.HumanoidRootPart
+            local hum = p.Character:FindFirstChild("Humanoid")
+            if hum and hum.Health > 0 then
+                local dist = (meuHrp.Position - hrp.Position).Magnitude
+                if dist <= 18 then
+                    local animator = hum:FindFirstChildOfClass("Animator")
+                    if animator then
+                        for _, track in pairs(animator:GetPlayingAnimationTracks()) do
+                            if track.IsPlaying and (track.Priority == Enum.AnimationPriority.Action or track.Priority == Enum.AnimationPriority.Action2) then
+                                return true
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- Sensor Raycast para Esquiva Direcional Segura (Evita cair fora do mapa ou bater em parede)
+local function ExecutarEsquivaSegura(meuChar, meuHrp)
+    local rayParams = RaycastParams.new()
+    rayParams.FilterDescendantsInstances = {meuChar}
+    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+    local direcoes = {
+        meuHrp.CFrame.LookVector * -16, -- Trás
+        meuHrp.CFrame.RightVector * 16,  -- Direita
+        meuHrp.CFrame.RightVector * -16  -- Esquerda
+    }
+
+    for _, dir in ipairs(direcoes) do
+        local destino = meuHrp.Position + dir + Vector3.new(0, 2, 0)
+        local bateuParede = workspace:Raycast(meuHrp.Position, dir, rayParams)
+        local temChao = workspace:Raycast(destino, Vector3.new(0, -15, 0), rayParams)
+
+        if not bateuParede and temChao then
+            meuHrp.CFrame = CFrame.new(destino, destino + meuHrp.CFrame.LookVector)
+            return
+        end
+    end
+
+    -- Fallback seguro para cima/trás curto
+    meuHrp.CFrame = meuHrp.CFrame * CFrame.new(0, 3, 10)
+end
+
+-- Dispara Contra-Ataque Rápido (M1) após defender golpe
+local function ExecutarCounter()
+    task.defer(function()
+        VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 1)
+        task.wait(0.05)
+        VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 1)
+    end)
+end
+
+-- Loop Principal Coordenado
 RunService.RenderStepped:Connect(function()
     local meuChar = LocalPlayer.Character
     if not meuChar then return end
@@ -202,20 +329,38 @@ RunService.RenderStepped:Connect(function()
     local meuHum = meuChar:FindFirstChild("Humanoid")
     if not meuHrp or not meuHum or meuHum.Health <= 0 then return end
 
-    -- Mantém a velocidade ativa mesmo após usar golpes
-    if SpeedAtivo and meuHum.WalkSpeed < 28 then
-        meuHum.WalkSpeed = 28
+    -- Atualiza o Alvo Único Prioritário
+    local alvo, distAlvo = AtualizarAlvoPrioritario(meuHrp)
+
+    -- 1. Auto Block Dinâmico + Counter Punitivo
+    if AutoBlockAtivo then
+        local sofrendoAtaque = VerificarAtaqueProximo(meuHrp)
+        if sofrendoAtaque and not Bloqueando then
+            Bloqueando = true
+            InicioBloqueio = tick()
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F, false, game)
+        elseif Bloqueando and (not sofrendoAtaque or (tick() - InicioBloqueio) > 1.1) then
+            Bloqueando = false
+            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F, false, game)
+            if not sofrendoAtaque then
+                ExecutarCounter()
+            end
+        end
     end
 
-    -- Hitbox Inteligente (Apenas perto)
+    -- 2. Speed Boost Natural
+    if SpeedAtivo and meuHum.WalkSpeed < 26 then
+        meuHum.WalkSpeed = 26
+    end
+
+    -- 3. Hitbox Direcionada (Expande apenas no Alvo Prioritário)
     if SmartHitbox then
         for _, p in pairs(Players:GetPlayers()) do
             if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
                 local hrp = p.Character.HumanoidRootPart
-                local dist = (meuHrp.Position - hrp.Position).Magnitude
-                if dist <= 50 then
+                if alvo and hrp == alvo then
                     hrp.Size = Vector3.new(TamanhoHitbox, TamanhoHitbox, TamanhoHitbox)
-                    hrp.Transparency = 0.8
+                    hrp.Transparency = 0.82
                     hrp.BrickColor = BrickColor.new("Really red")
                     hrp.CanCollide = false
                 else
@@ -226,19 +371,29 @@ RunService.RenderStepped:Connect(function()
         end
     end
 
-    -- Camlock Suave Inteligente
-    if SmartCamlock then
-        local alvo = BuscarAlvoInteligente()
-        if alvo then
-            local novaCam = CFrame.new(Camera.CFrame.Position, alvo.Position)
-            Camera.CFrame = Camera.CFrame:Lerp(novaCam, 0.35)
+    -- 4. Camlock Preditivo + Finalizador de Baixa Vida
+    if alvo and alvo.Parent then
+        local alvoHum = alvo.Parent:FindFirstChild("Humanoid")
+
+        if SmartCamlock then
+            local posPrevista = alvo.Position + (alvo.AssemblyLinearVelocity * 0.13)
+            local novaCam = CFrame.new(Camera.CFrame.Position, posPrevista)
+            Camera.CFrame = Camera.CFrame:Lerp(novaCam, 0.42)
+        end
+
+        -- Finalizador: avança se o alvo estiver com < 15% de vida tentando fugir
+        if SmartCamlock and alvoHum and alvoHum.Health > 0 and alvoHum.Health < 15 and distAlvo > 12 and distAlvo <= 28 and not CooldownFinalizador then
+            CooldownFinalizador = true
+            local dirAvanco = (alvo.Position - meuHrp.Position).Unit
+            meuHrp.CFrame = CFrame.new(meuHrp.Position + (dirAvanco * 10), alvo.Position)
+            task.delay(3.5, function() CooldownFinalizador = false end)
         end
     end
 
-    -- Auto-Esquiva quando vida < 30%
-    if SmartDodge and meuHum.Health < 30 and not CooldownEsquiva then
+    -- 5. Auto-Esquiva Direcional Segura (Raycast)
+    if SmartDodge and meuHum.Health < 30 and distAlvo <= 20 and not CooldownEsquiva then
         CooldownEsquiva = true
-        meuHrp.CFrame = meuHrp.CFrame * CFrame.new(0, 2, 18)
+        ExecutarEsquivaSegura(meuChar, meuHrp)
         task.delay(4, function() CooldownEsquiva = false end)
     end
 end)
