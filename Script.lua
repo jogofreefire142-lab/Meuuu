@@ -1,680 +1,244 @@
-{
-    "CSGLevelOfDetailSwitchingDistanceL23": "0",
-    "CSGLevelOfDetailSwitchingDistanceL12": "0",
-    "CSGLevelOfDetailSwitchingDistanceL34": "0",
-    "CSGLevelOfDetailSwitchingDistance": "0",
+-- ZUMHUB SMART V2 (Revisado, Sem Falhas & Ultra-Compacto)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local CoreGui = game:GetService("CoreGui")
 
-    "DebugLimitMinTextureResolutionWhenSkipMips": "10",
-    "DebugForceFSMCPULightCulling": "True",
-    "DebugTextureManagerSkipMips": "10",
-    "DebugDisplayFPS": "True",
-    "DebugSkyGray": "True",
+-- Remove versão anterior se executar duas vezes
+if CoreGui:FindFirstChild("ZumSmartV2") then
+    CoreGui.ZumSmartV2:Destroy()
+end
 
-    "DFFlagLocalizationTableAnalyticsSenderRequeueFailedEntries": "False",
-    "DFFlagSafetyServiceScreenshotAvatarIdHumanoidDescCapture": "True",
-    "DFFlagAvatarChatServiceUserPermissionsAudioEligible": "False",
-    "DFFlagTeleportClientAssetPreloadingDoingExperiment2": "True",
-    "DFFlagHumanoidReplicateSimulated2TurnOffLocalState": "False",
-    "DFFlagAllowRegistrationOfAnimationClipInCoreScripts": "true",
-    "DFFlagEnablePerfDataCoreCategoryTimersCollection2": "False",
-    "DFFlagSimSolverImprovedPartialSleepDefaultEnabled": "False",
-    "DFFlagTeleportClientAssetPreloadingDoingExperiment": "True",
-    "DFFlagDebugRakPeerReceiveCountDistributedPackets": "False",
-    "DFFlagAvatarChatServiceUserPermissionsAudioOptIn": "False",
-    "DFFlagAcceleratorUpdateOnPropsAndValueTimeChange": "True",
-    "DFFlagReportHumanoidRigAndModelTypeIfDifferent": "False",
-    "DFFlagEnablePerfDataSubsystemTimersCollection2": "False",
-    "DFFlagDebugPhysicsSenderDoesNotShrinkSimRadius": "True",
-    "DFFlagTeleportClientAssetPreloadingEnabledIXP2": "True",
-    "DFFlagEnableExperienceNotificationOptInPrompt": "False",
-    "DFFlagTeleportClientAssetPreloadingEnabledIXP": "True",
-    "DFFlagNotificationServiceIsConnectedProperty": "False",
-    "DFFlagDebugRemoteRequestEnableAllTimerGroups": "False",
-    "DFFlagAnimatorRetargetInterpolateFKCorrection": "True",
-    "DFFlagPerformanceControlEnableMemoryProbing3": "True",
-    "DFFlagWebrtcSendPacketsOnWorkerThreadEnabled": "True",
-    "DFFlagOnlyDecrementCompletenessIfReplicating": "True",
-    "DFFlagDebugLargeReplicatorDisableCompression": "True",
-    "DFFlagDebugHumanoidUseMeshCollisionFidelity": "True",
-    "DFFlagTeleportClientAssetPreloadingEnabled9": "True",
-    "DFFlagPlayerHumanoidPropertyUpdateRestrict": "False",
-    "DFFlagSimSolverUpdateImprovedSleepEnabled": "False",
-    "DFFlagDebugAuroraAllowAdaptiveTimestepping": "True",
-    "DFFlagDebugSimAdaptiveEnable60HzHumanoids": "False",
-    "DFFlagAudioEnableVolumetricPanningForPolys": "True",
-    "DFFlagRccLoadSoundLengthTelemetryEnabled": "False",
-    "DFFlagPhysicsMechanismCacheOptimizeAlloc": "True",
-    "DFFlagReplicatorCheckReadTableCollisions": "True",
-    "DFFlagBrowserTrackerIdTelemetryEnabled": "False",
-    "DFFlagHttpPointsReporterUseCompression": "False",
-    "DFFlagAssetPreloadingUrlVersionEnabled2": "True",
-    "DFFlagDebugLargeReplicatorForceFullSend": "True",
-    "DFFlagEnablePerfRenderStatsCollection2": "false",
-    "DFFlagDebugLargeReplicatorDisableDelta": "true",
-    "DFFlagRakNetEnsureAckSendLoopIsFinite": "False",
-    "DFFlagDebugForceHumanoidSimulateAlways": "True",
-    "DFFlagReplicatorSeparateVarThresholds": "True",
-    "DFFlagReportAssetRequestV1Telemetry": "False",
-    "DFFlagReplicatorKickRecvVariantSpeed": "True",
-    "DFFlagGraphicsQualityUsageTelemetry": "False",
-    "DFFlagTextureQualityOverrideEnabled": "True",
-    "DFFlagJointIrregularityOptimization": "True",
-    "DFFlagEnableAnimatorRetargetingMode": "True",
-    "DFFlagAudioToggleVolumetricPanning": "True",
-    "DFFlagDebugPrintDataPingBreakDown": "False",
-    "DFFlagHumanoidReplicateSimulated2": "True",
-    "DFFlagSkipReadDiskCacheRedirects": "true",
-    "DFFlagEnablePercentileTelemetry": "False",
-    "DFFlagTeleportPreloadingMetrics5": "True",
-    "DFFlagDebugUpdateClientChannelB": "false",
-    "DFFlagAudioUseVolumetricPanning": "True",
-    "DFFlagDebugDrawBroadPhaseAABBs": "False",
-    "DFFlagSimOptimizeHumanoidPlayer": "True",
-    "DFFlagCLI46794SendToTelemetry": "False",
-    "DFFlagReportHumanoidRigUpdate": "False",
-    "DFFlagSampleAndRefreshRakPing": "True",
-    "DFFlagDisableFastLogTelemetry": "True",
-    "DFFlagTrackNetworkSenderStall": "True",
-    "DFFlagEnableTexturePreloading": "True",
-    "DFFlagReplicateCreateToPlayer": "True",
-    "DFFlagDebugSkipMeshVoxelizer": "True",
-    "DFFlagDebugOverrideDPIScale": "False",
-    "DFFlagReplicatorDisKickSize": "True",
-    "DFFlagEnableSoundPreloading": "True",
-    "DFFlagEnableMeshPreloading2": "True",
-    "DFFlagRakNetStaleSendQueue": "True",
-    "DFFlagOptimizePartsInPart": "True",
-    "DFFlagDebugPauseVoxelizer": "True",
-    "DFFlagAssetPreloadingIXP": "True",
-    "DFFlagRakNetEnablePoll": "True",
-    "DFFlagHumanoidSimWorld": "True",
-    "DFFlagSimCSG3DCDStats": "False",
-    "DFFlagDisableDPIScale": "True",
-    "DFFlagDebugPerfMode": "True",
-    "DFFlagPredictedOOM": "False",
-    "DFFlagDebugSkyGray": "True",
+-- Variáveis de Estado
+local SmartHitbox = false
+local SmartCamlock = false
+local SmartDodge = false
+local SpeedAtivo = false
+local InfJumpAtivo = false
 
-    "DFIntLocalizationTableAnalyticsSenderClientToServerSampleRateHundrethsPercent": "7500",
-    "DFIntLocalizationTableAnalyticsSenderServerToHttpSampleRateHundrethsPercent": "100",
-    "DFIntLocalizationTableAnalyticsSenderMaxToBeProcessedQueueSizeServer": "200",
-    "DFIntLocalizationTableAnalyticsSenderMaxToBeProcessedQueueSizeClient": "100",
-    "DFIntAvatarFacechatReplicationOverRCCTelemetryThrottleHundrethsPercent": "0",
-    "DFIntHumanoidNetworkOwnershipChangeEventIngestThrottleHundrethsPercent": "1",
-    "DFIntLocalizationTableAnalyticsSenderClientToHttpMinHundrethsPercent": "5",
-    "DFIntLocalizationTableAnalyticsSenderMaxPlayerIntegrityListSize": "100",
-    "DFIntReplicationFocusNouExtentsSizeCutoffForPauseStuds": "2147483647",
-    "DFIntClientLightingTechnologyChangedTelemetryHundredthsPercent": "0",
-    "DFIntDynamicTranslationSenderMaxEntriesPerHttpMessage": "147483647",
-    "DFIntConnectionLostDisconnectReasonInfluxHundredthsPercentage": "0",
-    "DFIntSignalRCoreHubConnectionDisconnectInfoHundredthsPercent": "10",
-    "DFIntNetworkStopProducingPacketsToProcessThresholdMs": "2147483647",
-    "DFIntLocalizationTableAnalyticsSenderMaxEntriesPerRemoteEvent": "5",
-    "DFIntLocalizationTableAnalyticsSenderMaxBytesPerSecondClient": "1",
-    "DFIntTeleportClientAssetPreloadingHundredthsPercentage2": "100000",
-    "DFIntLocalizationTableAnalyticsSenderMaxBytesPerSecondServer": "1",
-    "DFIntDynamicTranslationSenderMaxBytesPerHttpMessage": "147483647",
-    "DFIntLocalizationTableAnalyticsSenderMaxServerQueueSize": "15000",
-    "DFIntGraphicsOptimizationModePerformanceScalePercent": "10000000",
-    "DFIntLocalizationTableAnalyticsSenderClientToHttpScale": "500000",
-    "DFIntTeleportClientAssetPreloadingHundredthsPercentage": "100000",
-    "DFIntDynamicTranslationSenderMaxBytesPerSecondServer": "10000000",
-    "DFIntPerformanceControlTextureQualityExponentTenThousandths": "0",
-    "DFIntRakNetApplicationFeedbackScaleUpFactorHundredthPercent": "0",
-    "DFIntNetworkStreamingGCUrgentMaxMicroSecondLimitPartsModels": "0",
-    "DFIntHumanoidStateChangeEventIngestThrottleHundrethsPercent": "1",
-    "DFIntHttpParallelLimit_RequestExperienceNotificationService": "0",
-    "DFIntDynamicTranslationSenderServerLRUMaxSizeBytes": "100000000",
-    "DFIntRakNetClockDriftAdjustmentPerPingMillisecond": "2139999999",
-    "DFIntDynamicTranslationSenderMaxBytesPerSecondClient": "1000000",
-    "DFIntDebugAdditionalNumberOfMipsToSkipForNonAlbedoTextures": "0",
-    "DFIntCloseReplicationDataAliveForAllHundredthsPercentage": "90",
-    "DFIntServerBandwidthPlayerSampleRateFacsOverride": "2147483647",
-    "DFIntBandwidthManagerFeedbackInfluxHundredthsPercentage": "100",
-    "DFIntGameNetPVHeaderRotationalVelocityZeroCutoffExponent": "-1",
-    "DFIntLocalizationTableAnalyticsSenderMaxClientQueueSize": "500",
-    "DFIntLocalizationTableAnalyticsSenderClientToHttpOffset": "-10",
-    "DFIntHttpRbxApiRequestsPerMinutePerPlayerInServerLimit": "150",
-    "DFIntVoiceChatMaxRecordedDataDeliveryIntervalMs": "2147483647",
-    "DFIntAnimatorRetargetInterpolateFKCorrectionMaxAngleDeg": "50",
-    "DFIntBgUpdateRedirectsHttpErrInfluxHundredthsPercentage": "70",
-    "DFIntBgUpdateRedirectsRejectInfluxHundredthsPercentage": "70",
-    "DFIntSimAdaptiveHumanoidPDControllerSubstepMultiplier": "150",
-    "DFIntDynamicTranslationSenderMaxEntriesPerRemoteEvent": "100",
-    "DFIntMegaReplicatorNetworkQualityProcessorUnit": "2147483647",
-    "DFIntAnimatorRetargetInterpolateFKCorrectionMinAngleDeg": "3",
-    "DFIntRakNetApplicationFeedbackInitialSpeedBPS": "2139999999",
-    "DFIntGameNetPVHeaderRotationOrientIdToleranceExponent": "-1",
-    "DFIntReportRecordingDeviceInfoRateHundredthsPercentage": "0",
-    "DFIntNetworkStreamingGCMaxMicroSecondLimitPartsModels": "0",
-    "DFIntDataSenderMaxJoinBandwidthBpsMultiplier": "2147483647",
-    "DFIntGraphicsOptimizationModePerformanceBiasPercent": "100",
-    "DFIntIncorrectlyPausedReplicationHundredthsPercentage": "0",
-    "DFIntRakNetApplicationFeedbackScaleUpThresholdPercent": "0",
-    "DFIntGameNetDontSendRedundantDeltaThresholdMillionth": "-1",
-    "DFIntGameNetPVHeaderLinearVelocityZeroCutoffExponent": "-1",
-    "DFIntRakNetResendScaleBackFactorHundredthsPercent": "6500",
-    "DFIntRaknetBandwidthInfluxHundredthsPercentageV2": "10000",
-    "DFIntSimLevitationAirModeFakeTurningImpulse": "1147483647",
-    "DFIntInterpolationFrameRotVelocityThresholdMillionth": "1",
-    "DFIntReportOutputDeviceInfoRateHundredthsPercentage": "0",
-    "DFIntCLI46794SendInputTelemetryHundredthsPercentage": "0",
-    "DFIntTimestepArbiterAccelerationModelFactorThou": "50000",
-    "DFIntDynamicTranslationSenderMaxEntrySizeBytes": "200000",
-    "DFIntThrottlingPredictionAccelerationHoldThousandth": "2",
-    "DFIntHumanoidFloorManualFrictionVelocityMultValue": "250",
-    "DFIntJoinDataItemEstimatedCompressionRatioHundreths": "0",
-    "DFIntTimestepArbiterAngAccelerationThresholdThou": "2000",
-    "DFIntBandwidthManagerApplicationDefaultBps": "2147483647",
-    "DFIntGameNetDontSendRedundantDeltaPositionMillionth": "0",
-    "DFIntRakNetApplicationFeedbackMaxSpeedBPS": "2139999999",
-    "DFIntReplicatorCountLimitInfluxHundrethsPercentage": "0",
-    "DFIntReplicatorVariantContainerCountLimit": "2147483647",
-    "DFIntGraphicsOptimizationModeMinFrameTimeTargetMs": "25",
-    "DFIntGraphicsOptimizationModeMaxFrameTimeTargetMs": "20",
-    "DFIntGameNetPVHeaderTranslationZeroCutoffExponent": "-1",
-    "DFIntDataSenderMaxBandwidthBpsMultiplier": "2147483647",
-    "DFIntBatchThumbnailAllowedExternalTimedOutRetries": "1",
-    "DFIntGraphicsOptimizationModeFRMFrameRateTarget": "144",
-    "DFIntPerformanceControlTextureQualityBestUtility": "-1",
-    "DFIntInterpolationFrameVelocityThresholdMillionth": "1",
-    "DFIntClusterSenderMaxUpdateBandwidthBpsScaling": "1000",
-    "DFIntNetworkClusterPacketCacheNumParallelTasks": "128",
-    "DFIntSignalRHubConnectionHeartbeatTimerRateMs": "1000",
-    "DFIntAnimatorRetargetSkipLowerBodyIKDistance10x": "50",
-    "DFIntGameNetCompressionLodByteBudgetThresholdPct": "0",
-    "DFIntNetworkStreamingGCUrgentMaxMicroSecondLimit": "0",
-    "DFIntBandwidthManagerDataSenderMaxWorkCatchupMs": "15",
-    "DFIntAirControllerTurningResponsiveness": "2147483647",
-    "DFIntReplicatorDataPingReportHundredthPercentage": "5",
-    "DFIntExperienceSignalsIngestMaxEventsPerBatch": "500",
-    "DFIntDebugLimitMinTextureResolutionWhenSkipMips": "4",
-    "DFIntClusterSenderMaxJoinBandwidthBpsScaling": "1000",
-    "DFIntMemoryUtilityCurveBaseHundrethsPercent": "10000",
-    "DFIntReplicatorVariantKickRateLimitMax": "2147483647",
-    "DFIntSimSolverImprovedPartialSleepAngularWeight": "0",
-    "DFIntClusterSenderMaxUpdateBandwidthBps": "100000000",
-    "DFIntHumanoidSimWorldReportPercentageHundredths": "1",
-    "DFIntMaxReceiveToDeserializeLatencyMilliseconds": "1",
-    "DFIntTrackCountryRegionAPIHundredthsPercent": "10000",
-    "DFIntClusterEstimatedCompressionRatioHundredths": "0",
-    "DFIntRakNetSelectUnblockSocketWriteDurationMs": "10",
-    "DFIntPhysicsAnalyticsHighFrequencyIntervalSec": "20",
-    "DFIntTouchSenderMaxBandwidthBpsScaling": "104857600",
-    "DFIntNetworkPhysicsSenderHaltReportThrottleHP": "10",
-    "DFIntReplicationVariantKickLimitBytes": "2147483647",
-    "DFIntSimSolverStatisticsHundrethsPercentage": "100",
-    "DFIntMaxNumReplicatorsToDisconnectPerFrame": "2000",
-    "DFIntCoreScriptsAnalyticsHundredthsPercentage": "0",
-    "DFIntHttpRbxApiRequestsPerMinuteServerLimit": "700",
-    "DFIntClusterSenderMaxJoinBandwidthBps": "100000000",
-    "DFIntSimSlidingVelocitySleepThreshold": "217483647",
-    "DFIntServerBandwidthPlayerSampleRate": "2147483647",
-    "DFIntTrackerDataSenderMaxBandwidthBps": "100000000",
-    "DFIntReplicationVariantLimitHundredthPercent": "0",
-    "DFIntPerformanceControlReportingPeriodInMs": "700",
-    "DFIntHttpRbxApiClientPerMinuteRequestLimit": "600",
-    "DFIntDefaultAnalyticsSenderMaxBytesPerSecond": "1",
-    "DFIntClientReplicatorStatsEventsThrottleHP": "100",
-    "DFIntParallelAdaptiveInterpolationBatchCount": "1",
-    "DFIntHACDPointSampleDistApartTenths": "2147483647",
-    "DFIntClientNetworkInfluxHundredthsPercentage": "0",
-    "DFIntBatchThumbnailExponentialInitialWaitMs": "20",
-    "DFIntServerAutomaticNetworkOwnershipBufferMs": "0",
-    "DFIntSignalRHubConnectionConnectTimeoutMs": "7000",
-    "DFIntClientPacketUnhealthyContEscMsPerSecond": "1",
-    "DFIntReportHumanoidRigPercentageHundredths": "100",
-    "DFIntReplicatorDataPingReportThrottleSeconds": "5",
-    "DFIntSimSolverImprovedPartialSleepTolerance": "0",
-    "DFIntRaknetBandwidthPingSendEveryXSeconds": "300",
-    "DFIntLargeDataSenderMaxBandwidthBps": "100000000",
-    "DFIntDataSenderMaxJoinBandwidthBps": "2147483647",
-    "DFIntSimCSG3DCDRecomputeTotalWaitMiliSec": "5000",
-    "DFIntReplicatorDataPingReportThresholdMs": "5000",
-    "DFIntClientPacketHealthyAllocationPercent": "100",
-    "DFIntPerformanceControlFrameTimeMaxUtility": "-1",
-    "DFIntNetworkDataSenderHaltReportThrottleHP": "10",
-    "DFIntPhysicsSenderMaxBandwidthBpsScaling": "240",
-    "DFIntMaxInterpolationRecursionsBeforeCheck": "1",
-    "DFIntReplicationDataCacheNumParallelTasks": "16",
-    "DFIntTimeBetweenSendConnectionAttemptsMS": "200",
-    "DFIntPhysicsSenderMaxBandwidthBps": "2147483647",
-    "DFIntRakNetResendMaxThresholdTimeInUs": "300000",
-    "DFIntLargeDataSenderMinBandwidthBps": "10000000",
-    "DFIntNetworkStreamingGCMaxMicroSecondLimit": "0",
-    "DFIntBatchThumbnailExperiationTimeSeconds": "10",
-    "DFIntAnimationLodFacsVisibilityDenominator": "0",
-    "DFIntNetworkInProcessLimitGameplayMsClient": "1",
-    "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0",
-    "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0",
-    "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0",
-    "DFIntVisibilityCheckRayCastLimitPerFrame": "10",
-    "DFIntSignalRHubConnectionBaseRetryTimeMs": "50",
-    "DFIntMemoryUtilityCurveTotalMemoryReserve": "0",
-    "DFIntSimConstraintDataCollectionRate3": "36420",
-    "DFIntHumanoidFloorTeleportWeightValue": "10000",
-    "DFIntInitialAccelerationLatencyMultTenths": "1",
-    "DFIntSimDefaultHumanoidTimestepMultiplier": "8",
-    "DFIntRakNetResendMinThresholdTimeInUs": "80000",
-    "DFIntHttpBatchApi_MaxBatchesSentPerCyle": "10",
-    "DFIntInterpolationNumMechanismsBatchSize": "1",
-    "DFIntAudioOcclusionMaxNumQueriesPerFrame": "6",
-    "DFIntDownloadEpisodeTimerFreqeuncyInMs": "100",
-    "DFIntHttpCurlConnectionCacheSize": "134217728",
-    "DFIntInterpolationNumMechanismsPerTask": "100",
-    "DFIntBatchThumbnailMaxExponentialRetries": "2",
-    "DFIntClientPacketHealthyMsPerSecondLimit": "1",
-    "DFIntMaximumFreefallMoveTimeInTenths": "1000",
-    "DFIntAudioOcclusionMaxPiercedPrimitives": "6",
-    "DFIntHttpRbxApiMaxRetryBudgetPerMinute": "20",
-    "DFIntDataSenderMaxBandwidthBps": "2147483647",
-    "DFIntHumanoidMassScaleThresholdThou2": "1000",
-    "DFIntNetworkQualityResponderMaxWaitTime": "5",
-    "DFIntCachedPatchLoadDelayMilliseconds": "400",
-    "DFIntGameNetLocalSpaceMaxSendIndex": "100000",
-    "DFIntTouchSenderMaxBandwidthBps": "104857600",
-    "DFIntMaxProcessPacketsStepsPerCyclic": "5000",
-    "DFIntRemoteEventAbuseReportRateLimitMax": "1",
-    "DFIntSimOwnedNOUCountThresholdMillionth": "0",
-    "DFIntReplicatorJdiReportThrottlePercent": "0",
-    "DFIntOcclusionFresnelConsensusNumerator": "2",
-    "DFIntHttpRbxApiMaxThrottledQueueSize": "100",
-    "DFIntMaxProcessPacketsStepsAccumulated": "0",
-    "DFIntHumanoidMassScaleThresholdThou": "1000",
-    "DFIntSendGameServerDataMaxLen": "2147483647",
-    "DFIntNumTrackerDataToReplicatePerFrame": "4",
-    "DFIntNumFramesToKeepAfterInterpolation": "1",
-    "DFIntPhysicsNOUCountHundredth": "2147483647",
-    "DFIntCSGLevelOfDetailSwitchingDistance": "0",
-    "DFIntSignalRCoreKeepAlivePingPeriodMs": "25",
-    "DFIntGameNetDontSendRedundantNumTimes": "-1",
-    "DFIntSignalRCoreRpcQueueSize": "2147483647",
-    "DFIntHttpBatchApi_bgRefreshMaxDelayMs": "5",
-    "DFIntUserIdPlayerNameCacheSize": "33554432",
-    "DFIntBatchThumbnailJobRunsPerSecond": "500",
-    "DFIntNetworkProcessPacketThresholdMs": "-1",
-    "DFIntSendRakNetStatsInterval": "2147483647",
-    "DFIntSignalRCoreHandshakeTimeoutMs": "3000",
-    "DFIntStandardHumanoidAssyMassThou": "15999",
-    "DFIntCrashUploadToBacktracePercentage": "0",
-    "DFIntMaxAverageFrameDelayExceedFactor": "3",
-    "DFIntDebugPerformanceControlFrameTime": "2",
-    "DFIntWaitOnUpdateNetworkLoopEndedMS": "100",
-    "DFIntClientPacketMaxFrameMicroseconds": "1",
-    "DFIntSimCSG3DCDRecomputeThreashold": "150",
-    "DFIntPhysicsReceiveNumParallelTasks": "12",
-    "DFIntRagdollEarlyExitTimeTenthSecond": "1",
-    "DFIntHttpRbxApiJobFrequencyInSeconds": "1",
-    "DFIntLargePacketQueueSizeCutoffMB": "1000",
-    "DFIntMicroProfilerDpiScaleOverride": "100",
-    "DFIntRakNetPingFrequencyMillisecond": "10",
-    "DFIntItemSenderApiExMaxSizeKB": "50000000",
-    "DFIntStandardHumanoidAssyMOIThou": "31000",
-    "DFIntMaxProcessPacketsJobScaling": "10000",
-    "DFIntAnimatorThrottleMaxFramesToSkip": "1",
-    "DFIntFrameRateMSToReduceTouchEvents": "30",
-    "DFIntSignalRHeartbeatIntervalSeconds": "1",
-    "DFIntHttpRbxApiSyncRetryWaitTimeMSec": "5",
-    "DFIntRakNetStaleSendQueueTriggerMs": "250",
-    "DFIntMegaReplicatorNumParallelTasks": "12",
-    "DFIntMemoryUtilityCurveNumSegments": "100",
-    "DFIntNetworkSchemaCompressionRatio": "100",
-    "DFIntInterpolationNumParallelTasks": "16",
-    "DFIntSignalRCoreServerTimeoutMs": "20000",
-    "DFIntRakNetResendBufferArrayLength": "32",
-    "DFIntNumFramesAllowedToBeAboveError": "0",
-    "DFIntSkipSomePropertiesPermyriad": "5000",
-    "DFIntBatchThumbnailResultsSizeCap": "200",
-    "DFIntSoundVelocitySmoothingNewRatio": "2",
-    "DFIntRagdollDefaultTimerTenthSecond": "1",
-    "DFIntClientPacketExcessMicroseconds": "1",
-    "DFIntSoundVelocitySmoothingOldRatio": "5",
-    "DFIntDebugSendDistInSteps": "-2147483648",
-    "DFIntHttpRbxApiMaxRetryQueueSize": "1000",
-    "DFIntPerformanceControlFrameTimeMax": "1",
-    "DFIntNumAssetsMaxToPreload": "2147483647",
-    "DFIntTaskSchedulerJobInGameThreads": "12",
-    "DFIntRakNetNakResendDelayRttPercent": "0",
-    "DFIntMaxDataPacketPerSend": "2147483647",
-    "DFIntSignalRCoreHubMaxBackoffMs": "5000",
-    "DFIntOcclusionShelfScalarNumerator": "2",
-    "DFIntVoiceChatVolumeThousandths": "5000",
-    "DFIntSimCSG3DCDMaxNumConvexHulls": "500",
-    "DFIntInterpolationMinAssemblyCount": "1",
-    "DFIntHttpRbxApiMaxBudgetMultiplier": "2",
-    "DFIntVoiceChatRollOffMaxDistance": "300",
-    "DFIntVideoMaxNumberOfVideosPlaying": "0",
-    "DFIntSignalRCoreHubMaxElapsedMs": "5000",
-    "DFIntNetworkQualityResponderUnit": "10",
-    "DFIntDebugFRMQualityLevelOverride": "2",
-    "DFIntBufferCompressionThreshold": "100",
-    "DFIntOcclusionGainScalarNumerator": "2",
-    "DFIntMinimumNumberMechanismsForMT": "1",
-    "DFIntTaskSchedulerJobInitThreads": "12",
-    "DFIntTargetTimeDelayFacctorTenths": "1",
-    "DFIntAuroraClientInputBufferSize": "1",
-    "DFIntCliTcMaxPayloadRcv": "2147483647",
-    "DFIntRagdollSlowEnoughToNotTenth": "1",
-    "DFIntVoiceChatRollOffMinDistance": "1",
-    "DFIntRccTcMaxPayloadSnd": "2147483647",
-    "DFIntCliTcMaxPayloadSnd": "2147483647",
-    "DFIntRuntimeConcurrency": "2139999999",
-    "DFIntAuroraServerInputBufferSize": "1",
-    "DFIntRccTcMaxPayloadRcv": "2147483647",
-    "DFIntStartupTracingInfluxRollout": "0",
-    "DFIntAnimationLodFacsDistanceMax": "0",
-    "DFIntClientPacketMinMicroseconds": "1",
-    "DFIntCodecMaxIncomingPackets": "10000",
-    "DFIntWaitOnRecvFromLoopEndedMS": "100",
-    "DFIntRenderLocalLightUpdatesMax": "16",
-    "DFIntAnimationLodFacsDistanceMin": "0",
-    "DFIntTaskSchedulerTargetFps": "999999",
-    "DFIntCodecMaxOutgoingFrames": "10000",
-    "DFIntRenderingThrottleDelayInMS": "1",
-    "DFIntHttpBatchApi_cacheDelayMs": "15",
-    "DFIntPreloadTextureTimeBuget": "5000",
-    "DFIntRenderLocalLightFadeInMs": "500",
-    "DFIntInterpolationDtLimitForLod": "1",
-    "DFIntOcclusionFresnelEllipsoids": "6",
-    "DFIntAudioOcclusionUpdateRateMs": "2",
-    "DFIntSignalRCoreHubBaseRetryMs": "10",
-    "DFIntRccMaxPayloadRcv": "2147483647",
-    "DFIntRakNetMtuValue1InBytes": "1396",
-    "DFIntRccMaxPayloadSnd": "2147483647",
-    "DFIntCliMaxPayloadRcv": "2147483647",
-    "DFIntActionStationDebounceTime": "0",
-    "DFIntRakNetMtuValue3InBytes": "1100",
-    "DFIntCliMaxPayloadSnd": "2147483647",
-    "DFIntAccelerationTimeThreshold": "0",
-    "DFIntRakNetMtuValue2InBytes": "1150",
-    "DFIntHttpRbxApiMaxSyncRetries": "30",
-    "DFIntRakNetSocketSendTimeoutMs": "1",
-    "DFIntRakNetNakResendDelayMsMax": "0",
-    "DFIntRakNetMinAckGrowthPercent": "0",
-    "DFIntCanHideGuiGroupId": "32380007",
-    "DFIntMaxAcceptableUpdateDelay": "1",
-    "DFIntHttpRbxApiMaxRetryCount": "30",
-    "DFIntNetworkStreamMinGrowSize": "0",
-    "DFIntJoinDataCompressionLevel": "0",
-    "DFIntAssetPreloading": "2147483647",
-    "DFIntConnectingTimerInterval": "10",
-    "DFIntServerFramesBetweenJoins": "1",
-    "DFIntDefaultTimeoutTimeMs": "10000",
-    "DFIntBatchThumbnailMaxReqests": "3",
-    "DFIntBatchThumbnailMinWaitMs": "1",
-    "DFIntDebugRestrictGCDistance": "1",
-    "DFIntSendRakNetStatsThrottle": "2",
-    "DFIntHttpBatchApi_maxWaitMs": "40",
-    "DFIntClusterCompressionLevel": "0",
-    "DFIntBatchThumbnailMaxWaitMs": "3",
-    "DFIntDebugSimPrimalStiffness": "0",
-    "DFIntRakNetResendRttMultiple": "2",
-    "DFIntSchemaNetworkStreamSize": "0",
-    "DFIntDataSenderRate": "2147483647",
-    "DFIntClientPacketMaxDelayMs": "1",
-    "DFIntHttpBatchApi_bgDelayMs": "1",
-    "DFIntBufferCompressionLevel": "0",
-    "DFIntRakNetNakResendDelayMs": "0",
-    "DFIntHttpBatchApi_minWaitMs": "5",
-    "DFIntTextureQualityOverride": "1",
-    "DFIntSimCSG3DcdMaxContacts": "32",
-    "DFIntTaskSchedulerThreadMin": "6",
-    "DFIntRingingTimerInterval": "10",
-    "DFIntNetworkStreamInitSize": "0",
-    "DFIntS2PhysicsSenderRate": "512",
-    "DFIntRakNetSelectTimeoutMs": "1",
-    "DFIntBatchThumbnailLimit": "128",
-    "DFIntHttpBatchApi_maxReqs": "5",
-    "DFIntVoiceChatRollOffMode": "2",
-    "DFIntPredictedOOMPercent": "0",
-    "DFIntConnectionMTUSize": "900",
-    "DFIntMaxFrameBufferSize": "10",
-    "DFIntSignalRCoreTimerMs": "50",
-    "DFIntRenderShadowmapBias": "0",
-    "DFIntCharacterLoadTime": "1",
-    "DFIntMaxFramesToSend": "1",
-    "DFIntNetworkCluster": "0",
-    "DFIntSendItemLimit": "5",
-    "DFIntSSAOMipLevels": "2",
-    "DFIntRakNetLoopMs": "1",
-    "DFIntSSAO": "2",
+local TamanhoHitbox = 11
+local RaioCombate = 40
+local CooldownEsquiva = false
 
-    "DFLogNetworkSenderStallTracking": "0",
-    "DFLogSignalRCoreNetworkHandler": "0",
-    "DFLogNetworkSocketSendError": "0",
-    "DFLogNetworkPacketsReceive": "0",
-    "DFLogBatchAssetApiLog": "3",
-    "DFLogHttpTraceError": "0",
-    "DFLogHttpTraceLight": "0",
-    "DFLogHttpTrace": "0",
+-- Interface Ultra-Compacta (Arrastável)
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ZumSmartV2"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = CoreGui
 
-    "DFStringAnalyticsNS1BeaconConfig": "https://127.0.0.1:443/|g2hjxw|https://127.0.0.1:443/|g2g5dg|https://127.0.0.1:443/|148d53m",
-    "DFStringLocalizationTableAnalyticsSenderImplementationAnalyticsSuffix": "2",
-    "DFStringCrashUploadToBacktraceWindowsPlayerToken": "null",
-    "DFStringCrashUploadToBacktraceMacPlayerToken": "null",
-    "DFStringAnalyticsEventStreamUrlEndpoint": "opt-out",
-    "DFStringLightstepHTTPTransportUrlHost": "null",
-    "DFStringLightstepHTTPTransportUrlPath": "null",
-    "DFStringCrashUploadToBacktraceBaseUrl": "null",
-    "DFStringAnalyticsNS1ApplicationId": "opt-out",
-    "DFStringRobloxAnalyticsSubDomain": "opt-out",
-    "DFStringDefaultAvatarDeathType": "Ragdoll",
-    "DFStringAltHttpPointsReporterUrl": "null",
-    "DFStringHttpPointsReporterUrl": "null",
-    "DFStringRobloxAnalyticsURL": "null",
-    "DFStringTelemetryV2Url": "null",
-    "DFStringLightstepToken": "null",
+local MainBar = Instance.new("Frame")
+MainBar.Size = UDim2.new(0, 170, 0, 28)
+MainBar.Position = UDim2.new(0.4, 0, 0.05, 0)
+MainBar.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
+MainBar.BorderSizePixel = 0
+MainBar.Active = true
+MainBar.Draggable = true
+MainBar.Parent = ScreenGui
+Instance.new("UICorner", MainBar).CornerRadius = UDim.new(0, 8)
 
-    "DisablePostFx": "True",
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(0.75, 0, 1, 0)
+Title.Position = UDim2.new(0.06, 0, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "⚡ ZUM SMART V2"
+Title.TextColor3 = Color3.fromRGB(255, 70, 70)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 11
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = MainBar
 
-    "DoNotSkipMipsBasedOnSystemMemoryPS": "True",
+-- Botão Minimizar/Maximizar (- / +)
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(0, 24, 0, 22)
+ToggleBtn.Position = UDim2.new(1, -27, 0.5, -11)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.Text = "-"
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 14
+ToggleBtn.Parent = MainBar
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 6)
 
-    "EnablePowerTraceModule": "True",
+-- Gaveta Retrátil
+local DropFrame = Instance.new("Frame")
+DropFrame.Size = UDim2.new(1, 0, 0, 192)
+DropFrame.Position = UDim2.new(0, 0, 1, 4)
+DropFrame.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+DropFrame.BorderSizePixel = 0
+DropFrame.Parent = MainBar
+Instance.new("UICorner", DropFrame).CornerRadius = UDim.new(0, 8)
 
-    "FFlagFacialAnimationStreamingServiceUniverseSettingsEnableAudio": "False",
-    "FFlagFacialAnimationStreamingServiceUniverseSettingsEnableVideo": "False",
-    "FFlagFacialAnimationStreamingServiceUserSettingsOptInAudio": "False",
-    "FFlagFacialAnimationStreamingServiceUserSettingsOptInVideo": "False",
-    "FFlagPerformanceControlEnablePortTextureManagerTrimMemory": "True",
-    "FFlagHumanoidDefaultReplaceUnsafeBlockingLoadInstance": "True",
-    "FFlagToastNotificationsReceivedAndDismissedSignals": "False",
-    "FFlagNotificationButtonTypeVariantMappingEmphasis": "False",
-    "FFlagDebugNextGenReplicatorEnabledWriteCFrameColor": "true",
-    "FFlagFixTextureCompositorFramebufferManagement2": "True",
-    "FFlagGraphicsGLEnableSuperHQShadersExclusion": "False",
-    "FFlagToastNotificationsResendDisplayOnInit": "False",
-    "FFlagLocServicePerformanceAnalyticsEnabled": "False",
-    "FFlagEnableZstdDictionaryForClientSettings": "False",
-    "FFlagAnimatorRetargetSkipAnkleModification": "true",
-    "FFlagSpecifyNetworkReplicatorScopeForItems": "True",
-    "FFlagContentProviderPreloadHangTelemetry": "False",
-    "FFlagToastNotificationsUpdateEventParams": "False",
-    "FFlagEnableRemoveIsFromToastNotification": "False",
-    "FFlagUserCameraControlLastInputTypeUpdate": "True",
-    "FFlagVideoServiceAddHardwareCodecMetrics": "True",
-    "FFlagRobloxTelemetryEnableSenderCallback": "True",
-    "FFlagGraphicsGLEnableHQShadersExclusion": "False",
-    "FFlagToastNotificationsProtocolEnabled2": "False",
-    "FFlagLuaAppGamesPagePreloadingDisabled": "False",
-    "FFlagFixCountOfUnreadNotificationError": "False",
-    "FFlagTaskSchedulerLimitTargetFpsTo2402": "False",
-    "FFlagPhysicsMechanismCacheOptimizeAlloc": "True",
-    "FFlagRenderEnableGlobalInstancingD3D11": "False",
-    "FFlagISRDontReplicateHumanoidSeatStuff": "True",
-    "FFlagHandleAltEnterFullscreenManually": "False",
-    "FFlagEnableClickToMoveUsageTelemetry2": "False",
-    "FFlagRenderEnableGlobalInstancingD3D10": "True",
-    "FFlagRemovedRbxRenderingPreProcessor": "False",
-    "FFlagDebugEnableDirectAudioOcclusion2": "True",
-    "FFlagHumanoidStateUseRuntimeSyncPrims": "True",
-    "FFlagLuaAppLegacyInputSettingRefactor": "True",
-    "FFlagEnableBubbleChatFromChatService": "False",
-    "FFlagHumanoidGuidAsCompositeCacheKey2": "True",
-    "FFlagGameBasicSettingsFramerateCap5": "False",
-    "FFlagVoiceChatSendInitialBatchEmpty": "False",
-    "FFlagDebugGraphicsDisableDirect3D11": "False",
-    "FFlagHumanoidSkipMeshPartJointOffset": "True",
-    "FFlagWindowsReportAbuseNotification": "False",
-    "FFlagUserSoundsUseRelativeVelocity2": "True",
-    "FFlagNextGenReplicatorEnabledRead3": "False",
-    "FFlagDebugRenderingSetDeterministic": "True",
-    "FFlagEnableNetworkChangeTelemtry2": "False",
-    "FFlagHumanoidRigDescriptionEnabled": "True",
-    "FFlagSpecifyNetworkReplicatorScope": "True",
-    "FFlagDebugRenderCollectGpuCounters": "True",
-    "FFlagDebugGraphicsGLDisableDiscard": "True",
-    "FFlagUseNotificationsLocalization": "False",
-    "FFlagDebugGraphicsDisableVulkan11": "True",
-    "FFlagAnimationClipMemCacheEnabled": "True",
-    "FFlagEnableZstdForClientSettings": "False",
-    "FFlagDebugForceFSMCPULightCulling": "True",
-    "FFlagDebugGraphicsPreferD3D11FL10": "True",
-    "FFlagHumanoidOnlyStepInWorkspace": "False",
-    "FFlagDebugDeterministicParticles": "False",
-    "FFlagGraphicsCheckComputeSupport": "True",
-    "FFlagEnableChildrenLockFromLua2": "False",
-    "FFlagDebugGraphicsPreferVulkan": "False",
-    "FFlagEnableChildrenLockFromLua": "False",
-    "FFlagPreloadTextureItemsOption4": "True",
-    "FFlagGraphicsEnableD3D10Compute": "True",
-    "FFlagRenderGpuTextureCompressor": "True",
-    "FFlagUserUpdateInputConnections": "True",
-    "FFlagSkipReadDiskCacheRedirects": "True",
-    "FFlagDebugGraphicsDisableVulkan": "True",
-    "FFlagDebugGraphicsDisableOpenGL": "True",
-    "FFlagHighlightOutlinesOnMobile": "True",
-    "FFlagUserFixLoadAnimationError": "True",
-    "FFlagDebugLightGridShowChunks": "False",
-    "FFlagDebugGraphicsPreferOpenGL": "True",
-    "FFlagSoundsUsePhysicalVelocity": "True",
-    "FFlagGraphicsFixMsaaInGuiScene": "True",
-    "FFlagUserCameraInputRefactor3": "True",
-    "FFlagDebugGraphicsPreferD3D11": "True",
-    "FFlagQuaternionPoseCorrection": "True",
-    "FFlagProcessEventQueueOnInput": "True",
-    "FFlagLargeReplicatorEnabled9": "True",
-    "FFlagDebugForceChatDisabled": "False",
-    "FFlagDebugSkipMeshVoxelizer": "True",
-    "FFlagUserShowGuiHideToggles": "True",
-    "FFlagEnableCameraByDefault": "False",
-    "FFlagDebugForceGenerateHSR": "True",
-    "FFlagEnableQuickGameLaunch": "True",
-    "FFlagLargeReplicatorWrite5": "True",
-    "FFlagFastGPULightCulling3": "True",
-    "FFlagGuiHidingApiSupport2": "True",
-    "FFlagOptimizePartsInPart": "True",
-    "FFlagAssetPreloadingIXP": "True",
-    "FFlagReconnectDisabled": "True",
-    "FFlagUserCameraInputDt": "True",
-    "FFlagSmoothInputOffset": "True",
-    "FFlagLatencyLogging1": "false",
-    "FFlagDebugDisplayFPS": "True",
-    "FFlagDebugSSAOForce": "False",
-    "FFlagDebugGraphics": "False",
-    "FFlagAddDMLogging": "False",
-    "FFlagGraphicsASTC": "True",
-    "FFlagDebugSkyGray": "true",
-    "FFlagLuauCodegen": "True",
+local Aberto = true
+ToggleBtn.MouseButton1Click:Connect(function()
+    Aberto = not Aberto
+    DropFrame.Visible = Aberto
+    ToggleBtn.Text = Aberto and "-" or "+"
+end)
 
-    "FIntOptimizedContactPipelineSpatialHashOverlapToleranceMicro": "5000",
-    "FIntGetHumanoidDescriptionFromUserIdThrottleCountPerMinute": "3000",
-    "FIntFastClusterHumanoidWorstCaseGeometryDataBytes": "15291456",
-    "FIntGraphicsOptimizationModeMaxFrameTimeTargetMs": "16",
-    "FIntInterpolationAwareTargetTimeLerpHundredth": "100",
-    "FIntEmotesAnimationsPerPlayerCacheSize": "16777216",
-    "FIntMeshContentProviderForceCacheSize": "268435456",
-    "FIntRenderMaxShadowAtlasUsageBeforeDownscale": "1",
-    "FIntFastClusterHumanoidWorstCaseBytes": "15291456",
-    "FIntSmoothClusterTaskQueueMaxParallelTasks": "12",
-    "FIntSmoothTerrainPhysicsCacheSize": "2147483647",
-    "FIntHSRClusterSymmetryDistancePercent": "10000",
-    "FIntRakNetDatagramMessageIdArrayLength": "256",
-    "FIntHumanoidParallelMultiSubmitBatchSize": "2",
-    "FIntRakNetResendBufferArrayLength": "1600200",
-    "FIntCoordinatorPlannerStepsPerIteration": "8",
-    "FIntSmoothMouseSpringFrequencyTenths": "100",
-    "FIntMaquettesFrameRateBufferPercentage": "4",
-    "FIntTaskSchedulerMaxNumOfJobs": "2139999999",
-    "FIntFriendRequestNotificationThrottle": "0",
-    "FIntDebugFRMOptionalMSAALevelOverride": "0",
-    "FIntSimSolverResponsiveness": "2147483647",
-    "FIntFastClusterUpdateWaitingBudgetMs": "2",
-    "FIntUITextureMaxRenderTextureSize": "2048",
-    "FIntGrassMovementReducedMotionFactor": "0",
-    "FIntGraphicsTextureReductionD3D11": "100",
-    "FIntHumanoidParallelMinParallelSize": "2",
-    "FIntFixForBulkPresenceNotifications": "0",
-    "FIntDirectionalAttenuationMaxPoints": "1",
-    "FIntRuntimeMaxNumOfSemaphores": "4000000",
-    "FIntRenderMeshOptimizeVertexBuffer": "1",
-    "FIntSimWorldTaskQueueParallelTasks": "6",
-    "FIntRuntimeMaxNumOfConditions": "20000",
-    "FIntVertexSmoothingGroupTolerance": "1",
-    "FIntActivatedCountTimerMSKeyboard": "0",
-    "FIntTextureCompositorLowResFactor": "4",
-    "FIntRuntimeMaxNumOfSchedulers": "20000",
-    "FIntTaskSchedulerAutoThreadLimit": "8",
-    "FIntTerrainOTAMaxTextureSize": "2048",
-    "FIntSimCSG3DCDRecomputeStrategy": "1",
-    "FIntDebugTextureManagerSkipMips": "4",
-    "FIntNumFramesToCaptureCallStack": "1",
-    "FIntLuaGcParallelMinMultiTasks": "12",
-    "FIntHumanoidParallelThreadMax": "92",
-    "FIntRenderLocalLightUpdatesMax": "1",
-    "FIntRuntimeMaxNumOfThreads": "20000",
-    "FIntRenderLocalLightUpdatesMin": "1",
-    "FIntRuntimeMaxNumOfLatches": "20000",
-    "FIntRenderLocalLightFadeInMs": "100",
-    "FIntCameraMaxZoomDistance": "999999",
-    "FIntActivatedCountTimerMSMouse": "0",
-    "FIntRuntimeMaxNumOfMutexes": "20000",
-    "FIntActivatedCountTimerMSTouch": "1",
-    "FIntInterpolationMaxDelayMSec": "0",
-    "FIntDefaultMeshCacheSizeMB": "128",
-    "FIntUnifiedLightingBlendZone": "2",
-    "FIntRenderTextureCompositor": "0",
-    "FIntUITextureMaxUpdateDepth": "2",
-    "FIntReplicationDataLifetime": "1",
-    "FIntReportDeviceInfoRollout": "0",
-    "FIntRobloxGuiBlurIntensity": "0",
-    "FIntTaskSchedulerThreadMin": "3",
-    "FIntTerrainArraySliceSize": "0",
-    "FIntDebugForceMSAASamples": "1",
-    "FIntRenderShadowmapBias": "-1",
-    "FIntFRMMaxGrassDistance": "0",
-    "FIntTargetRefreshRate": "144",
-    "FIntFRMMinGrassDistance": "0",
-    "FIntLmsClientRollout2": "0",
-    "FIntFontSizePadding": "2",
-    "FIntSSAOMipLevels": "2",
-    "FIntGraphics": "0",
-    "FIntSSAO": "1",
+local function CriarBotao(nome, ordem, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.9, 0, 0, 26)
+    btn.Position = UDim2.new(0.05, 0, 0, 6 + (ordem * 30))
+    btn.BackgroundColor3 = Color3.fromRGB(36, 36, 44)
+    btn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    btn.Text = nome .. ": OFF"
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 11
+    btn.Parent = DropFrame
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
 
-    "FLogGraphicsDisableUnalignedDxtGPUNameBlacklist": "True",
-    "FLogIXPGraphicsOptimizationModePerformanceScale": "100",
-    "FLogGraphicsGLGpuExcludeListSuperHQShaders": "True",
-    "FLogIXPGraphicsOptimizationModeQualityScale": "0",
-    "FLogNetwork": "7",
+    local ativo = false
+    btn.MouseButton1Click:Connect(function()
+        ativo = not ativo
+        btn.Text = nome .. (ativo and ": ON" or ": OFF")
+        btn.BackgroundColor3 = ativo and Color3.fromRGB(190, 45, 45) or Color3.fromRGB(36, 36, 44)
+        btn.TextColor3 = ativo and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(220, 220, 220)
+        callback(ativo)
+    end)
+end
 
-    "FStringErrorUploadToBacktraceBaseUrl": "http://opt-out.roblox.com",
-    "FStringIXPGraphicsOptimizationModePerformanceScale": "100",
-    "FStringPerformanceSendMeasurementAPISubdomain": "opt-out",
-    "FStringRemoteAnimationSmoothingStrategy": "Extrapolation",
-    "FStringIXPGraphicsOptimizationModeQualityScale": "100",
-    "FStringGetPlayerImageDefaultTimeout": "1",
+-- 1. Smart Hitbox
+CriarBotao("Smart Hitbox", 0, function(v)
+    SmartHitbox = v
+    if not v then
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                p.Character.HumanoidRootPart.Size = Vector3.new(2, 2, 1)
+                p.Character.HumanoidRootPart.Transparency = 1
+            end
+        end
+    end
+end)
 
-    "IncludePowerSaverMode": "True",
+-- 2. Smart Camlock
+CriarBotao("Smart Camlock", 1, function(v)
+    SmartCamlock = v
+end)
 
-    "PerformanceControlTextureQualityBestUtility": "-1",
+-- 3. Auto Esquiva
+CriarBotao("Auto Esquiva", 2, function(v)
+    SmartDodge = v
+end)
 
-    "RenderUseTextureManager224": "False",
+-- 4. Velocidade Extra (Segura contra reset do jogo)
+CriarBotao("Speed Boost", 3, function(v)
+    SpeedAtivo = v
+    local char = LocalPlayer.Character
+    if not v and char and char:FindFirstChild("Humanoid") then
+        char.Humanoid.WalkSpeed = 16
+    end
+end)
 
-    "TaskSchedulerLimitTargetFpsTo2402": "False",
-    "TaskSchedulerTargetFps": "9999999",
+-- 5. Pulo Infinito
+CriarBotao("Pulo Infinito", 4, function(v)
+    InfJumpAtivo = v
+end)
 
-    "TerrainArraySliceSize": "0",
+-- 6. Botão FPS Boost
+local FpsBtn = Instance.new("TextButton")
+FpsBtn.Size = UDim2.new(0.9, 0, 0, 26)
+FpsBtn.Position = UDim2.new(0.05, 0, 0, 158)
+FpsBtn.BackgroundColor3 = Color3.fromRGB(30, 105, 60)
+FpsBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+FpsBtn.Text = "🚀 Limpar Lag (FPS)"
+FpsBtn.Font = Enum.Font.GothamBold
+FpsBtn.TextSize = 11
+FpsBtn.Parent = DropFrame
+Instance.new("UICorner", FpsBtn).CornerRadius = UDim.new(0, 6)
 
-    "TextureQualityOverrideEnabled": "True",
-    "TextureQualityOverride": "0",
+FpsBtn.MouseButton1Click:Connect(function()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") then
+            obj.Material = Enum.Material.SmoothPlastic
+            obj.CastShadow = false
+        elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") then
+            obj.Enabled = false
+        end
+    end
+    FpsBtn.Text = "✅ Lag Limpo!"
+end)
 
-    "TM2SkipMipsForUnstreamable2": "True"
-}
+-- Evento do Pulo Infinito
+UserInputService.JumpRequest:Connect(function()
+    if InfJumpAtivo then
+        local char = LocalPlayer.Character
+        if char and char:FindFirstChildOfClass("Humanoid") then
+            char:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end
+end)
+
+-- Busca Alvo Inteligente no Raio de Combate
+local function BuscarAlvoInteligente()
+    local meuChar = LocalPlayer.Character
+    if not meuChar or not meuChar:FindFirstChild("HumanoidRootPart") then return nil end
+    local minhaPos = meuChar.HumanoidRootPart.Position
+
+    local melhorAlvo = nil
+    local menorDist = RaioCombate
+
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local hum = p.Character:FindFirstChild("Humanoid")
+            if hum and hum.Health > 0 then
+                local dist = (minhaPos - p.Character.HumanoidRootPart.Position).Magnitude
+                if dist < menorDist then
+                    menorDist = dist
+                    melhorAlvo = p.Character.HumanoidRootPart
+                end
+            end
+        end
+    end
+    return melhorAlvo
+end
+
+-- Loop Principal Seguro
+RunService.RenderStepped:Connect(function()
+    local meuChar = LocalPlayer.Character
+    if not meuChar then return end
+    local meuHrp = meuChar:FindFirstChild("HumanoidRootPart")
+    local meuHum = meuChar:FindFirstChild("Humanoid")
+    if not meuHrp or not meuHum or meuHum.Health <= 0 then return end
+
+    -- Mantém a velocidade ativa mesmo após usar golpes
+    if SpeedAtivo and meuHum.WalkSpeed < 28 then
+        meuHum.WalkSpeed = 28
+    end
+
+    -- Hitbox Inteligente (Apenas perto)
+    if SmartHitbox then
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                local hrp = p.Character.HumanoidRootPart
+                local dist = (meuHrp.Position - hrp.Position).Magnitude
+                if dist <= 50 then
+                    hrp.Size = Vector3.new(TamanhoHitbox, TamanhoHitbox, TamanhoHitbox)
+                    hrp.Transparency = 0.8
+                    hrp.BrickColor = BrickColor.new("Really red")
+                    hrp.CanCollide = false
+                else
+                    hrp.Size = Vector3.new(2, 2, 1)
+                    hrp.Transparency = 1
+                end
+            end
+        end
+    end
+
+    -- Camlock Suave Inteligente
+    if SmartCamlock then
+        local alvo = BuscarAlvoInteligente()
+        if alvo then
+            local novaCam = CFrame.new(Camera.CFrame.Position, alvo.Position)
+            Camera.CFrame = Camera.CFrame:Lerp(novaCam, 0.35)
+        end
+    end
+
+    -- Auto-Esquiva quando vida < 30%
+    if SmartDodge and meuHum.Health < 30 and not CooldownEsquiva then
+        CooldownEsquiva = true
+        meuHrp.CFrame = meuHrp.CFrame * CFrame.new(0, 2, 18)
+        task.delay(4, function() CooldownEsquiva = false end)
+    end
+end)
