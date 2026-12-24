@@ -1,8 +1,8 @@
 -- ============================================================================
--- FROST HUB 2026 - V25 "GLASS"
--- Interface com montagem garantida (gethui -> CoreGui -> PlayerGui + sonda)
--- Auto-remontagem se a UI for destruida | Janela abre visivel
--- Modulos: Chamine 8/8 | Krampus | Gacha | Farm | Radar | HUD
+-- FROST HUB NATAL 2026 - V26 "RAYFIELD"
+-- Interface: Rayfield (loader oficial sirius.menu) + painel reserva
+-- Conteudo: Chamine 8/8 | Krampus | Gacha | Farm | Boss Elf | Radar | HUD
+-- Config: salva por Flag na propria Rayfield + JSON local
 -- ============================================================================
 
 local G = (getgenv and getgenv()) or _G
@@ -12,21 +12,19 @@ local function Notificar(t, x, d)
     end)
 end
 
-if G.FrostV25_Ativo then
-    if type(G.FrostV25Reload) == "function" then pcall(G.FrostV25Reload); Notificar("Frost", "Recarregado.", 2); return end
+if G.FrostV26_Ativo then
+    if type(G.FrostV26Reload) == "function" then pcall(G.FrostV26Reload); Notificar("Frost", "Recarregado.", 2); return end
     Notificar("Frost", "Ja ativo.", 3); return
 end
-G.FrostV25_Ativo = true
+G.FrostV26_Ativo = true
 if not game:IsLoaded() then game.Loaded:Wait() end
 
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local TS = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
-local CoreGui = game:GetService("CoreGui")
 local VU = game:GetService("VirtualUser")
 local VIM = game:GetService("VirtualInputManager")
-local UIS = game:GetService("UserInputService")
 local RepStorage = game:GetService("ReplicatedStorage")
 local Http = game:GetService("HttpService")
 local Stats = game:GetService("Stats")
@@ -42,17 +40,17 @@ local Cap = {
 }
 
 -- 1. CONFIG ----------------------------------------------------------------
-local Pasta, Arq = "FrostHub2026", "FrostHub2026/v25.json"
+local Pasta, Arq = "FrostHub2026", "FrostHub2026/v26.json"
 local Padrao = {
     AutoChamine = false, AutoKrampus = false, FarmCandy = false, AutoBoss = false,
     AutoResetMeias = true, KrampusFarmAuto = true, GachaRolos = 1, BossHP = 900,
-    AutoHaki = true, AutoTime = true, ModoFastAtk = "OFF", ModoSeguro = true,
+    AutoHaki = true, AutoTime = true, ModoFastAtk = "V1", ModoSeguro = true,
     VelAtiva = false, Velocidade = 60, Pulo = 70, TweenVel = 260,
-    Altitude = 16, RaioBusca = 240, RadarAtivo = true,
-    VisaoCurta = true, HudAtivo = true, Aba = "Evento"
+    Altitude = 16, RaioBusca = 240, RadarAtivo = true, VisaoCurta = true
 }
 local Config = {}
 for k, v in pairs(Padrao) do Config[k] = v end
+
 local function Salvar()
     if not Cap.fs then return end
     pcall(function()
@@ -96,7 +94,8 @@ pcall(function()
     settings().Rendering.MeshPartDetailLevel = Enum.MeshPartDetailLevel.Level01
     Lighting.GlobalShadows = false
     Lighting.Technology = Enum.Technology.Voxel
-    Lighting.FogEnd = 1200; Lighting.FogStart = 900
+    Lighting.FogEnd = Config.VisaoCurta and 1200 or 100000
+    Lighting.FogStart = Config.VisaoCurta and 900 or 100000
     for _, v in ipairs(Lighting:GetChildren()) do
         if v:IsA("PostEffect") or v:IsA("Atmosphere") or v:IsA("Clouds") then pcall(function() v:Destroy() end) end
     end
@@ -653,543 +652,362 @@ task.spawn(function()
 end)
 
 -- ============================================================================
--- 9. INTERFACE COM MONTAGEM GARANTIDA
+-- 9. INTERFACE VIA RAYFIELD
 -- ============================================================================
-local ACCENT = Color3.fromRGB(0, 205, 255)
-local ACCENT2 = Color3.fromRGB(175, 95, 255)
-local BG = Color3.fromRGB(10, 14, 22)
-local CARD = Color3.fromRGB(20, 28, 42)
-local TXT = Color3.fromRGB(234, 240, 250)
-local DIM = Color3.fromRGB(148, 166, 190)
+local Rayfield, ErroLib
+local okLib = pcall(function()
+    Rayfield = loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
+end)
+if not okLib or type(Rayfield) ~= "table" then
+    Notificar("Frost Hub", "Biblioteca nao carregou. Usando painel reserva.", 6)
+end
 
-local function MontarGui()
-    local candidatos = {}
-    if type(gethui) == "function" then
-        local ok, h = pcall(gethui)
-        if ok and h then candidatos[#candidatos + 1] = { pai = h, nome = "gethui" } end
-    end
-    candidatos[#candidatos + 1] = { pai = CoreGui, nome = "CoreGui" }
-    local pg = LP:FindFirstChild("PlayerGui")
-    if pg then candidatos[#candidatos + 1] = { pai = pg, nome = "PlayerGui" } end
+local Window, Tabs = nil, {}
+if Rayfield then
+    local okWin, res = pcall(function()
+        return Rayfield:CreateWindow({
+            Name = "Frost Hub  ·  Natal 2026",
+            Icon = "snowflake",
+            LoadingTitle = "Frost Hub V26",
+            LoadingSubtitle = "Natal 2026  ·  Delta Edition",
+            ShowText = "FROST",
+            Theme = "Default",
+            DisableRayfieldPrompts = true,
+            ConfigurationSaving = { Enabled = true, FolderName = "FrostHub2026", FileName = "FrostNatal" },
+            Discord = { Enabled = false, Invite = "noinvitelink", RememberJoins = true },
+            KeySystem = false
+        })
+    end)
+    if okWin then Window = res end
+end
 
-    for _, c in ipairs(candidatos) do
-        local ok, gui = pcall(function()
-            local g = Instance.new("ScreenGui")
-            g.Name = "FrostV25UI"
-            g.ResetOnSpawn = false
-            g.IgnoreGuiInset = true
-            g.DisplayOrder = 2147483647
-            g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-            g.Parent = c.pai
-            return g
-        end)
-        if ok and gui and gui.Parent then
-            local sonda = Instance.new("Frame")
-            sonda.Size = UDim2.new(0, 12, 0, 12)
-            sonda.Position = UDim2.new(0, 3, 0, 3)
-            sonda.BackgroundColor3 = Color3.new(1, 1, 1)
-            sonda.BorderSizePixel = 0
-            sonda.Parent = gui
-            task.wait(0.14)
-            if sonda.AbsoluteSize.X > 0 and gui.Parent then
-                sonda:Destroy()
-                return gui, c.nome
+local function NovaAba(nome, icone)
+    if not Window then return nil end
+    local ok, tab = pcall(function() return Window:CreateTab(nome, icone) end)
+    if ok then return tab end
+    local ok2, tab2 = pcall(function() return Window:CreateTab(nome, 0) end)
+    return ok2 and tab2 or nil
+end
+
+local SectionStatus
+if Window then
+    local TabEvento = NovaAba("Evento", "snowflake")
+    if TabEvento then
+        SectionStatus = TabEvento:CreateSection("Status: pronto")
+
+        TabEvento:CreateToggle({
+            Name = "Auto-Chamine 8/8",
+            CurrentValue = Config.AutoChamine,
+            Flag = "AutoChamine",
+            Callback = function(v)
+                Config.AutoChamine = v; Salvar()
+                if v then
+                    Config.FarmCandy = false; Config.AutoKrampus = false
+                    Config.ModoFastAtk = "V1"
+                    Rayfield:Notify({ Title = "Chamine", Content = "Fluxo automatico ligado", Duration = 3, Image = "check" })
+                end
             end
-            pcall(function() gui:Destroy() end)
-        end
+        })
+        TabEvento:CreateToggle({
+            Name = "Auto-Reset 8/8 (consome 10 meias)",
+            CurrentValue = Config.AutoResetMeias,
+            Flag = "AutoResetMeias",
+            Callback = function(v) Config.AutoResetMeias = v; Salvar() end
+        })
+        TabEvento:CreateToggle({
+            Name = "Radar + linha guia",
+            CurrentValue = Config.RadarAtivo,
+            Flag = "RadarAtivo",
+            Callback = function(v) Config.RadarAtivo = v; Salvar() end
+        })
+        TabEvento:CreateToggle({
+            Name = "Auto-Haki (Buso)",
+            CurrentValue = Config.AutoHaki,
+            Flag = "AutoHaki",
+            Callback = function(v) Config.AutoHaki = v; Salvar() end
+        })
+        TabEvento:CreateToggle({
+            Name = "Modo Seguro (anti-reset)",
+            CurrentValue = Config.ModoSeguro,
+            Flag = "ModoSeguro",
+            Callback = function(v) Config.ModoSeguro = v; Salvar() end
+        })
+        TabEvento:CreateSlider({
+            Name = "Altitude do farm",
+            Range = { 4, 45 }, Increment = 2, Suffix = " studs",
+            CurrentValue = Config.Altitude, Flag = "Altitude",
+            Callback = function(v) Config.Altitude = v; Salvar() end
+        })
+        TabEvento:CreateButton({
+            Name = "Verificar materiais de Krampus",
+            Callback = function()
+                Rayfield:Notify({
+                    Title = "Inventario",
+                    Content = string.format("Meias: %d/10   Enfeites: %d/30", ContarItem("stocking"), ContarItem("ornament")),
+                    Duration = 6, Image = "package"
+                })
+            end
+        })
     end
-    return nil, nil
+
+    local TabChefe = NovaAba("Chefe", "swords")
+    if TabChefe then
+        TabChefe:CreateToggle({
+            Name = "Auto-Krampus (portal + chefe)",
+            CurrentValue = Config.AutoKrampus,
+            Flag = "AutoKrampus",
+            Callback = function(v)
+                Config.AutoKrampus = v; Salvar()
+                if v then
+                    Config.AutoChamine = false; Config.FarmCandy = false
+                    task.spawn(AutoKrampus)
+                    Rayfield:Notify({ Title = "Krampus", Content = "Iniciando fluxo completo", Duration = 3, Image = "sword" })
+                else
+                    Config.ModoFastAtk = "OFF"
+                end
+            end
+        })
+        TabChefe:CreateToggle({
+            Name = "Farmar materiais se faltar",
+            CurrentValue = Config.KrampusFarmAuto,
+            Flag = "KrampusFarmAuto",
+            Callback = function(v) Config.KrampusFarmAuto = v; Salvar() end
+        })
+        TabChefe:CreateToggle({
+            Name = "Auto-Boss Elf (HP alto)",
+            CurrentValue = Config.AutoBoss,
+            Flag = "AutoBoss",
+            Callback = function(v) Config.AutoBoss = v; Salvar() end
+        })
+        TabChefe:CreateSlider({
+            Name = "HP minimo para tratar como chefe",
+            Range = { 200, 20000 }, Increment = 200,
+            CurrentValue = Config.BossHP, Flag = "BossHP",
+            Callback = function(v) Config.BossHP = v; Salvar() end
+        })
+        TabChefe:CreateButton({
+            Name = "Entregar materiais no Tree Elf",
+            Callback = function()
+                Config.AutoKrampus = true; Salvar()
+                task.spawn(AutoKrampus)
+            end
+        })
+        TabChefe:CreateSlider({
+            Name = "Giros do Winter Gacha",
+            Range = { 1, 50 }, Increment = 1, Suffix = " giros",
+            CurrentValue = Config.GachaRolos, Flag = "GachaRolos",
+            Callback = function(v) Config.GachaRolos = v; Salvar() end
+        })
+        TabChefe:CreateButton({
+            Name = "Girar no Zioles agora",
+            Callback = function()
+                Config.GachaRolos = 1; Salvar()
+                task.spawn(AutoGacha)
+                Rayfield:Notify({ Title = "Gacha", Content = "Indo ao Zioles", Duration = 3, Image = "dice-5" })
+            end
+        })
+    end
+
+    local TabFarm = NovaAba("Farm", "package")
+    if TabFarm then
+        TabFarm:CreateToggle({
+            Name = "Farm Candy (caixas + doces + Elfs)",
+            CurrentValue = Config.FarmCandy,
+            Flag = "FarmCandy",
+            Callback = function(v)
+                Config.FarmCandy = v; Salvar()
+                if v then
+                    Config.AutoChamine = false; Config.AutoKrampus = false
+                    Config.ModoFastAtk = "V1"
+                end
+            end
+        })
+        TabFarm:CreateSlider({
+            Name = "Raio de busca",
+            Range = { 60, 600 }, Increment = 20, Suffix = " studs",
+            CurrentValue = Config.RaioBusca, Flag = "RaioBusca",
+            Callback = function(v) Config.RaioBusca = v; Salvar() end
+        })
+        TabFarm:CreateDropdown({
+            Name = "Modo do Fast Attack",
+            Options = { "OFF", "V1", "V2" },
+            CurrentOption = { Config.ModoFastAtk },
+            MultipleOptions = false, Flag = "ModoFastAtk",
+            Callback = function(o)
+                Config.ModoFastAtk = o[1] or "OFF"; Salvar()
+            end
+        })
+        TabFarm:CreateButton({
+            Name = "PANICO: parar tudo e pousar",
+            Callback = function()
+                for _, k in ipairs({ "AutoChamine", "AutoKrampus", "FarmCandy", "AutoBoss" }) do Config[k] = false end
+                Config.ModoFastAtk = "OFF"; Salvar()
+                Pousar(); Status = "Parado."
+                Rayfield:Notify({ Title = "Panico", Content = "Tudo desligado", Duration = 3, Image = "octagon-x" })
+            end
+        })
+    end
+
+    local TabConfig = NovaAba("Config", "settings")
+    if TabConfig then
+        TabConfig:CreateToggle({
+            Name = "Visao curta (mais FPS)",
+            CurrentValue = Config.VisaoCurta,
+            Flag = "VisaoCurta",
+            Callback = function(v)
+                Config.VisaoCurta = v; Salvar()
+                Lighting.FogEnd = v and 1200 or 100000
+                Lighting.FogStart = v and 900 or 100000
+            end
+        })
+        TabConfig:CreateToggle({
+            Name = "Velocidade e pulo custom",
+            CurrentValue = Config.VelAtiva,
+            Flag = "VelAtiva",
+            Callback = function(v) Config.VelAtiva = v; Salvar() end
+        })
+        TabConfig:CreateSlider({
+            Name = "Velocidade", Range = { 16, 350 }, Increment = 10,
+            CurrentValue = Config.Velocidade, Flag = "Velocidade",
+            Callback = function(v) Config.Velocidade = v; Salvar() end
+        })
+        TabConfig:CreateSlider({
+            Name = "Velocidade do voo", Range = { 100, 400 }, Increment = 20,
+            CurrentValue = Config.TweenVel, Flag = "TweenVel",
+            Callback = function(v) Config.TweenVel = v; Salvar() end
+        })
+        TabConfig:CreateButton({
+            Name = "Limpar memoria RAM",
+            Callback = function()
+                collectgarbage("collect")
+                Rayfield:Notify({ Title = "Memoria", Content = "Coleta executada", Duration = 2, Image = "trash-2" })
+            end
+        })
+        TabConfig:CreateButton({
+            Name = "Resetar configuracoes",
+            Callback = function()
+                for k, v in pairs(Padrao) do Config[k] = v end
+                Salvar()
+                Rayfield:Notify({ Title = "Config", Content = "Valores restaurados. Recarregue para aplicar.", Duration = 5, Image = "rotate-ccw" })
+            end
+        })
+        TabConfig:CreateButton({
+            Name = "Recarregar interface",
+            Callback = function()
+                G.FrostV26_Ativo = nil
+                if type(G.FrostV26Reload) == "function" then pcall(G.FrostV26Reload) end
+            end
+        })
+    end
 end
 
-local Gui, OndeMontou = MontarGui()
-if not Gui then
-    Notificar("Frost", "Falha ao montar a interface em todos os pontos.", 6)
-    G.FrostV25_Ativo = nil
-    return
+-- PAINEL RESERVA (se a biblioteca falhar) -----------------------------------
+if not Window then
+    local CoreGui = game:GetService("CoreGui")
+    local ParentUI = (type(gethui) == "function" and select(2, pcall(gethui))) or CoreGui
+    local Gui = Instance.new("ScreenGui")
+    Gui.Name = "FrostReserva"
+    Gui.ResetOnSpawn = false
+    Gui.DisplayOrder = 2147483647
+    Gui.Parent = ParentUI
+
+    local Fundo = Instance.new("Frame")
+    Fundo.Size = UDim2.new(0, 320, 0, 420)
+    Fundo.Position = UDim2.new(0.5, -160, 0.5, -210)
+    Fundo.BackgroundColor3 = Color3.fromRGB(12, 16, 24)
+    Fundo.Parent = Gui
+    Instance.new("UICorner", Fundo).CornerRadius = UDim.new(0, 14)
+
+    local Tit = Instance.new("TextLabel")
+    Tit.Size = UDim2.new(1, -20, 0, 40)
+    Tit.Position = UDim2.new(0, 10, 0, 6)
+    Tit.BackgroundTransparency = 1
+    Tit.Text = "FROST - PAINEL RESERVA"
+    Tit.TextColor3 = Color3.fromRGB(0, 205, 255)
+    Tit.Font = Enum.Font.GothamBold
+    Tit.TextSize = 13
+    Tit.Parent = Fundo
+
+    local Scroll = Instance.new("ScrollingFrame")
+    Scroll.Size = UDim2.new(1, -20, 1, -56)
+    Scroll.Position = UDim2.new(0, 10, 0, 46)
+    Scroll.BackgroundTransparency = 1
+    Scroll.ScrollBarThickness = 3
+    Scroll.CanvasSize = UDim2.new(0, 0, 0, 620)
+    Scroll.Parent = Fundo
+
+    local y = 0
+    local function Btn(texto, cor, acao)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(1, -6, 0, 42)
+        b.Position = UDim2.new(0, 3, 0, y)
+        b.BackgroundColor3 = cor
+        b.TextColor3 = Color3.new(1, 1, 1)
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 11
+        b.Text = texto
+        b.Parent = Scroll
+        Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+        b.MouseButton1Click:Connect(function() pcall(acao) end)
+        y += 48
+    end
+
+    local AZUL = Color3.fromRGB(0, 120, 200)
+    local VERDE = Color3.fromRGB(0, 170, 110)
+    local VERM = Color3.fromRGB(195, 45, 55)
+
+    local function Alternar(chave, cor)
+        Btn((Config[chave] and "[ON] " or "[OFF] ") .. chave, cor, function()
+            Config[chave] = not Config[chave]
+            Salvar()
+            if chave == "AutoChamine" and Config.AutoChamine then
+                Config.FarmCandy = false; Config.AutoKrampus = false; Config.ModoFastAtk = "V1"
+            elseif chave == "AutoKrampus" and Config.AutoKrampus then
+                Config.AutoChamine = false; Config.FarmCandy = false; task.spawn(AutoKrampus)
+            elseif chave == "FarmCandy" and Config.FarmCandy then
+                Config.AutoChamine = false; Config.AutoKrampus = false; Config.ModoFastAtk = "V1"
+            end
+            if type(G.FrostV26Reload) == "function" then pcall(G.FrostV26Reload) end
+        end)
+    end
+
+    Alternar("AutoChamine", VERDE)
+    Alternar("AutoKrampus", VERDE)
+    Alternar("FarmCandy", VERDE)
+    Alternar("AutoBoss", VERDE)
+    Alternar("RadarAtivo", AZUL)
+    Alternar("ModoSeguro", AZUL)
+    Btn("Entregar no Tree Elf", AZUL, function() Config.AutoKrampus = true; task.spawn(AutoKrampus) end)
+    Btn("Girar no Zioles (1x)", Color3.fromRGB(150, 62, 192), function() Config.GachaRolos = 1; task.spawn(AutoGacha) end)
+    Btn("PANICO: parar tudo", VERM, function()
+        for _, k in ipairs({ "AutoChamine", "AutoKrampus", "FarmCandy", "AutoBoss" }) do Config[k] = false end
+        Config.ModoFastAtk = "OFF"; Pousar()
+    end)
+    Scroll.CanvasSize = UDim2.new(0, 0, 0, y + 20)
+
+    G.FrostV26FallbackGui = Gui
 end
 
-local function Arrastavel(f, alca)
-    local arr, ini, p0 = false, nil, nil
-    alca.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            arr, ini, p0 = true, i.Position, f.Position
-        end
-    end)
-    UIS.InputChanged:Connect(function(i)
-        if arr and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
-            local d = i.Position - ini
-            f.Position = UDim2.new(p0.X.Scale, p0.X.Offset + d.X, p0.Y.Scale, p0.Y.Offset + d.Y)
-        end
-    end)
-    UIS.InputEnded:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then arr = false end
-    end)
-end
-
--- neve
-local Neve = Instance.new("Frame")
-Neve.Size = UDim2.new(1, 0, 1, 0); Neve.BackgroundTransparency = 1
-Neve.ClipsDescendants = true; Neve.Parent = Gui
-for _ = 1, 22 do
-    local f = Instance.new("Frame")
-    local t = math.random(2, 4)
-    f.Size = UDim2.new(0, t, 0, t)
-    f.BackgroundColor3 = Color3.new(1, 1, 1)
-    f.BackgroundTransparency = math.random(35, 75) / 100
-    f.BorderSizePixel = 0
-    f.Position = UDim2.new(math.random(), 0, -0.02, 0)
-    f.Parent = Neve
-    Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0)
+-- LOOP DE STATUS NO TITULO DA SECAO -----------------------------------------
+if SectionStatus then
     task.spawn(function()
-        while f.Parent do
-            local d = math.random(80, 170) / 10
-            TS:Create(f, TweenInfo.new(d, Enum.EasingStyle.Linear), {
-                Position = UDim2.new(f.Position.X.Scale, 0, 1.02, 0)
-            }):Play()
-            task.wait(d)
-            if f.Parent then f.Position = UDim2.new(math.random(), 0, -0.02, 0) end
+        while task.wait(1.5) do
+            pcall(function()
+                local ping = 0
+                pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
+                SectionStatus:Set(string.format("Lv %d · Ping %d · B:%d CH:%d KR:%d · %s",
+                    Nivel(), ping, Sessao.baus, Sessao.chaminés, Sessao.krampus, Status))
+            end)
         end
     end)
 end
 
--- pill
-local Pill = Instance.new("TextButton")
-Pill.Size = UDim2.new(0, 128, 0, 38); Pill.Position = UDim2.new(0, 16, 0, 116)
-Pill.BackgroundColor3 = Color3.fromRGB(18, 24, 36)
-Pill.TextColor3 = Color3.new(1, 1, 1)
-Pill.Font = Enum.Font.GothamBold; Pill.TextSize = 12
-Pill.Text = "FROST"
-Pill.Parent = Gui
-Instance.new("UICorner", Pill).CornerRadius = UDim.new(0, 11)
-local pG = Instance.new("UIGradient")
-pG.Color = ColorSequence.new(ACCENT, ACCENT2)
-pG.Rotation = 30; pG.Parent = Pill
-local pS = Instance.new("UIStroke", Pill)
-pS.Color = ACCENT; pS.Thickness = 1.4
-task.spawn(function()
-    while pS.Parent do
-        TS:Create(pS, TweenInfo.new(1.5), { Transparency = 0.8 }):Play(); task.wait(1.5)
-        TS:Create(pS, TweenInfo.new(1.5), { Transparency = 0.1 }):Play(); task.wait(1.5)
-    end
-end)
-
--- janela (ABRE VISIVEL)
-local Janela = Instance.new("Frame")
-Janela.Size = UDim2.new(0, 440, 0, 352)
-Janela.Position = UDim2.new(0.5, -220, 0.5, -176)
-Janela.BackgroundColor3 = BG
-Janela.BackgroundTransparency = 0.05
-Janela.Visible = true
-Janela.Parent = Gui
-Instance.new("UICorner", Janela).CornerRadius = UDim.new(0, 18)
-local jS = Instance.new("UIStroke", Janela)
-jS.Color = Color3.fromRGB(0, 120, 185); jS.Thickness = 1.5
-
-local Sombra = Instance.new("Frame")
-Sombra.Size = UDim2.new(1, 12, 1, 12)
-Sombra.Position = UDim2.new(0, -6, 0, -2)
-Sombra.BackgroundColor3 = Color3.new(0, 0, 0)
-Sombra.BackgroundTransparency = 0.55
-Sombra.ZIndex = 0
-Sombra.Parent = Janela
-Instance.new("UICorner", Sombra).CornerRadius = UDim.new(0, 20)
-
-local Cab = Instance.new("Frame")
-Cab.Size = UDim2.new(1, 0, 0, 58)
-Cab.BackgroundColor3 = Color3.fromRGB(16, 22, 33)
-Cab.ZIndex = 2
-Cab.Parent = Janela
-Instance.new("UICorner", Cab).CornerRadius = UDim.new(0, 18)
-local cG = Instance.new("UIGradient")
-cG.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 30, 50)),
-    ColorSequenceKeypoint.new(0.55, Color3.fromRGB(38, 24, 60)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 36, 52))
-}
-cG.Rotation = 15; cG.Parent = Cab
-
-local Marca = Instance.new("Frame")
-Marca.Size = UDim2.new(0, 34, 0, 34)
-Marca.Position = UDim2.new(0, 14, 0, 12)
-Marca.BackgroundColor3 = Color3.fromRGB(0, 130, 210)
-Marca.ZIndex = 3
-Marca.Parent = Cab
-Instance.new("UICorner", Marca).CornerRadius = UDim.new(0, 10)
-local mG = Instance.new("UIGradient")
-mG.Color = ColorSequence.new(ACCENT, ACCENT2)
-mG.Rotation = 45; mG.Parent = Marca
-local mT = Instance.new("TextLabel")
-mT.Size = UDim2.new(1, 0, 1, 0); mT.BackgroundTransparency = 1
-mT.Text = "F"; mT.TextColor3 = Color3.new(1, 1, 1)
-mT.Font = Enum.Font.GothamBlack; mT.TextSize = 18; mT.ZIndex = 4; mT.Parent = Marca
-
-local Titulo = Instance.new("TextLabel")
-Titulo.Size = UDim2.new(1, -160, 0, 22); Titulo.Position = UDim2.new(0, 56, 0, 11)
-Titulo.BackgroundTransparency = 1; Titulo.TextXAlignment = Enum.TextXAlignment.Left
-Titulo.TextColor3 = Color3.new(1, 1, 1); Titulo.Font = Enum.Font.GothamBlack
-Titulo.TextSize = 15; Titulo.Text = "FROST HUB"; Titulo.ZIndex = 3; Titulo.Parent = Cab
-
-local Sub = Instance.new("TextLabel")
-Sub.Size = UDim2.new(1, -160, 0, 14); Sub.Position = UDim2.new(0, 56, 0, 32)
-Sub.BackgroundTransparency = 1; Sub.TextXAlignment = Enum.TextXAlignment.Left
-Sub.TextColor3 = DIM; Sub.Font = Enum.Font.GothamMedium
-Sub.TextSize = 10; Sub.Text = "NATAL 2026  ·  V25"; Sub.ZIndex = 3; Sub.Parent = Cab
-
-local Fechar = Instance.new("TextButton")
-Fechar.Size = UDim2.new(0, 32, 0, 32); Fechar.Position = UDim2.new(1, -44, 0, 13)
-Fechar.BackgroundColor3 = Color3.fromRGB(200, 48, 58); Fechar.TextColor3 = Color3.new(1, 1, 1)
-Fechar.Font = Enum.Font.GothamBold; Fechar.TextSize = 15; Fechar.Text = "X"
-Fechar.ZIndex = 3; Fechar.Parent = Cab
-Instance.new("UICorner", Fechar).CornerRadius = UDim.new(0, 9)
-Fechar.MouseButton1Click:Connect(function() Janela.Visible = false end)
-
-local pillI
-Pill.MouseButton1Down:Connect(function() pillI = Pill.AbsolutePosition end)
-Pill.MouseButton1Click:Connect(function()
-    if pillI and (Pill.AbsolutePosition - pillI).Magnitude > 6 then return end
-    if Janela.Visible then Janela.Visible = false return end
-    Janela.Visible = true
-    Janela.Size = UDim2.new(0, 400, 0, 318)
-    TS:Create(Janela, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-        Size = UDim2.new(0, 440, 0, 352)
-    }):Play()
-end)
-Arrastavel(Janela, Cab)
-
--- toasts
-local ToastPai = Instance.new("Frame")
-ToastPai.Size = UDim2.new(0, 230, 0, 200)
-ToastPai.Position = UDim2.new(1, -244, 0, 56)
-ToastPai.BackgroundTransparency = 1; ToastPai.ZIndex = 20; ToastPai.Parent = Gui
-local nToast = 0
-local function Toast(texto, cor)
-    if nToast >= 4 then return end
-    nToast += 1
-    local t = Instance.new("Frame")
-    t.Size = UDim2.new(1, 0, 0, 30); t.BackgroundColor3 = cor or CARD
-    t.BackgroundTransparency = 0.06; t.ZIndex = 21; t.Parent = ToastPai
-    Instance.new("UICorner", t).CornerRadius = UDim.new(0, 9)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -14, 1, 0); l.Position = UDim2.new(0, 7, 0, 0)
-    l.BackgroundTransparency = 1; l.TextColor3 = Color3.new(1, 1, 1)
-    l.Font = Enum.Font.GothamBold; l.TextSize = 10; l.TextWrapped = true
-    l.TextXAlignment = Enum.TextXAlignment.Left; l.Text = texto; l.ZIndex = 22; l.Parent = t
-    t.Position = UDim2.new(0, 250, 0, 0)
-    TS:Create(t, TweenInfo.new(0.24, Enum.EasingStyle.Quad), { Position = UDim2.new(0, 0, 0, 0) }):Play()
-    task.delay(2.5, function()
-        pcall(function()
-            TS:Create(t, TweenInfo.new(0.28), { BackgroundTransparency = 1 }):Play()
-            l.Visible = false; task.wait(0.3); t:Destroy(); nToast -= 1
-        end)
-    end)
-end
-
--- abas
-local Menu = Instance.new("Frame")
-Menu.Size = UDim2.new(0, 104, 1, -112); Menu.Position = UDim2.new(0, 8, 0, 64)
-Menu.BackgroundColor3 = Color3.fromRGB(14, 19, 29)
-Menu.ZIndex = 2; Menu.Parent = Janela
-Instance.new("UICorner", Menu).CornerRadius = UDim.new(0, 11)
-
-local Corpo = Instance.new("Frame")
-Corpo.Size = UDim2.new(1, -126, 1, -112); Corpo.Position = UDim2.new(0, 118, 0, 64)
-Corpo.BackgroundColor3 = Color3.fromRGB(14, 19, 29)
-Corpo.ZIndex = 2; Corpo.Parent = Janela
-Instance.new("UICorner", Corpo).CornerRadius = UDim.new(0, 11)
-
-local Rodape = Instance.new("Frame")
-Rodape.Size = UDim2.new(1, -16, 0, 40); Rodape.Position = UDim2.new(0, 8, 1, -46)
-Rodape.BackgroundColor3 = Color3.fromRGB(16, 24, 36)
-Rodape.ZIndex = 2; Rodape.Parent = Janela
-Instance.new("UICorner", Rodape).CornerRadius = UDim.new(0, 10)
-local Dot = Instance.new("Frame")
-Dot.Size = UDim2.new(0, 7, 0, 7); Dot.Position = UDim2.new(0, 11, 0.5, -3)
-Dot.BackgroundColor3 = Color3.fromRGB(0, 225, 145); Dot.BorderSizePixel = 0
-Dot.ZIndex = 3; Dot.Parent = Rodape
-Instance.new("UICorner", Dot).CornerRadius = UDim.new(1, 0)
-local RodTxt = Instance.new("TextLabel")
-RodTxt.Size = UDim2.new(1, -32, 1, 0); RodTxt.Position = UDim2.new(0, 24, 0, 0)
-RodTxt.BackgroundTransparency = 1; RodTxt.TextXAlignment = Enum.TextXAlignment.Left
-RodTxt.TextColor3 = Color3.fromRGB(0, 255, 175); RodTxt.Font = Enum.Font.GothamMedium
-RodTxt.TextSize = 10; RodTxt.TextTruncate = Enum.TextTruncate.AtEnd
-RodTxt.Text = "Montado em: " .. tostring(OndeMontou); RodTxt.ZIndex = 3; RodTxt.Parent = Rodape
-
-local Paginas, Botoes = {}, {}
-local Abas = {
-    { nome = "Evento", icone = "◆" },
-    { nome = "Chefe", icone = "▲" },
-    { nome = "Farm", icone = "●" },
-    { nome = "Config", icone = "✦" }
-}
-local function TrocarAba(nome)
-    for n, p in pairs(Paginas) do
-        if n == nome then
-            p.Visible = true
-            p.Position = UDim2.new(0, 5, 0, 14)
-            TS:Create(p, TweenInfo.new(0.18), { Position = UDim2.new(0, 5, 0, 5) }):Play()
-        else p.Visible = false end
-    end
-    for n, b in pairs(Botoes) do
-        local ativo = (n == nome)
-        b.BackgroundColor3 = ativo and Color3.fromRGB(0, 118, 200) or Color3.fromRGB(22, 30, 44)
-        b.TextColor3 = ativo and Color3.new(1, 1, 1) or DIM
-        if b:FindFirstChild("Barra") then b.Barra.Visible = ativo end
-    end
-    Config.Aba = nome
-end
-
-for i, aba in ipairs(Abas) do
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -10, 0, 38); b.Position = UDim2.new(0, 5, 0, 6 + (i - 1) * 44)
-    b.BackgroundColor3 = Color3.fromRGB(22, 30, 44); b.TextColor3 = DIM
-    b.Font = Enum.Font.GothamBold; b.TextSize = 11
-    b.Text = aba.icone .. "  " .. aba.nome
-    b.ZIndex = 3; b.Parent = Menu
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
-    local barra = Instance.new("Frame")
-    barra.Name = "Barra"; barra.Size = UDim2.new(0, 3, 0, 20)
-    barra.Position = UDim2.new(0, 0, 0.5, -10)
-    barra.BackgroundColor3 = ACCENT; barra.BorderSizePixel = 0
-    barra.Visible = false; barra.ZIndex = 4; barra.Parent = b
-    Instance.new("UICorner", barra).CornerRadius = UDim.new(1, 0)
-    Botoes[aba.nome] = b
-    b.MouseButton1Click:Connect(function() TrocarAba(aba.nome) end)
-
-    local pg = Instance.new("ScrollingFrame")
-    pg.Size = UDim2.new(1, -10, 1, -10); pg.Position = UDim2.new(0, 5, 0, 5)
-    pg.BackgroundTransparency = 1; pg.ScrollBarThickness = 3
-    pg.CanvasSize = UDim2.new(0, 0, 0, 700); pg.Visible = false; pg.ZIndex = 3
-    pg.Parent = Corpo
-    Paginas[aba.nome] = pg
-end
-
-local Refreshers = {}
-local function Refresh() for _, f in pairs(Refreshers) do pcall(f) end end
-
-local function Toggle(pai, y, texto, chave, cb)
-    local row = Instance.new("TextButton")
-    row.Size = UDim2.new(1, -8, 0, 44); row.Position = UDim2.new(0, 4, 0, y)
-    row.BackgroundColor3 = CARD; row.Text = ""; row.ZIndex = 4; row.Parent = pai
-    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 9)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -84, 1, 0); l.Position = UDim2.new(0, 11, 0, 0)
-    l.BackgroundTransparency = 1; l.TextXAlignment = Enum.TextXAlignment.Left
-    l.TextColor3 = TXT; l.Font = Enum.Font.GothamSemibold; l.TextSize = 11
-    l.TextWrapped = true; l.Text = texto; l.ZIndex = 5; l.Parent = row
-    local trilho = Instance.new("Frame")
-    trilho.Size = UDim2.new(0, 48, 0, 24); trilho.Position = UDim2.new(1, -57, 0, 10)
-    trilho.BackgroundColor3 = Color3.fromRGB(50, 58, 76); trilho.ZIndex = 5; trilho.Parent = row
-    Instance.new("UICorner", trilho).CornerRadius = UDim.new(1, 0)
-    local knob = Instance.new("Frame")
-    knob.Size = UDim2.new(0, 20, 0, 20); knob.Position = UDim2.new(0, 2, 0, 2)
-    knob.BackgroundColor3 = Color3.new(1, 1, 1); knob.ZIndex = 6; knob.Parent = trilho
-    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
-    local function Att()
-        local on = Config[chave]
-        TS:Create(trilho, TweenInfo.new(0.16), {
-            BackgroundColor3 = on and Color3.fromRGB(0, 185, 112) or Color3.fromRGB(50, 58, 76)
-        }):Play()
-        TS:Create(knob, TweenInfo.new(0.16), {
-            Position = on and UDim2.new(1, -22, 0, 2) or UDim2.new(0, 2, 0, 2)
-        }):Play()
-    end
-    Refreshers[chave] = Att; Att()
-    row.MouseButton1Click:Connect(function()
-        Config[chave] = not Config[chave]; Salvar(); Att()
-        if cb then pcall(cb, Config[chave]) end
-        Refresh()
-    end)
-end
-
-local function Numero(pai, y, texto, chave, min, max, passo)
-    local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, -8, 0, 44); row.Position = UDim2.new(0, 4, 0, y)
-    row.BackgroundColor3 = CARD; row.ZIndex = 4; row.Parent = pai
-    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 9)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(0, 124, 1, 0); l.Position = UDim2.new(0, 9, 0, 0)
-    l.BackgroundTransparency = 1; l.TextXAlignment = Enum.TextXAlignment.Left
-    l.TextColor3 = TXT; l.Font = Enum.Font.GothamSemibold; l.TextSize = 11
-    l.Text = texto; l.ZIndex = 5; l.Parent = row
-    local menos = Instance.new("TextButton")
-    menos.Size = UDim2.new(0, 30, 0, 28); menos.Position = UDim2.new(1, -132, 0, 8)
-    menos.BackgroundColor3 = Color3.fromRGB(44, 54, 72); menos.TextColor3 = Color3.new(1, 1, 1)
-    menos.Font = Enum.Font.GothamBold; menos.Text = "-"; menos.ZIndex = 5; menos.Parent = row
-    Instance.new("UICorner", menos).CornerRadius = UDim.new(0, 7)
-    local box = Instance.new("TextBox")
-    box.Size = UDim2.new(0, 56, 0, 28); box.Position = UDim2.new(1, -98, 0, 8)
-    box.BackgroundColor3 = Color3.fromRGB(12, 17, 26); box.TextColor3 = ACCENT
-    box.Font = Enum.Font.GothamBold; box.TextSize = 12; box.Text = tostring(Config[chave])
-    box.ZIndex = 5; box.Parent = row
-    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 7)
-    local mais = Instance.new("TextButton")
-    mais.Size = UDim2.new(0, 30, 0, 28); mais.Position = UDim2.new(1, -36, 0, 8)
-    mais.BackgroundColor3 = Color3.fromRGB(0, 118, 200); mais.TextColor3 = Color3.new(1, 1, 1)
-    mais.Font = Enum.Font.GothamBold; mais.Text = "+"; mais.ZIndex = 5; mais.Parent = row
-    Instance.new("UICorner", mais).CornerRadius = UDim.new(0, 7)
-    local function Setar(v)
-        local n = tonumber(v); if not n then box.Text = tostring(Config[chave]) return end
-        n = math.clamp(math.floor(n), min, max); Config[chave] = n; box.Text = tostring(n); Salvar()
-    end
-    menos.MouseButton1Click:Connect(function() Setar(Config[chave] - passo) end)
-    mais.MouseButton1Click:Connect(function() Setar(Config[chave] + passo) end)
-    box.FocusLost:Connect(function() Setar(box.Text) end)
-end
-
-local function Botao(pai, y, texto, cor, acao)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -8, 0, 44); b.Position = UDim2.new(0, 4, 0, y)
-    b.BackgroundColor3 = cor; b.TextColor3 = Color3.new(1, 1, 1)
-    b.Font = Enum.Font.GothamBold; b.TextSize = 11; b.Text = texto
-    b.ZIndex = 4; b.Parent = pai
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 9)
-    b.MouseButton1Click:Connect(function() pcall(acao) end)
-    return b
-end
-
--- HUD
-local Hud = Instance.new("Frame")
-Hud.Size = UDim2.new(0, 190, 0, 100); Hud.Position = UDim2.new(0, 16, 0, 162)
-Hud.BackgroundColor3 = BG; Hud.BackgroundTransparency = 0.12
-Hud.Visible = Config.HudAtivo; Hud.ZIndex = 3; Hud.Parent = Gui
-Instance.new("UICorner", Hud).CornerRadius = UDim.new(0, 11)
-local hS = Instance.new("UIStroke", Hud)
-hS.Color = Color3.fromRGB(0, 95, 145); hS.Thickness = 1.2
-local HudT = Instance.new("TextLabel")
-HudT.Size = UDim2.new(1, -12, 1, -8); HudT.Position = UDim2.new(0, 6, 0, 4)
-HudT.BackgroundTransparency = 1; HudT.TextXAlignment = Enum.TextXAlignment.Left
-HudT.TextYAlignment = Enum.TextYAlignment.Top; HudT.TextColor3 = Color3.fromRGB(0, 255, 172)
-HudT.Font = Enum.Font.Code; HudT.TextSize = 11; HudT.Text = "..."; HudT.ZIndex = 4; HudT.Parent = Hud
-
-local fps = 0
-RS.RenderStepped:Connect(function() fps += 1 end)
-task.spawn(function()
-    while task.wait(1) do
-        Pill.Text = "FROST " .. fps
-        RodTxt.Text = Status
-        local ping = 0
-        pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
-        local min = math.floor((tick() - Sessao.inicio) / 60)
-        HudT.Text = string.format("Lv %d   Beli %s\nPing %d   FPS %d\n%d min  B:%d\nK:%d  CH:%d  KR:%d",
-            Nivel(), tostring(math.floor(Beli())), ping, fps, min,
-            Sessao.baus, Sessao.kills, Sessao.chaminés, Sessao.krampus)
-        fps = 0
-    end
-end)
-
--- EVENTO
-local pEv = Paginas["Evento"]
-local Cont = Instance.new("TextLabel")
-Cont.Size = UDim2.new(1, -8, 0, 32); Cont.Position = UDim2.new(0, 4, 0, 2)
-Cont.BackgroundColor3 = Color3.fromRGB(44, 30, 22); Cont.TextColor3 = Color3.fromRGB(255, 190, 120)
-Cont.Font = Enum.Font.GothamBold; Cont.TextSize = 10
-Cont.Text = "Meias 0/10   Enfeites 0/30"; Cont.ZIndex = 4; Cont.Parent = pEv
-Instance.new("UICorner", Cont).CornerRadius = UDim.new(0, 9)
-task.spawn(function()
-    while task.wait(1.2) do
-        if pEv.Visible then
-            Cont.Text = string.format("Meias %d/10   Enfeites %d/30", ContarItem("stocking"), ContarItem("ornament"))
-        end
-    end
-end)
-Toggle(pEv, 40, "Auto-Chamine 8/8", "AutoChamine", function(v)
-    if v then Config.FarmCandy = false; Config.AutoKrampus = false; Config.ModoFastAtk = "V1"; Toast("Chamine ligado") end
-end)
-Toggle(pEv, 88, "Auto-Reset 8/8 (10 meias)", "AutoResetMeias")
-Toggle(pEv, 136, "Radar + linha guia", "RadarAtivo")
-Toggle(pEv, 184, "Auto-Haki (Buso)", "AutoHaki")
-Toggle(pEv, 232, "Modo Seguro (anti-reset)", "ModoSeguro")
-Numero(pEv, 280, "Altitude do farm:", "Altitude", 0, 50, 2)
-
--- CHEFE
-local pCh = Paginas["Chefe"]
-Toggle(pCh, 4, "Auto-Krampus (portal + chefe)", "AutoKrampus", function(v)
-    if v then
-        Config.AutoChamine = false; Config.FarmCandy = false
-        Toast("Krampus ligado", Color3.fromRGB(140, 42, 52))
-        task.spawn(AutoKrampus)
-    else Config.ModoFastAtk = "OFF" end
-end)
-Toggle(pCh, 52, "Farmar materiais se faltar", "KrampusFarmAuto")
-Numero(pCh, 100, "Giros do Gacha (1-50):", "GachaRolos", 1, 50, 1)
-Botao(pCh, 148, "1 GIRO NO ZIOLES", Color3.fromRGB(150, 62, 192), function()
-    Config.GachaRolos = 1; task.spawn(AutoGacha); Toast("Girando no Zioles")
-end)
-Botao(pCh, 196, "ENTREGAR NO TREE ELF", Color3.fromRGB(0, 118, 200), function()
-    Config.AutoKrampus = true; task.spawn(AutoKrampus); Refresh()
-end)
-Toggle(pCh, 244, "Auto-Boss Elf (HP alto)", "AutoBoss")
-Numero(pCh, 292, "HP minimo p/ ser chefe:", "BossHP", 200, 20000, 200)
-
--- FARM
-local pFa = Paginas["Farm"]
-Toggle(pFa, 4, "Farm Candy (caixas + doces + Elfs)", "FarmCandy", function(v)
-    if v then Config.AutoChamine = false; Config.AutoKrampus = false; Config.ModoFastAtk = "V1"; Toast("Farm ligado") end
-end)
-Numero(pFa, 52, "Raio de busca:", "RaioBusca", 60, 600, 20)
-local bAtk = Instance.new("TextButton")
-bAtk.Size = UDim2.new(1, -8, 0, 44); bAtk.Position = UDim2.new(0, 4, 0, 100)
-bAtk.Font = Enum.Font.GothamBold; bAtk.TextSize = 11; bAtk.ZIndex = 4; bAtk.Parent = pFa
-Instance.new("UICorner", bAtk).CornerRadius = UDim.new(0, 9)
-local function AttAtk()
-    if Config.ModoFastAtk == "OFF" then
-        bAtk.BackgroundColor3 = Color3.fromRGB(50, 58, 76); bAtk.TextColor3 = Color3.new(1, 1, 1); bAtk.Text = "Fast Attack: OFF"
-    elseif Config.ModoFastAtk == "V1" then
-        bAtk.BackgroundColor3 = Color3.fromRGB(0, 185, 112); bAtk.TextColor3 = Color3.new(1, 1, 1); bAtk.Text = "Fast Attack: V1 (FARM)"
-    else
-        bAtk.BackgroundColor3 = Color3.fromRGB(228, 158, 0); bAtk.TextColor3 = Color3.fromRGB(15, 15, 15); bAtk.Text = "Fast Attack: V2 (CAIXAS)"
-    end
-end
-Refreshers["Atk"] = AttAtk; AttAtk()
-bAtk.MouseButton1Click:Connect(function()
-    Config.ModoFastAtk = (Config.ModoFastAtk == "OFF") and "V1" or (Config.ModoFastAtk == "V1") and "V2" or "OFF"
-    AttAtk(); Salvar()
-end)
-Botao(pFa, 148, "PANICO: PARAR TUDO", Color3.fromRGB(200, 48, 58), function()
+G.FrostV26Reload = function()
     for _, k in ipairs({ "AutoChamine", "AutoKrampus", "FarmCandy", "AutoBoss" }) do Config[k] = false end
-    Config.ModoFastAtk = "OFF"; Pousar(); Status = "Parado."
-    Toast("Tudo parado", Color3.fromRGB(160, 42, 52)); Refresh()
-end)
-
--- CONFIG
-local pCo = Paginas["Config"]
-Toggle(pCo, 4, "HUD na tela", "HudAtivo", function(v) Hud.Visible = v end)
-Toggle(pCo, 52, "Visao curta", "VisaoCurta", function(v)
-    Lighting.FogEnd = v and 1200 or 100000; Lighting.FogStart = v and 900 or 100000
-end)
-Toggle(pCo, 100, "Velocidade e pulo custom", "VelAtiva")
-Numero(pCo, 148, "Velocidade:", "Velocidade", 16, 350, 10)
-Numero(pCo, 196, "Velocidade do voo:", "TweenVel", 100, 400, 20)
-Botao(pCo, 244, "LIMPAR RAM", Color3.fromRGB(0, 118, 200), function() collectgarbage("collect") end)
-Botao(pCo, 292, "RESETAR CONFIG", Color3.fromRGB(200, 48, 58), function()
-    for k, v in pairs(Padrao) do Config[k] = v end
-    Salvar(); Refresh(); Hud.Visible = Config.HudAtivo
-end)
-Botao(pCo, 340, "REMONTAR INTERFACE", Color3.fromRGB(120, 90, 200), function()
-    pcall(function() Gui:Destroy() end)
-    G.FrostV25_Ativo = nil
-    if type(G.FrostV25Reload) == "function" then pcall(G.FrostV25Reload) end
-end)
-
--- auto-remontagem se a UI sumir
-task.spawn(function()
-    while task.wait(2) do
-        if Gui and (not Gui.Parent or not Gui.Enabled) then
-            local novo = MontarGui()
-            if novo then
-                Gui = novo
-                Notificar("Frost", "Interface remontada.", 3)
-            end
-        end
-    end
-end)
-
-G.FrostV25Reload = function()
-    for _, k in ipairs({ "AutoChamine", "AutoKrampus", "FarmCandy", "AutoBoss" }) do Config[k] = false end
-    Config.ModoFastAtk = "OFF"; PararVoo(); RestaurarColisao()
-    G.FrostV25_Ativo = nil
+    Config.ModoFastAtk = "OFF"
+    PararVoo(); RestaurarColisao()
+    if G.FrostV26FallbackGui then pcall(function() G.FrostV26FallbackGui:Destroy() end) end
+    G.FrostV26_Ativo = nil
 end
 
-TrocarAba(Config.Aba or "Evento")
-Toast("Interface montada em: " .. tostring(OndeMontou), Color3.fromRGB(30, 90, 60))
-Notificar("Frost Hub V25", "Interface carregada em " .. tostring(OndeMontou), 5)
+Notificar("Frost Hub V26", "Carregado. Botao FROST na tela reabre a janela.", 5)
