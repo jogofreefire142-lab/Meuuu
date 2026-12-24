@@ -1,28 +1,25 @@
 -- ============================================================================
--- FROST CORE V2 "MAX" - BLOX FRUITS - DELTA EDITION
--- Android/Delta: toque, botoes grandes, tudo em pcall, capacidade detectada.
---
--- Farm | Boss | Frutas | Raid | CDK | Rota de Baus | Fruit Sniper + Hop
--- HUD com estatisticas de sessao | Toasts | Modo Seguro | Panico
+-- FROST HUB - NATAL 2026 - "MAX" (V24)
+-- Evento: Chamine 8/8 | Krampus | Winter Gacha | Farm de Caixas e Elfs
+-- Motor: voo com colisao restaurada, timeout, watchdog, busca espacial
+-- Visual: gradiente, brilho pulsante, neve, toasts, HUD de sessao
+-- Alvo: Delta / Android (toque real, botoes grandes, tudo em pcall)
 -- ============================================================================
 
 local G = (getgenv and getgenv()) or _G
-
 local function Notificar(t, x, d)
     pcall(function()
-        game:GetService("StarterGui"):SetCore("SendNotification", {
-            Title = tostring(t), Text = tostring(x), Duration = d or 3
-        })
+        game:GetService("StarterGui"):SetCore("SendNotification", { Title = tostring(t), Text = tostring(x), Duration = d or 3 })
     end)
 end
 
-if G.FrostCore_Ativo then
-    if type(G.FrostCoreReload) == "function" then
-        pcall(G.FrostCoreReload); Notificar("Frost Core", "Recarregado.", 2); return
+if G.FrostNatal_Ativo then
+    if type(G.FrostNatalReload) == "function" then
+        pcall(G.FrostNatalReload); Notificar("Frost Hub", "Recarregado.", 2); return
     end
-    Notificar("Frost Core", "Ja ativo.", 3); return
+    Notificar("Frost Hub", "Ja ativo. Feche a janela pelo X.", 3); return
 end
-G.FrostCore_Ativo = true
+G.FrostNatal_Ativo = true
 if not game:IsLoaded() then game.Loaded:Wait() end
 
 -- 0. CAPACIDADES ------------------------------------------------------------
@@ -45,7 +42,6 @@ local VIM = game:GetService("VirtualInputManager")
 local UIS = game:GetService("UserInputService")
 local RepStorage = game:GetService("ReplicatedStorage")
 local Http = game:GetService("HttpService")
-local TPS = game:GetService("TeleportService")
 local Stats = game:GetService("Stats")
 local LP = Players.LocalPlayer
 
@@ -53,18 +49,15 @@ local Remotes = RepStorage:WaitForChild("Remotes", 20)
 local CommF = Remotes and Remotes:WaitForChild("CommF_", 20)
 
 -- 2. CONFIG -----------------------------------------------------------------
-local Pasta, Arq = "FrostCore", "FrostCore/v2.json"
+local Pasta, Arq = "FrostHubNatal2026", "FrostHubNatal2026/v24.json"
 local Padrao = {
-    AutoMissao = false, AutoBau = false, AutoBoss = false, AutoFruta = false,
-    AutoRota = false, AutoRaid = false, FruitSniper = false,
-    BossAlvo = "", BossHP = 800,
-    FrutaMinRar = "Raro", BeliReserva = 200000, FrutaMaxPreco = 3000000,
-    HopSemFruta = 0, HopMinutos = 8,
-    IlhaAtual = "Sea1", RotaRaio = 400,
+    AutoChamine = false, AutoKrampus = false, AutoGacha = false, FarmCandy = false,
+    AutoBoss = false, FruitSniper = false, AutoResetMeias = true, KrampusFarmAuto = true,
+    GachaRolos = 1, BossHP = 900,
     AutoHaki = true, AutoTime = true, ModoFastAtk = "OFF", ModoSeguro = true,
     VelAtiva = false, Velocidade = 60, Pulo = 70, TweenVel = 260,
-    Altitude = 14, RaioBusca = 260, AutoEntrega = true,
-    OcultarJogadores = false, VisaoCurta = true, HudAtivo = true, Aba = "Farm"
+    Altitude = 16, RaioBusca = 240, RadarAtivo = true,
+    OcultarJogadores = false, VisaoCurta = true, HudAtivo = true, Aba = "Evento"
 }
 local Config = {}
 for k, v in pairs(Padrao) do Config[k] = v end
@@ -88,7 +81,7 @@ pcall(function()
 end)
 
 -- 3. SESSAO -----------------------------------------------------------------
-local Sessao = { inicio = tick(), kills = 0, baus = 0, frutas = 0, beli0 = 0, resets = 0 }
+local Sessao = { inicio = tick(), kills = 0, baus = 0, chaminés = 0, krampus = 0 }
 local Status = "Pronto."
 
 LP.Idled:Connect(function()
@@ -98,13 +91,11 @@ LP.Idled:Connect(function()
         if h then h.Jump = true end
     end)
 end)
-
 task.spawn(function()
     while task.wait(5) do
         if Config.AutoTime and CommF then pcall(function() CommF:InvokeServer("SetTeam", "Pirates") end) end
     end
 end)
-
 local function Haki()
     if not Config.AutoHaki or not CommF then return end
     local c = LP.Character
@@ -115,12 +106,9 @@ end
 pcall(function()
     if Cap.fflag then
         for k, v in pairs({
-            ["DFIntDebugFRMQualityLevelOverride"] = "1",
-            ["FIntDebugForceMSAASamples"] = "0",
-            ["DFIntTextureQualityOverride"] = "0",
-            ["DFFlagTextureQualityOverrideEnabled"] = "True",
-            ["FIntFRMMaxGrassDistance"] = "0",
-            ["FIntFRMMinGrassDistance"] = "0"
+            ["DFIntDebugFRMQualityLevelOverride"] = "1", ["FIntDebugForceMSAASamples"] = "0",
+            ["DFIntTextureQualityOverride"] = "0", ["DFFlagTextureQualityOverrideEnabled"] = "True",
+            ["FIntFRMMaxGrassDistance"] = "0", ["FIntFRMMinGrassDistance"] = "0"
         }) do pcall(setfflag, k, v) end
     end
     settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
@@ -180,7 +168,6 @@ local function Beli()
     local ls = LP:FindFirstChild("leaderstats"); local b = ls and ls:FindFirstChild("Beli")
     return b and b.Value or 0
 end
-local function Frag() local ok, v = pcall(function() return LP.Data.Fragments.Value end) return ok and v or 0 end
 
 RS.Heartbeat:Connect(function()
     if not Config.VelAtiva then return end
@@ -246,16 +233,11 @@ end
 
 task.spawn(function()
     while task.wait(1) do
-        local ocupado = Config.AutoMissao or Config.AutoBau or Config.AutoBoss
-            or Config.AutoRota or Config.FruitSniper or Config.AutoRaid
+        local ocupado = Config.AutoChamine or Config.AutoKrampus or Config.FarmCandy or Config.AutoBoss
         if not ocupado and tick() - UltimaAcao > 2.5 and BodyV then Pousar() end
     end
 end)
-
-LP.CharacterAdded:Connect(function()
-    Colisao = {}; PararVoo(); Sessao.resets += 1
-    task.wait(0.5); Haki()
-end)
+LP.CharacterAdded:Connect(function() Colisao = {}; PararVoo(); task.wait(0.5); Haki() end)
 
 -- 7. BUSCA ------------------------------------------------------------------
 local function Partes(raio)
@@ -268,18 +250,20 @@ local function Partes(raio)
     return (ok and res) or {}
 end
 
-local function AcharNPC(nome, raio)
+local function AcharModelo(padrao, raio, hpMin)
     local r = Root(); local melhor, menor = nil, raio or math.huge
-    local pasta = workspace:FindFirstChild("Characters")
-    if not pasta then return nil end
-    for _, n in ipairs(pasta:GetChildren()) do
-        if n.Name:lower():find(nome:lower(), 1, true) then
-            local p = n:FindFirstChild("HumanoidRootPart") or n.PrimaryPart
-            if p then
-                local d = r and (p.Position - r.Position).Magnitude or 0
-                if d < menor then menor = d; melhor = n end
-            end
-        end
+    local function checar(m)
+        if not m:IsA("Model") or not m.Name:lower():find(padrao, 1, true) then return end
+        local h = m:FindFirstChildOfClass("Humanoid")
+        if hpMin and (not h or h.MaxHealth < hpMin) then return end
+        local p = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+        if not p then return end
+        local d = r and (p.Position - r.Position).Magnitude or 0
+        if d < menor then menor = d; melhor = m end
+    end
+    for _, c in ipairs(workspace:GetChildren()) do
+        checar(c)
+        if c:IsA("Model") or c:IsA("Folder") then for _, s in ipairs(c:GetChildren()) do checar(s) end end
     end
     return melhor
 end
@@ -296,7 +280,7 @@ local function Inimigos(alcance, max, filtro, hpMin)
         if h and h.Health > 0 and er and (not hpMin or h.MaxHealth >= hpMin) then
             if not filtro or filtro == "" or e.Name:lower():find(filtro:lower(), 1, true) then
                 local d = (er.Position - r.Position).Magnitude
-                if d <= alcance then lista[#lista + 1] = {m = e, p = er, d = d, hp = h.Health} end
+                if d <= alcance then lista[#lista + 1] = {m = e, p = er, d = d, h = h} end
             end
         end
     end
@@ -304,18 +288,6 @@ local function Inimigos(alcance, max, filtro, hpMin)
     local out = {}
     for i = 1, math.min(#lista, max) do out[i] = lista[i] end
     return out
-end
-
-local function CentroIlha(nome)
-    local mapa = workspace:FindFirstChild("Map")
-    if not mapa then return nil end
-    for _, m in ipairs(mapa:GetChildren()) do
-        if m:IsA("Model") and m.Name:lower():find(nome:lower(), 1, true) then
-            local ok, cf = pcall(function() return m:GetBoundingBox() end)
-            if ok and cf then return cf end
-        end
-    end
-    return nil
 end
 
 -- 8. INTERACAO --------------------------------------------------------------
@@ -362,13 +334,10 @@ end
 
 local function Tocar(obj, vezes)
     if not Cap.touch then return end
-    local r = Root()
-    if not r then return end
+    local r = Root(); if not r then return end
     for _ = 1, (vezes or 1) do
-        pcall(function() firetouchinterest(r, obj, 0) end)
-        task.wait(0.05)
-        pcall(function() firetouchinterest(r, obj, 1) end)
-        task.wait(0.05)
+        pcall(function() firetouchinterest(r, obj, 0) end); task.wait(0.05)
+        pcall(function() firetouchinterest(r, obj, 1) end); task.wait(0.05)
     end
 end
 
@@ -423,339 +392,435 @@ RS.Heartbeat:Connect(function()
     UltimoGolpe = tick(); Golpe(Config.ModoFastAtk)
 end)
 
--- 10. MISSAO ----------------------------------------------------------------
-local function LerMissao()
-    local ok, d = pcall(function()
-        local main = LP.PlayerGui:FindFirstChild("Main")
-        local q = main and main:FindFirstChild("Quest")
-        if not q or not q.Visible then return nil end
-        local cont = q:FindFirstChild("Container"); if not cont then return nil end
-        local tit = cont:FindFirstChild("QuestTitle"); if not tit then return nil end
-        local desc = cont:FindFirstChild("QuestDescription")
-        local qtd = tonumber(tit.Text:match("(%d+)"))
-        local nome = tit.Text:gsub("^%s*Defeat%s+%d+%s*", ""):gsub("%s*%[.-%]%s*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
-        local npc = desc and (desc.Text:match("^[^\n]+") or "") or ""
-        npc = npc:gsub("%s*Quest%s*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
-        return { nome = nome, qtd = qtd or 0, npc = npc }
-    end)
-    return ok and d or nil
-end
-
-local Missoes = {
-    {lv = 5, npc = "Bandit"}, {lv = 15, npc = "Monkey"}, {lv = 30, npc = "Gorilla"},
-    {lv = 40, npc = "Pirate"}, {lv = 55, npc = "Brute"}, {lv = 75, npc = "Desert Bandit"},
-    {lv = 90, npc = "Snow Bandit"}, {lv = 105, npc = "Snowman"}, {lv = 120, npc = "Marine"},
-    {lv = 145, npc = "Sky Bandit"}, {lv = 165, npc = "Dark Master"}, {lv = 190, npc = "Prisoner"},
-    {lv = 210, npc = "Dangerous Prisoner"}, {lv = 235, npc = "Military Soldier"},
-    {lv = 260, npc = "Military Spy"}, {lv = 285, npc = "Fishman Warrior"},
-    {lv = 310, npc = "Fishman Commando"}
-}
-local function MissaoNivel()
-    local nv = Nivel(); local e
-    for _, m in ipairs(Missoes) do if nv >= m.lv - 5 then e = m end end
-    return e
-end
-
--- 11. FRUTAS ----------------------------------------------------------------
-local Precos = {
-    ["Rocket"] = 5000, ["Spin"] = 7500, ["Blade"] = 30000, ["Spring"] = 60000,
-    ["Bomb"] = 85000, ["Smoke"] = 100000, ["Spike"] = 180000, ["Flame"] = 250000,
-    ["Falcon"] = 300000, ["Ice"] = 350000, ["Sand"] = 420000, ["Dark"] = 500000,
-    ["Diamond"] = 600000, ["Light"] = 650000, ["Rubber"] = 750000, ["Barrier"] = 800000,
-    ["Ghost"] = 940000, ["Magma"] = 960000, ["Quake"] = 1000000, ["Buddha"] = 1200000,
-    ["Love"] = 1300000, ["Spider"] = 1500000, ["Sound"] = 1700000, ["Phoenix"] = 1800000,
-    ["Portal"] = 1900000, ["Rumble"] = 2100000, ["Pain"] = 2300000, ["Blizzard"] = 2400000,
-    ["Gravity"] = 2500000, ["Dough"] = 2800000, ["Shadow"] = 2900000, ["Venom"] = 3000000,
-    ["Control"] = 3200000, ["Spirit"] = 3400000, ["Dragon"] = 3500000,
-    ["Mammoth"] = 2700000, ["T-Rex"] = 2350000, ["Leopard"] = 5000000, ["Kitsune"] = 8000000
-}
-local Raridade = { "Comum", "Incomum", "Raro", "Epico", "Lendario" }
-local function NivelRar(preco)
-    if preco <= 100000 then return 1 elseif preco <= 500000 then return 2
-    elseif preco <= 1500000 then return 3 elseif preco <= 3000000 then return 4
-    else return 5 end
-end
-local function NomeBase(nome)
-    return (nome:gsub("%-Fruit$", ""):gsub("Fruit$", ""):gsub("%s+$", ""):gsub("^%s+", ""))
-end
-local function PrecoDe(nome)
-    return Precos[NomeBase(nome)] or 99999999
-end
-
-local FrutasVistas = {}
-local function AcharFrutasNoChao(raio)
-    local out = {}
-    for _, o in ipairs(Partes(raio)) do
-        if o.Name:lower():find("fruit") then out[#out + 1] = o end
-    end
-    return out
-end
-
-local function ComprarFruta(nome)
-    if not CommF then return false end
-    local ok = pcall(function() CommF:InvokeServer("BuyFruit", NomeBase(nome)) end)
-    return ok
-end
-
--- 12. AUTO-MISSAO -----------------------------------------------------------
-task.spawn(function()
-    while task.wait(0.25) do
-        if not Config.AutoMissao or not Vivo() then continue end
-        pcall(function()
-            local q = LerMissao()
-            if q and q.nome ~= "" then
-                if q.qtd <= 0 and Config.AutoEntrega and q.npc ~= "" then
-                    Status = "Entregando: " .. q.npc
-                    local npc = AcharNPC(q.npc, 4000)
-                    local p = npc and (npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart)
-                    if p then
-                        Voar(p.CFrame * CFrame.new(0, 2, 4)); Pousar(); task.wait(0.3)
-                        Interagir(npc); ClicarTexto({"reward", "recompensa", "concluir", "complete"}, 3); task.wait(0.9)
-                    end
-                    return
-                end
-                local l = Inimigos(Config.RaioBusca, 1, q.nome)
-                if l[1] then
-                    Status = string.format("Matando %s (%d restantes)", q.nome, q.qtd)
-                    Arma(); Voar(l[1].p.CFrame * CFrame.new(0, Config.Altitude, 0)); Golpe("V1")
-                else
-                    Status = "Procurando " .. q.nome
-                    local longe = Inimigos(4000, 1, q.nome)
-                    if longe[1] then Voar(longe[1].p.CFrame * CFrame.new(0, Config.Altitude, 0), 320) end
-                end
-            else
-                local m = MissaoNivel()
-                if m then
-                    Status = "Pegando missao: " .. m.npc
-                    local npc = AcharNPC(m.npc, 4000)
-                    local p = npc and (npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart)
-                    if p then
-                        Voar(p.CFrame * CFrame.new(0, 2, 4)); Pousar(); task.wait(0.3)
-                        Interagir(npc); ClicarTexto({"quest", "missao", "aceitar", "accept"}, 3); task.wait(0.9)
-                    else Status = "NPC nao achado: " .. m.npc end
-                end
-            end
-        end)
-    end
-end)
-
--- 13. AUTO-BAU --------------------------------------------------------------
-task.spawn(function()
-    while task.wait(0.35) do
-        if not Config.AutoBau or not Vivo() then continue end
-        pcall(function()
-            local alvo
-            for _, o in ipairs(Partes(Config.RaioBusca)) do
-                local n = o.Name:lower()
-                if n:find("chest") or n:find("bau") then alvo = o break end
-            end
-            if alvo then
-                Status = "Abrindo bau"; Voar(alvo.CFrame); Tocar(alvo); Sessao.baus += 1; task.wait(0.25)
-            end
-        end)
-    end
-end)
-
--- 14. BOSS FARM -------------------------------------------------------------
-local BossMorto = {}
-task.spawn(function()
-    while task.wait(0.3) do
-        if not Config.AutoBoss or not Vivo() then continue end
-        pcall(function()
-            local lista = Inimigos(6000, 3, Config.BossAlvo ~= "" and Config.BossAlvo or nil, Config.BossHP)
-            local alvo = lista[1]
-            if alvo then
-                local h = alvo.m:FindFirstChildOfClass("Humanoid")
-                Status = string.format("Boss: %s (%d HP)", alvo.m.Name, math.floor(h and h.Health or 0))
-                Arma()
-                if alvo.d > 16 then Voar(alvo.p.CFrame * CFrame.new(0, 8, 0), 320) else Flutuar() end
-                if Golpe("V1") and h and h.Health <= 0 then
-                    if not BossMorto[alvo.m] then
-                        BossMorto[alvo.m] = true; Sessao.kills += 1
-                        Notificar("Boss derrotado", alvo.m.Name, 4)
-                    end
-                end
-            else
-                Status = Config.BossAlvo ~= "" and ("Esperando boss: " .. Config.BossAlvo) or "Procurando bosses"
-                BossMorto = {}
-            end
-        end)
-    end
-end)
-
--- 15. AUTO-FRUTA ------------------------------------------------------------
-local MinhaRar = 3
-task.spawn(function()
-    while task.wait(1.5) do
-        MinhaRar = 3
-        for i, n in ipairs(Raridade) do if n == Config.FrutaMinRar then MinhaRar = i end end
-        if not Config.AutoFruta or not Vivo() then continue end
-        pcall(function()
-            for _, o in ipairs(AcharFrutasNoChao(Config.RaioBusca)) do
-                local preco = PrecoDe(o.Name)
-                if NivelRar(preco) >= MinhaRar and preco <= Config.FrutaMaxPreco then
-                    if Beli() >= preco + Config.BeliReserva then
-                        Status = "Comprando " .. o.Name
-                        Voar(o.CFrame); Tocar(o); ComprarFruta(o.Name)
-                        Sessao.frutas += 1; task.wait(0.6)
-                        break
-                    else
-                        Status = "Beli insuficiente p/ " .. o.Name
-                    end
-                end
-            end
-        end)
-    end
-end)
-
--- 16. FRUIT SNIPER + HOP ----------------------------------------------------
-local UltimaFrutaVista = tick()
-task.spawn(function()
-    while task.wait(2) do
-        if not Config.FruitSniper or not Vivo() then continue end
-        pcall(function()
-            local frutas = AcharFrutasNoChao(Config.RaioBusca)
-            if #frutas > 0 then
-                UltimaFrutaVista = tick()
-                for _, o in ipairs(frutas) do
-                    if not FrutasVistas[o] then
-                        FrutasVistas[o] = true
-                        Notificar("Fruta no chao", o.Name, 5)
-                        Voar(o.CFrame); Tocar(o, 2)
-                        task.wait(0.3)
-                    end
-                end
-            elseif Config.HopSemFruta > 0 and tick() - UltimaFrutaVista > Config.HopSemFruta * 60 then
-                UltimaFrutaVista = tick()
-                Notificar("Sniper", "Sem fruta. Trocando de servidor.", 4)
-                Hop()
-            end
-        end)
-    end
-end)
-
-function Hop()
-    pcall(function()
-        local url = ("https://games.roblox.com/v1/games/%d/servers/Public?limit=100"):format(game.PlaceId)
-        local data = Http:JSONDecode(game:HttpGet(url))
-        local l = {}
-        for _, s in ipairs(data.data or {}) do
-            if s.playing < s.maxPlayers and s.id ~= game.JobId then l[#l + 1] = s.id end
+local function Presente()
+    local c, bp = LP.Character, LP:FindFirstChild("Backpack")
+    if not c or not bp then return nil end
+    local eq = c:FindFirstChildOfClass("Tool")
+    if eq and (eq.Name:lower():find("gift") or eq.Name:lower():find("present")) then return eq end
+    for _, t in ipairs(bp:GetChildren()) do
+        if t:IsA("Tool") then
+            local n = t.Name:lower()
+            if n:find("gift") or n:find("present") then pcall(function() c.Humanoid:EquipTool(t) end); return t end
         end
-        if #l == 0 then Notificar("Hop", "Nenhum servidor livre.", 4) return end
-        TPS:TeleportToPlaceInstance(game.PlaceId, l[math.random(1, #l)], LP)
+    end
+    return nil
+end
+
+local function ContarItem(p)
+    local n = 0
+    local c, bp = LP.Character, LP:FindFirstChild("Backpack")
+    if c then for _, t in ipairs(c:GetChildren()) do if t:IsA("Tool") and t.Name:lower():find(p, 1, true) then n += 1 end end end
+    if bp then for _, t in ipairs(bp:GetChildren()) do if t:IsA("Tool") and t.Name:lower():find(p, 1, true) then n += 1 end end end
+    return n
+end
+
+-- 10. RADAR ----------------------------------------------------------------
+local Feixe, AttA, AttB = nil, nil, nil
+local Marcadores = {}
+
+local function LimparRadar()
+    for alvo, tag in pairs(Marcadores) do pcall(function() if tag then tag:Destroy() end end) end
+    Marcadores = {}
+    if Feixe then pcall(function() Feixe:Destroy() end) Feixe = nil end
+end
+
+local function Marcar(alvo, texto, cor)
+    if not Config.RadarAtivo or not alvo or not alvo.Parent or Marcadores[alvo] then return end
+    if alvo:IsA("BasePart") and alvo.Transparency >= 0.95 then return end
+    local bg = Instance.new("BillboardGui")
+    bg.Name = "FrostTag"; bg.AlwaysOnTop = true
+    bg.Size = UDim2.new(0, 150, 0, 28); bg.StudsOffset = Vector3.new(0, 3, 0); bg.Parent = alvo
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.new(1, 0, 1, 0); l.BackgroundTransparency = 1
+    l.TextColor3 = cor; l.TextStrokeTransparency = 0.25
+    l.Font = Enum.Font.GothamBold; l.TextSize = 11; l.Text = texto; l.Parent = bg
+    Marcadores[alvo] = bg
+    task.spawn(function()
+        while bg.Parent and Config.RadarAtivo and alvo.Parent do
+            local r = Root()
+            if r then
+                local ok, pos = pcall(function() return alvo:IsA("BasePart") and alvo.Position or alvo:GetPivot().Position end)
+                if ok and pos then l.Text = texto .. " [" .. math.floor((pos - r.Position).Magnitude / 3) .. "m]" end
+            end
+            task.wait(0.4)
+        end
+        pcall(function() bg:Destroy() end); Marcadores[alvo] = nil
     end)
 end
 
--- 17. ROTA DE BAUS ----------------------------------------------------------
-local Ilhas = {
-    Sea1 = { "Jungle", "Pirate Village", "Desert", "Snow Island", "Marine Fortress", "Skylands", "Prison", "Military Base", "Underwater City" },
-    Sea2 = { "Kingdom of Rose", "Green Zone", "Graveyard", "Snow Mountain", "Cursed Ship", "Ice Castle", "Forgotten Island", "Port Town" },
-    Sea3 = { "Port Town", "Hydra Island", "Great Tree", "Floating Turtle", "Haunted Castle", "Castle on the Sea", "Tiki Outpost" }
-}
 task.spawn(function()
-    local idx = 1
-    while task.wait(0.4) do
-        if not Config.AutoRota or not Vivo() then continue end
+    while task.wait(1.4) do
         pcall(function()
-            local lista = Ilhas[Config.IlhaAtual] or Ilhas.Sea1
-            if idx > #lista then idx = 1 end
-            local nome = lista[idx]
-            local cf = CentroIlha(nome)
-            if cf then
-                Status = "Rota: indo para " .. nome
-                Voar(cf.Position + Vector3.new(0, 45, 0), 380)
-                local achou = 0
-                for _, o in ipairs(Partes(Config.RotaRaio)) do
-                    local n = o.Name:lower()
-                    if n:find("chest") or n:find("bau") then
-                        Voar(o.CFrame); Tocar(o); Sessao.baus += 1; achou += 1
-                        if achou >= 12 then break end
-                    end
-                end
-                idx += 1
-            else
-                Status = "Rota: ilha nao encontrada (" .. nome .. ")"
-                idx += 1
-                task.wait(1)
+            if not Config.RadarAtivo then LimparRadar() return end
+            local r = Root(); if not r then return end
+            local perto, menor = nil, math.huge
+            for _, o in ipairs(Partes(380)) do
+                local n = o.Name:lower()
+                if n:find("gift") or n:find("present") or n:find("chest") then
+                    Marcar(o, "CAIXA", Color3.fromRGB(0, 255, 140))
+                    local d = (o.Position - r.Position).Magnitude
+                    if d < menor then menor = d; perto = o end
+                elseif n:find("chimney") or n:find("chamine") then Marcar(o, "CHAMINE", Color3.fromRGB(255, 215, 0))
+                elseif n:find("stocking") then Marcar(o, "MEIA", Color3.fromRGB(255, 120, 200))
+                elseif n:find("ornament") then Marcar(o, "ENFEITE", Color3.fromRGB(130, 205, 255)) end
             end
+            local k = AcharModelo("krampus", 3000, 800)
+            if k then local p = k:FindFirstChild("HumanoidRootPart") if p then Marcar(p, "KRAMPUS", Color3.fromRGB(255, 70, 70)) end end
+            if perto then
+                if not Feixe or not Feixe.Parent then
+                    AttA = Instance.new("Attachment", r)
+                    Feixe = Instance.new("Beam")
+                    Feixe.Name = "FrostBeam"; Feixe.Color = ColorSequence.new(Color3.fromRGB(0, 255, 140))
+                    Feixe.Width0 = 0.35; Feixe.Width1 = 0.35; Feixe.FaceCamera = true; Feixe.Parent = r
+                end
+                AttA.Parent = r
+                pcall(function()
+                    AttB = AttB or Instance.new("Attachment")
+                    AttB.Parent = perto
+                    Feixe.Attachment0 = AttA; Feixe.Attachment1 = AttB
+                end)
+            elseif Feixe then pcall(function() Feixe:Destroy() end) Feixe = nil end
         end)
     end
 end)
 
--- 18. RAID ------------------------------------------------------------------
+-- 11. CHAMINE ---------------------------------------------------------------
+local Feitas = {}
+local function Feita(nome)
+    local t = Feitas[nome]
+    if t and tick() - t < 600 then return true end
+    if t then Feitas[nome] = nil end
+    return false
+end
+
+local function DetectarSala(pos)
+    local canhao, botao, circ, menor = nil, nil, nil, math.huge
+    local xs = {}
+    for _, o in ipairs(Partes(55)) do
+        local n = o.Name:lower()
+        local pai = o.Parent and o.Parent.Name:lower() or ""
+        if (o:IsA("Seat") or o:IsA("VehicleSeat")) and (n:find("cannon") or n:find("canhao") or pai:find("cannon")) then
+            canhao = canhao or o
+        elseif n:find("cannon") or n:find("canhao") then canhao = canhao or o end
+        if (n == "x" or n:find("target") or n:find("alvo") or n:find("glass") or n:find("vidro")) and o.Transparency < 0.95 then
+            xs[#xs + 1] = o
+        end
+        local vermelho = o.Color.R > 0.65 and o.Color.G < 0.35 and o.Color.B < 0.35
+        if n:find("button") or n:find("botao") or n:find("switch") or n:find("lever") or vermelho then
+            if o:FindFirstChildOfClass("ClickDetector") or o:FindFirstChildOfClass("ProximityPrompt") or n:find("button") or n:find("botao") then
+                botao = o
+            end
+        end
+        if n:find("ring") or n:find("deliver") or n:find("drop") or n:find("circle") or n:find("place") or n:find("tree") then
+            local d = (o.Position - pos).Magnitude
+            if d < menor then menor = d; circ = o end
+        end
+    end
+    return canhao, xs, botao, circ
+end
+
+local function SalaCanhao(canhao, xs)
+    Status = "Chamine: canhao"
+    local hum = Hum()
+    if not hum then return false end
+    Voar(canhao.CFrame * CFrame.new(0, 2, 0)); Pousar()
+    Interagir(canhao.Parent or canhao)
+    if canhao:IsA("Seat") or canhao:IsA("VehicleSeat") then pcall(function() canhao:Sit(hum) end) end
+    task.wait(0.5)
+    for i = 1, 3 do
+        local alvo = xs[i] or xs[1]
+        if alvo and alvo.Parent then
+            pcall(function()
+                local r = Root()
+                if r then r.CFrame = CFrame.new(r.Position, Vector3.new(alvo.Position.X, r.Position.Y, alvo.Position.Z)) end
+                if workspace.CurrentCamera then workspace.CurrentCamera.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position, alvo.Position) end
+            end)
+        end
+        Interagir(canhao.Parent or canhao)
+        pcall(function()
+            VU:CaptureController(); VU:Button1Down(Vector2.new(500, 500)); task.wait(0.08); VU:Button1Up(Vector2.new(500, 500))
+        end)
+        task.wait(0.7)
+    end
+    pcall(function() hum.Sit = false end); task.wait(0.35)
+    return true
+end
+
+local function SalaBotao(b)
+    Status = "Chamine: botao"
+    Voar(b.CFrame * CFrame.new(0, 3, 0)); task.wait(0.25)
+    Interagir(b); Interagir(b.Parent)
+    pcall(function()
+        VU:CaptureController(); VU:Button1Down(Vector2.new(500, 500)); task.wait(0.1); VU:Button1Up(Vector2.new(500, 500))
+    end)
+    task.wait(0.6)
+end
+
+local function SalaEmboscada(pos)
+    Status = "Chamine: NPCs"
+    local fim = tick() + 20
+    while Config.AutoChamine and Vivo() and tick() < fim do
+        local l = Inimigos(120, 1)
+        if not l[1] then break end
+        Arma(); Voar(l[1].p.CFrame * CFrame.new(0, Config.Altitude, 0)); Golpe("V1")
+        task.wait(0.12)
+    end
+end
+
+local function ResolverSala(pos)
+    task.wait(0.8)
+    local r = Root(); if not r then return false end
+    local saida = r.CFrame
+    local canhao, xs, botao, circ = DetectarSala(saida.Position)
+    if canhao then SalaCanhao(canhao, xs)
+    elseif botao then SalaBotao(botao)
+    else SalaEmboscada(saida.Position) end
+
+    Status = "Chamine: depositando"
+    Presente()
+    if circ and circ.Parent then
+        Voar(circ.CFrame * CFrame.new(0, 3, 0)); Interagir(circ); Interagir(circ.Parent)
+    else
+        local mais, md = nil, math.huge
+        for _, p in ipairs(Partes(60)) do
+            for _, d in ipairs(p:GetDescendants()) do
+                if d:IsA("ProximityPrompt") then
+                    local dist = (p.Position - saida.Position).Magnitude
+                    if dist < md then md = dist; mais = p end
+                end
+            end
+        end
+        if mais then Voar(mais.CFrame * CFrame.new(0, 3, 0)); Interagir(mais) end
+    end
+    local pr = Presente(); if pr then pcall(function() pr:Activate() end) end
+    task.wait(0.7)
+    Status = "Chamine: saindo"
+    Voar(saida); Interagir(45); task.wait(0.8)
+    return true
+end
+
 task.spawn(function()
     while task.wait(0.5) do
-        if not Config.AutoRaid or not Vivo() then continue end
-        pcall(function()
-            local inimigos = Inimigos(300, 3, nil, 0)
-            if inimigos[1] then
-                Status = "Raid: limpando onda (" .. inimigos[1].m.Name .. ")"
-                Arma(); Voar(inimigos[1].p.CFrame * CFrame.new(0, 12, 0)); Golpe("V1")
-                return
-            end
-            local chefe = Inimigos(6000, 1, nil, 5000)[1]
-            if chefe then
-                Status = "Raid: chefe " .. chefe.m.Name
-                Arma(); Voar(chefe.p.CFrame * CFrame.new(0, 10, 0)); Golpe("V1")
-                return
-            end
-            local cientista = AcharNPC("Scientist", 6000) or AcharNPC("Mysterious", 6000)
-            if cientista then
-                local p = cientista:FindFirstChild("HumanoidRootPart") or cientista.PrimaryPart
-                if p then
-                    Status = "Raid: falando com o cientista"
-                    Voar(p.CFrame * CFrame.new(0, 2, 4)); Pousar(); task.wait(0.4)
-                    Interagir(cientista)
-                    ClicarTexto({ "chip", "raid", "start", "comecar", "iniciar", "yes", "sim" }, 3)
-                    task.wait(1.2)
+        if Config.AutoChamine and Vivo() then
+            local r = Root()
+            if r then
+                local santa = AcharModelo("santa", 900) or AcharModelo("papai", 900)
+                local sRoot = santa and (santa:FindFirstChild("HumanoidRootPart") or santa.PrimaryPart)
+                if not Presente() and sRoot then
+                    Status = "Pegando missao"
+                    Voar(sRoot.CFrame * CFrame.new(0, 3, 4)); Interagir(santa); task.wait(1.1)
                 end
-            else
-                Status = "Raid: procure o Mysterious Scientist (Castle on the Sea)"
+                if Presente() then
+                    local prox, menor = nil, math.huge
+                    for _, o in ipairs(Partes(600)) do
+                        local n = o.Name:lower()
+                        if (n:find("chimney") or n:find("chamine")) and not Feita(o:GetFullName()) then
+                            local d = (o.Position - r.Position).Magnitude
+                            if d < menor then menor = d; prox = o end
+                        end
+                    end
+                    if prox then
+                        local chave = prox:GetFullName()
+                        Status = "Mergulhando: " .. prox.Name
+                        Presente()
+                        Voar(prox.CFrame * CFrame.new(0, 6, 0)); task.wait(0.2)
+                        Voar(prox.CFrame * CFrame.new(0, -2, 0))
+                        if ResolverSala(prox.Position) then
+                            Feitas[chave] = tick(); Sessao.chaminés += 1
+                        end
+                    else
+                        Status = "8/8 - resetando"
+                        Feitas = {}
+                        if Config.AutoResetMeias and sRoot then
+                            Voar(sRoot.CFrame * CFrame.new(0, 3, 4)); Interagir(santa); task.wait(1.6)
+                        end
+                    end
+                end
             end
-        end)
+        end
     end
 end)
 
--- 19. CDK (assistente) ------------------------------------------------------
-local TochasFeitas = {}
+-- 12. KRAMPUS ---------------------------------------------------------------
+local KrampusRodando = false
+local function EsperarMateriais(limite)
+    local fim = tick() + limite
+    while Config.AutoKrampus and tick() < fim do
+        local m, e = ContarItem("stocking"), ContarItem("ornament")
+        Status = string.format("Materiais: meias %d/10 | enfeites %d/30", m, e)
+        if m >= 10 and e >= 30 then return true end
+        if not Config.KrampusFarmAuto then return false end
+        Config.FarmCandy = true
+        task.wait(2)
+    end
+    return false
+end
+
+local function AutoKrampus()
+    if KrampusRodando then return end
+    KrampusRodando = true
+    pcall(function()
+        if ContarItem("stocking") < 10 or ContarItem("ornament") < 30 then
+            if not EsperarMateriais(900) then Status = "Materiais insuficientes." return end
+        end
+        Config.FarmCandy = false; task.wait(0.4)
+
+        local elf = AcharModelo("tree elf", 4000) or AcharModelo("treeelf", 4000)
+        if not elf then Status = "Tree Elf nao encontrado (Polo Norte)." return end
+        local er = elf:FindFirstChild("HumanoidRootPart") or elf.PrimaryPart
+        if not er then return end
+
+        Status = "Entregando materiais no Tree Elf"
+        Voar(er.CFrame * CFrame.new(0, 2, 4)); Pousar(); task.wait(0.4)
+        Interagir(elf)
+        for _ = 1, 4 do
+            if ClicarTexto({ "stocking", "meia", "ornament", "enfeite", "give", "entregar", "decorate", "decorar", "yes", "sim" }, 3) then
+                task.wait(0.8)
+            else task.wait(0.5) end
+        end
+
+        Status = "Aguardando portal"
+        local portal, fim = nil, tick() + 15
+        while tick() < fim and Config.AutoKrampus do
+            for _, o in ipairs(Partes(160)) do if o.Name:lower():find("portal") then portal = o break end end
+            if portal then break end
+            task.wait(0.4)
+        end
+        if not portal then Status = "Portal nao abriu." return end
+
+        Status = "Entrando no portal"
+        local antes = Root() and Root().Position
+        Voar(portal.CFrame); task.wait(1.2)
+        local depois = Root() and Root().Position
+        if antes and depois and (depois - antes).Magnitude < 40 then Voar(portal.CFrame, 120); task.wait(1.5) end
+
+        Status = "Procurando Krampus"
+        local chefe, fim2 = nil, tick() + 25
+        while tick() < fim2 and Config.AutoKrampus do chefe = AcharModelo("krampus", 6000, 500) if chefe then break end task.wait(0.5) end
+        if not chefe then Status = "Krampus nao encontrado." return end
+
+        Config.ModoFastAtk = "V1"
+        local matar = tick() + 240
+        while Config.AutoKrampus and Vivo() and tick() < matar do
+            local h = chefe:FindFirstChildOfClass("Humanoid")
+            local cr = chefe:FindFirstChild("HumanoidRootPart")
+            if not h or h.Health <= 0 or not cr then break end
+            Status = string.format("KRAMPUS: %d HP", math.floor(h.Health))
+            Arma()
+            local r = Root()
+            if r and (cr.Position - r.Position).Magnitude > 18 then Voar(cr.CFrame * CFrame.new(0, 8, 0), 320) else Flutuar() end
+            Golpe("V1"); task.wait(0.12)
+        end
+
+        local hf = chefe:FindFirstChildOfClass("Humanoid")
+        if hf and hf.Health <= 0 then
+            Status = "KRAMPUS DERROTADO"
+            Sessao.krampus += 1
+            Config.ModoFastAtk = "OFF"
+            Notificar("Krampus", "Derrotado. Colete e volte.", 5)
+            task.wait(1.5)
+            for _, o in ipairs(Partes(200)) do if o.Name:lower():find("portal") then Voar(o.CFrame) break end end
+        else
+            Status = "Luta encerrada sem confirmar morte."
+        end
+    end)
+    KrampusRodando = false
+end
+
+-- 13. GACHA ----------------------------------------------------------------
+local function AutoGacha()
+    if not Vivo() then return end
+    local z = AcharModelo("zioles", 6000)
+    if not z then Status = "Zioles nao encontrado." return end
+    local zr = z:FindFirstChild("HumanoidRootPart") or z.PrimaryPart
+    if not zr then return end
+    Status = "Indo ao Zioles"
+    Voar(zr.CFrame * CFrame.new(0, 1, 4)); Pousar(); task.wait(0.4)
+    Interagir(z); task.wait(0.9)
+    if not ClicarTexto({ "festive", "winter", "natal", "gacha" }, 5) then
+        Status = "Opcao Festive Gacha nao apareceu."
+        return
+    end
+    task.wait(0.9)
+    local rolos = math.clamp(tonumber(Config.GachaRolos) or 1, 1, 50)
+    for i = 1, rolos do
+        Status = string.format("Girando %d/%d", i, rolos)
+        if not ClicarTexto({ "250", "candy", "girar", "spin", "roll" }, 4) then
+            Status = "Botao de giro nao encontrado."
+            break
+        end
+        task.wait(2.2)
+        ClicarTexto({ "ok", "fechar", "close", "continuar" }, 1.2)
+    end
+    Status = "Gacha finalizado."
+end
+
+-- 14. FARM -----------------------------------------------------------------
+local function CicloFarm()
+    local r = Root(); if not r then return end
+    local e = Inimigos(Config.RaioBusca, 1, "elf")[1] or Inimigos(Config.RaioBusca, 1, "intruder")[1]
+    if e then
+        Status = "Eliminando " .. e.m.Name
+        Arma(); Voar(e.p.CFrame * CFrame.new(0, Config.Altitude, 0)); Golpe("V2")
+        return
+    end
+    for _, o in ipairs(Partes(Config.RaioBusca)) do
+        local n = o.Name:lower()
+        if n:find("candy") or n:find("stocking") or n:find("ornament") then
+            Status = "Coletando " .. o.Name
+            Voar(o.CFrame); Tocar(o); return
+        end
+    end
+    local caixa, menor = nil, math.huge
+    for _, o in ipairs(Partes(Config.RaioBusca)) do
+        local n = o.Name:lower()
+        if n:find("gift") or n:find("present") then
+            local d = (o.Position - r.Position).Magnitude
+            if d < menor then menor = d; caixa = o end
+        end
+    end
+    if caixa then
+        Status = "Quebrando caixa"
+        Arma(); Voar(caixa.CFrame * CFrame.new(0, Config.Altitude, 0)); Interagir(caixa); Golpe("V2")
+        Sessao.baus += 1
+        return
+    end
+    Status = "Procurando caixas"
+end
+
 task.spawn(function()
-    while task.wait(0.6) do
-        if not Config.AutoCDK or not Vivo() then continue end
-        pcall(function()
-            local tochas = {}
-            for _, o in ipairs(Partes(220)) do
-                local n = o.Name:lower()
-                if n:find("torch") or n:find("tocha") or n:find("brazier") then tochas[#tochas + 1] = o end
-            end
-            table.sort(tochas, function(a, b) return a.Position.Y > b.Position.Y end)
-            local pendente
-            for _, t in ipairs(tochas) do if not TochasFeitas[t] then pendente = t break end end
-            if pendente then
-                Status = "CDK: acendendo tocha"
-                Voar(pendente.CFrame * CFrame.new(0, 2, 0)); Pousar(); task.wait(0.25)
-                Interagir(pendente); Tocar(pendente)
-                TochasFeitas[pendente] = true; task.wait(0.9)
-                return
-            end
-            local cap = Inimigos(6000, 1, "Cursed Captain", 1000)[1]
-            if cap then
-                Status = "CDK: Cursed Captain"
-                Arma(); Voar(cap.p.CFrame * CFrame.new(0, 10, 0)); Golpe("V1")
-            else
-                Status = "CDK: procurando tochas (Cursed Ship)"
-                TochasFeitas = {}
-            end
-        end)
+    while task.wait(0.2) do
+        if Config.FarmCandy and not Config.AutoChamine and not Config.AutoKrampus and Vivo() then pcall(CicloFarm) end
     end
 end)
 
--- 20. UI --------------------------------------------------------------------
+task.spawn(function()
+    while task.wait(0.3) do
+        if Config.AutoBoss and Vivo() then
+            pcall(function()
+                local l = Inimigos(6000, 1, "elf", Config.BossHP)
+                if l[1] then
+                    Status = string.format("%s: %d HP", l[1].m.Name, math.floor(l[1].h.Health))
+                    Arma(); Voar(l[1].p.CFrame * CFrame.new(0, 10, 0)); Golpe("V1")
+                end
+            end)
+        end
+    end
+end)
+
+-- 15. UI -------------------------------------------------------------------
+local ACCENT = Color3.fromRGB(0, 205, 255)
+local ACCENT2 = Color3.fromRGB(170, 90, 255)
+local BG = Color3.fromRGB(10, 14, 22)
+local CARD = Color3.fromRGB(20, 28, 42)
+local TXT = Color3.fromRGB(232, 238, 248)
+local DIM = Color3.fromRGB(150, 168, 190)
+
 local ParentUI = (Cap.hui and select(2, pcall(gethui))) or CoreGui
-for _, v in ipairs(ParentUI:GetChildren()) do if v.Name == "FrostCoreUI" then pcall(function() v:Destroy() end) end end
+for _, v in ipairs(ParentUI:GetChildren()) do if v.Name == "FrostNatalUI" then pcall(function() v:Destroy() end) end end
 
 local Gui = Instance.new("ScreenGui")
-Gui.Name = "FrostCoreUI"; Gui.ResetOnSpawn = false; Gui.IgnoreGuiInset = true
+Gui.Name = "FrostNatalUI"; Gui.ResetOnSpawn = false; Gui.IgnoreGuiInset = true
 Gui.DisplayOrder = 999; Gui.Parent = ParentUI
 
 local function Arrastavel(f, alca)
@@ -776,93 +841,174 @@ local function Arrastavel(f, alca)
     end)
 end
 
-local ACCENT = Color3.fromRGB(0, 200, 255)
-local BG = Color3.fromRGB(11, 15, 23)
-local CARD = Color3.fromRGB(22, 30, 44)
+-- neve decorativa
+local Neve = Instance.new("Frame")
+Neve.Size = UDim2.new(1, 0, 1, 0); Neve.BackgroundTransparency = 1
+Neve.ClipsDescendants = true; Neve.Parent = Gui
+for i = 1, 26 do
+    local f = Instance.new("Frame")
+    local tam = math.random(2, 4)
+    f.Size = UDim2.new(0, tam, 0, tam); f.BackgroundColor3 = Color3.new(1, 1, 1)
+    f.BackgroundTransparency = math.random(30, 70) / 100
+    f.BorderSizePixel = 0; f.Position = UDim2.new(math.random() * 1, 0, -0.02, 0)
+    f.Parent = Neve
+    Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0)
+    task.spawn(function()
+        while f.Parent do
+            local dur = math.random(70, 160) / 10
+            TS:Create(f, TweenInfo.new(dur, Enum.EasingStyle.Linear), {
+                Position = UDim2.new(f.Position.X.Scale, 0, 1.02, 0)
+            }):Play()
+            task.wait(dur)
+            if f.Parent then f.Position = UDim2.new(math.random() * 1, 0, -0.02, 0) end
+        end
+    end)
+end
 
+-- pill
 local Pill = Instance.new("TextButton")
-Pill.Size = UDim2.new(0, 132, 0, 34); Pill.Position = UDim2.new(0, 14, 0, 120)
+Pill.Size = UDim2.new(0, 140, 0, 36); Pill.Position = UDim2.new(0, 14, 0, 118)
 Pill.BackgroundColor3 = BG; Pill.TextColor3 = ACCENT
-Pill.Font = Enum.Font.GothamBold; Pill.TextSize = 12; Pill.Text = "FROST CORE | 60"
+Pill.Font = Enum.Font.GothamBold; Pill.TextSize = 12; Pill.Text = "FROST | NATAL"
 Pill.Parent = Gui
-Instance.new("UICorner", Pill).CornerRadius = UDim.new(0, 9)
-local ps = Instance.new("UIStroke", Pill); ps.Color = Color3.fromRGB(0, 130, 190); ps.Thickness = 1.2
+Instance.new("UICorner", Pill).CornerRadius = UDim.new(0, 10)
+local pGrad = Instance.new("UIGradient")
+pGrad.Color = ColorSequence.new(ACCENT, ACCENT2)
+pGrad.Rotation = 25; pGrad.Parent = Pill
+local pStroke = Instance.new("UIStroke", Pill)
+pStroke.Color = ACCENT; pStroke.Thickness = 1.4
+task.spawn(function()
+    while pStroke.Parent do
+        TS:Create(pStroke, TweenInfo.new(1.4), { Transparency = 0.75 }):Play()
+        task.wait(1.4)
+        TS:Create(pStroke, TweenInfo.new(1.4), { Transparency = 0.15 }):Play()
+        task.wait(1.4)
+    end
+end)
 
+-- janela
 local Janela = Instance.new("Frame")
-Janela.Size = UDim2.new(0, 420, 0, 330); Janela.Position = UDim2.new(0.5, -210, 0.5, -165)
+Janela.Size = UDim2.new(0, 430, 0, 340); Janela.Position = UDim2.new(0.5, -215, 0.5, -170)
 Janela.BackgroundColor3 = BG; Janela.Visible = false; Janela.Parent = Gui
-Instance.new("UICorner", Janela).CornerRadius = UDim.new(0, 14)
-local js = Instance.new("UIStroke", Janela); js.Color = Color3.fromRGB(0, 120, 180); js.Thickness = 1.4
+Instance.new("UICorner", Janela).CornerRadius = UDim.new(0, 16)
+local jStroke = Instance.new("UIStroke", Janela)
+jStroke.Color = Color3.fromRGB(0, 110, 170); jStroke.Thickness = 1.5
 
 local Cab = Instance.new("Frame")
-Cab.Size = UDim2.new(1, 0, 0, 40); Cab.BackgroundColor3 = Color3.fromRGB(17, 23, 34); Cab.Parent = Janela
-Instance.new("UICorner", Cab).CornerRadius = UDim.new(0, 14)
+Cab.Size = UDim2.new(1, 0, 0, 52); Cab.BackgroundColor3 = Color3.fromRGB(17, 23, 34); Cab.Parent = Janela
+Instance.new("UICorner", Cab).CornerRadius = UDim.new(0, 16)
+local cGrad = Instance.new("UIGradient")
+cGrad.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 30, 48)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(34, 24, 56)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 34, 50))
+}
+cGrad.Parent = Cab
 
 local Titulo = Instance.new("TextLabel")
-Titulo.Size = UDim2.new(1, -54, 1, 0); Titulo.Position = UDim2.new(0, 14, 0, 0)
+Titulo.Size = UDim2.new(1, -60, 0, 24); Titulo.Position = UDim2.new(0, 16, 0, 8)
 Titulo.BackgroundTransparency = 1; Titulo.TextXAlignment = Enum.TextXAlignment.Left
-Titulo.TextColor3 = Color3.new(1, 1, 1); Titulo.Font = Enum.Font.GothamBold; Titulo.TextSize = 13
-Titulo.Text = "FROST CORE  v2"
-Titulo.Parent = Cab
+Titulo.TextColor3 = Color3.new(1, 1, 1); Titulo.Font = Enum.Font.GothamBlack; Titulo.TextSize = 15
+Titulo.Text = "FROST HUB"; Titulo.Parent = Cab
+
+local Sub = Instance.new("TextLabel")
+Sub.Size = UDim2.new(1, -60, 0, 14); Sub.Position = UDim2.new(0, 16, 0, 30)
+Sub.BackgroundTransparency = 1; Sub.TextXAlignment = Enum.TextXAlignment.Left
+Sub.TextColor3 = DIM; Sub.Font = Enum.Font.GothamMedium; Sub.TextSize = 10
+Sub.Text = "NATAL 2026  ·  EDICAO MAX"; Sub.Parent = Cab
 
 local Fechar = Instance.new("TextButton")
-Fechar.Size = UDim2.new(0, 30, 0, 30); Fechar.Position = UDim2.new(1, -38, 0, 5)
+Fechar.Size = UDim2.new(0, 30, 0, 30); Fechar.Position = UDim2.new(1, -40, 0, 11)
 Fechar.BackgroundColor3 = Color3.fromRGB(190, 45, 55); Fechar.TextColor3 = Color3.new(1, 1, 1)
 Fechar.Font = Enum.Font.GothamBold; Fechar.TextSize = 14; Fechar.Text = "X"; Fechar.Parent = Cab
-Instance.new("UICorner", Fechar).CornerRadius = UDim.new(0, 7)
-Fechar.MouseButton1Click:Connect(function() Janela.Visible = false end)
+Instance.new("UICorner", Fechar).CornerRadius = UDim.new(0, 8)
+Fechar.MouseButton1Click:Connect(function()
+    TS:Create(Janela, TweenInfo.new(0.15), { BackgroundTransparency = 1 }):Play()
+    task.wait(0.16); Janela.Visible = false; Janela.BackgroundTransparency = 0
+end)
 
-local pi
-Pill.MouseButton1Down:Connect(function() pi = Pill.AbsolutePosition end)
+local pillI
+Pill.MouseButton1Down:Connect(function() pillI = Pill.AbsolutePosition end)
 Pill.MouseButton1Click:Connect(function()
-    if pi and (Pill.AbsolutePosition - pi).Magnitude > 6 then return end
-    Janela.Visible = not Janela.Visible
+    if pillI and (Pill.AbsolutePosition - pillI).Magnitude > 6 then return end
+    if Janela.Visible then Janela.Visible = false return end
+    Janela.Visible = true
+    Janela.Size = UDim2.new(0, 390, 0, 306)
+    TS:Create(Janela, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 430, 0, 340)
+    }):Play()
 end)
 Arrastavel(Janela, Cab)
 
--- TOASTS
+-- toasts
 local ToastPai = Instance.new("Frame")
-ToastPai.Size = UDim2.new(0, 240, 0, 200); ToastPai.Position = UDim2.new(1, -252, 0, 60)
+ToastPai.Size = UDim2.new(0, 235, 0, 210); ToastPai.Position = UDim2.new(1, -247, 0, 58)
 ToastPai.BackgroundTransparency = 1; ToastPai.Parent = Gui
+local ContagemToast = 0
 
 local function Toast(texto, cor)
+    if ContagemToast >= 5 then return end
+    ContagemToast += 1
     local t = Instance.new("Frame")
     t.Size = UDim2.new(1, 0, 0, 30); t.BackgroundColor3 = cor or CARD
-    t.BackgroundTransparency = 0.1; t.Parent = ToastPai
-    Instance.new("UICorner", t).CornerRadius = UDim.new(0, 7)
+    t.BackgroundTransparency = 0.08; t.Parent = ToastPai
+    Instance.new("UICorner", t).CornerRadius = UDim.new(0, 8)
     local l = Instance.new("TextLabel")
     l.Size = UDim2.new(1, -14, 1, 0); l.Position = UDim2.new(0, 7, 0, 0)
     l.BackgroundTransparency = 1; l.TextColor3 = Color3.new(1, 1, 1)
     l.Font = Enum.Font.GothamBold; l.TextSize = 10; l.TextWrapped = true
     l.TextXAlignment = Enum.TextXAlignment.Left; l.Text = texto; l.Parent = t
     t.Position = UDim2.new(0, 260, 0, 0)
-    TS:Create(t, TweenInfo.new(0.25), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+    TS:Create(t, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Position = UDim2.new(0, 0, 0, 0) }):Play()
     task.delay(2.6, function()
         pcall(function()
             TS:Create(t, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-            l.Visible = false
-            task.wait(0.32); t:Destroy()
+            l.Visible = false; task.wait(0.32); t:Destroy(); ContagemToast -= 1
         end)
     end)
 end
 
+-- abas
 local Menu = Instance.new("Frame")
-Menu.Size = UDim2.new(0, 100, 1, -46); Menu.Position = UDim2.new(0, 6, 0, 44)
+Menu.Size = UDim2.new(0, 106, 1, -104); Menu.Position = UDim2.new(0, 8, 0, 58)
 Menu.BackgroundColor3 = Color3.fromRGB(15, 20, 30); Menu.Parent = Janela
-Instance.new("UICorner", Menu).CornerRadius = UDim.new(0, 9)
+Instance.new("UICorner", Menu).CornerRadius = UDim.new(0, 10)
 
 local Corpo = Instance.new("Frame")
-Corpo.Size = UDim2.new(1, -118, 1, -46); Corpo.Position = UDim2.new(0, 112, 0, 44)
+Corpo.Size = UDim2.new(1, -128, 1, -104); Corpo.Position = UDim2.new(0, 120, 0, 58)
 Corpo.BackgroundColor3 = Color3.fromRGB(15, 20, 30); Corpo.Parent = Janela
-Instance.new("UICorner", Corpo).CornerRadius = UDim.new(0, 9)
+Instance.new("UICorner", Corpo).CornerRadius = UDim.new(0, 10)
+
+local Rodape = Instance.new("Frame")
+Rodape.Size = UDim2.new(1, -16, 0, 38); Rodape.Position = UDim2.new(0, 8, 1, -44)
+Rodape.BackgroundColor3 = Color3.fromRGB(16, 24, 36); Rodape.Parent = Janela
+Instance.new("UICorner", Rodape).CornerRadius = UDim.new(0, 9)
+local Dot = Instance.new("Frame")
+Dot.Size = UDim2.new(0, 7, 0, 7); Dot.Position = UDim2.new(0, 10, 0.5, -3)
+Dot.BackgroundColor3 = Color3.fromRGB(0, 220, 140); Dot.BorderSizePixel = 0; Dot.Parent = Rodape
+Instance.new("UICorner", Dot).CornerRadius = UDim.new(1, 0)
+local RodTxt = Instance.new("TextLabel")
+RodTxt.Size = UDim2.new(1, -30, 1, 0); RodTxt.Position = UDim2.new(0, 22, 0, 0)
+RodTxt.BackgroundTransparency = 1; RodTxt.TextXAlignment = Enum.TextXAlignment.Left
+RodTxt.TextColor3 = Color3.fromRGB(0, 255, 170); RodTxt.Font = Enum.Font.GothamMedium
+RodTxt.TextSize = 10; RodTxt.TextTruncate = Enum.TextTruncate.AtEnd
+RodTxt.Text = "Pronto."; RodTxt.Parent = Rodape
 
 local Paginas, Botoes = {}, {}
-local Abas = { "Farm", "Boss", "Fruta", "Extra", "Fps" }
+local Abas = { "Evento", "Chefe", "Farm", "Fps" }
 local function TrocarAba(nome)
-    for n, p in pairs(Paginas) do p.Visible = (n == nome) end
+    for n, p in pairs(Paginas) do
+        if n == nome then
+            p.Visible = true
+            p.Position = UDim2.new(0, 5, 0, 14)
+            TS:Create(p, TweenInfo.new(0.18), { Position = UDim2.new(0, 5, 0, 5) }):Play()
+        else p.Visible = false end
+    end
     for n, b in pairs(Botoes) do
-        b.BackgroundColor3 = (n == nome) and Color3.fromRGB(0, 125, 210) or Color3.fromRGB(25, 33, 48)
-        b.TextColor3 = (n == nome) and Color3.new(1, 1, 1) or Color3.fromRGB(170, 185, 205)
+        local ativo = (n == nome)
+        b.BackgroundColor3 = ativo and Color3.fromRGB(0, 120, 205) or Color3.fromRGB(24, 32, 47)
+        b.TextColor3 = ativo and Color3.new(1, 1, 1) or DIM
+        if b:FindFirstChild("Barra") then b.Barra.Visible = ativo end
     end
     Config.Aba = nome
 end
@@ -870,16 +1016,20 @@ end
 for i, nome in ipairs(Abas) do
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(1, -10, 0, 36); b.Position = UDim2.new(0, 5, 0, 6 + (i - 1) * 42)
-    b.BackgroundColor3 = Color3.fromRGB(25, 33, 48); b.TextColor3 = Color3.fromRGB(170, 185, 205)
+    b.BackgroundColor3 = Color3.fromRGB(24, 32, 47); b.TextColor3 = DIM
     b.Font = Enum.Font.GothamBold; b.TextSize = 11; b.Text = nome; b.Parent = Menu
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+    local barra = Instance.new("Frame")
+    barra.Name = "Barra"; barra.Size = UDim2.new(0, 3, 0, 18); barra.Position = UDim2.new(0, 0, 0.5, -9)
+    barra.BackgroundColor3 = ACCENT; barra.BorderSizePixel = 0; barra.Visible = false; barra.Parent = b
+    Instance.new("UICorner", barra).CornerRadius = UDim.new(1, 0)
     Botoes[nome] = b
     b.MouseButton1Click:Connect(function() TrocarAba(nome) end)
 
     local pg = Instance.new("ScrollingFrame")
     pg.Size = UDim2.new(1, -10, 1, -10); pg.Position = UDim2.new(0, 5, 0, 5)
     pg.BackgroundTransparency = 1; pg.ScrollBarThickness = 3
-    pg.CanvasSize = UDim2.new(0, 0, 0, 620); pg.Visible = false; pg.Parent = Corpo
+    pg.CanvasSize = UDim2.new(0, 0, 0, 640); pg.Visible = false; pg.Parent = Corpo
     Paginas[nome] = pg
 end
 
@@ -890,22 +1040,31 @@ local function Toggle(pai, y, texto, chave, cb)
     local row = Instance.new("TextButton")
     row.Size = UDim2.new(1, -8, 0, 42); row.Position = UDim2.new(0, 4, 0, y)
     row.BackgroundColor3 = CARD; row.Text = ""; row.Parent = pai
-    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 7)
+    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -78, 1, 0); l.Position = UDim2.new(0, 10, 0, 0)
+    l.Size = UDim2.new(1, -80, 1, 0); l.Position = UDim2.new(0, 10, 0, 0)
     l.BackgroundTransparency = 1; l.TextXAlignment = Enum.TextXAlignment.Left
-    l.TextColor3 = Color3.fromRGB(232, 238, 248); l.Font = Enum.Font.GothamSemibold
-    l.TextSize = 11; l.TextWrapped = true; l.Text = texto; l.Parent = row
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 62, 0, 28); btn.Position = UDim2.new(1, -70, 0, 7)
-    btn.Font = Enum.Font.GothamBold; btn.TextSize = 12; btn.Parent = row
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    l.TextColor3 = TXT; l.Font = Enum.Font.GothamSemibold; l.TextSize = 11
+    l.TextWrapped = true; l.Text = texto; l.Parent = row
+    local trilho = Instance.new("Frame")
+    trilho.Size = UDim2.new(0, 46, 0, 22); trilho.Position = UDim2.new(1, -54, 0, 10)
+    trilho.BackgroundColor3 = Color3.fromRGB(52, 60, 78); trilho.Parent = row
+    Instance.new("UICorner", trilho).CornerRadius = UDim.new(1, 0)
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.new(0, 18, 0, 18); knob.Position = UDim2.new(0, 2, 0, 2)
+    knob.BackgroundColor3 = Color3.new(1, 1, 1); knob.Parent = trilho
+    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
     local function Att()
-        btn.BackgroundColor3 = Config[chave] and Color3.fromRGB(0, 180, 110) or Color3.fromRGB(56, 65, 82)
-        btn.TextColor3 = Color3.new(1, 1, 1); btn.Text = Config[chave] and "ON" or "OFF"
+        local on = Config[chave]
+        TS:Create(trilho, TweenInfo.new(0.16), {
+            BackgroundColor3 = on and Color3.fromRGB(0, 180, 110) or Color3.fromRGB(52, 60, 78)
+        }):Play()
+        TS:Create(knob, TweenInfo.new(0.16), {
+            Position = on and UDim2.new(1, -20, 0, 2) or UDim2.new(0, 2, 0, 2)
+        }):Play()
     end
     Refreshers[chave] = Att; Att()
-    btn.MouseButton1Click:Connect(function()
+    row.MouseButton1Click:Connect(function()
         Config[chave] = not Config[chave]; Salvar(); Att()
         if cb then pcall(cb, Config[chave]) end
         Refresh()
@@ -916,27 +1075,26 @@ local function Numero(pai, y, texto, chave, min, max, passo)
     local row = Instance.new("Frame")
     row.Size = UDim2.new(1, -8, 0, 42); row.Position = UDim2.new(0, 4, 0, y)
     row.BackgroundColor3 = CARD; row.Parent = pai
-    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 7)
+    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(0, 128, 1, 0); l.Position = UDim2.new(0, 8, 0, 0)
+    l.Size = UDim2.new(0, 126, 1, 0); l.Position = UDim2.new(0, 8, 0, 0)
     l.BackgroundTransparency = 1; l.TextXAlignment = Enum.TextXAlignment.Left
-    l.TextColor3 = Color3.fromRGB(232, 238, 248); l.Font = Enum.Font.GothamSemibold
-    l.TextSize = 11; l.Text = texto; l.Parent = row
+    l.TextColor3 = TXT; l.Font = Enum.Font.GothamSemibold; l.TextSize = 11; l.Text = texto; l.Parent = row
     local menos = Instance.new("TextButton")
     menos.Size = UDim2.new(0, 30, 0, 28); menos.Position = UDim2.new(1, -132, 0, 7)
-    menos.BackgroundColor3 = Color3.fromRGB(46, 55, 72); menos.TextColor3 = Color3.new(1, 1, 1)
+    menos.BackgroundColor3 = Color3.fromRGB(44, 54, 72); menos.TextColor3 = Color3.new(1, 1, 1)
     menos.Font = Enum.Font.GothamBold; menos.Text = "-"; menos.Parent = row
-    Instance.new("UICorner", menos).CornerRadius = UDim.new(0, 6)
+    Instance.new("UICorner", menos).CornerRadius = UDim.new(0, 7)
     local box = Instance.new("TextBox")
     box.Size = UDim2.new(0, 56, 0, 28); box.Position = UDim2.new(1, -98, 0, 7)
-    box.BackgroundColor3 = Color3.fromRGB(13, 18, 27); box.TextColor3 = ACCENT
+    box.BackgroundColor3 = Color3.fromRGB(12, 17, 26); box.TextColor3 = ACCENT
     box.Font = Enum.Font.GothamBold; box.TextSize = 12; box.Text = tostring(Config[chave]); box.Parent = row
-    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 7)
     local mais = Instance.new("TextButton")
     mais.Size = UDim2.new(0, 30, 0, 28); mais.Position = UDim2.new(1, -36, 0, 7)
-    mais.BackgroundColor3 = Color3.fromRGB(0, 125, 210); mais.TextColor3 = Color3.new(1, 1, 1)
+    mais.BackgroundColor3 = Color3.fromRGB(0, 120, 205); mais.TextColor3 = Color3.new(1, 1, 1)
     mais.Font = Enum.Font.GothamBold; mais.Text = "+"; mais.Parent = row
-    Instance.new("UICorner", mais).CornerRadius = UDim.new(0, 6)
+    Instance.new("UICorner", mais).CornerRadius = UDim.new(0, 7)
     local function Setar(v)
         local n = tonumber(v); if not n then box.Text = tostring(Config[chave]) return end
         n = math.clamp(math.floor(n), min, max); Config[chave] = n; box.Text = tostring(n); Salvar()
@@ -951,32 +1109,19 @@ local function Botao(pai, y, texto, cor, acao)
     b.Size = UDim2.new(1, -8, 0, 42); b.Position = UDim2.new(0, 4, 0, y)
     b.BackgroundColor3 = cor; b.TextColor3 = Color3.new(1, 1, 1)
     b.Font = Enum.Font.GothamBold; b.TextSize = 11; b.Text = texto; b.Parent = pai
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
     b.MouseButton1Click:Connect(function() pcall(acao) end)
     return b
 end
 
-local function Ciclo(pai, y, texto, chave, opcoes, cb)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -8, 0, 42); b.Position = UDim2.new(0, 4, 0, y)
-    b.BackgroundColor3 = CARD; b.TextColor3 = ACCENT
-    b.Font = Enum.Font.GothamBold; b.TextSize = 11; b.Parent = pai
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
-    local function Att() b.Text = texto .. ": " .. tostring(Config[chave]) end
-    Refreshers[chave] = Att; Att()
-    b.MouseButton1Click:Connect(function()
-        local idx = 1
-        for i, v in ipairs(opcoes) do if v == Config[chave] then idx = i end end
-        Config[chave] = opcoes[(idx % #opcoes) + 1]
-        Salvar(); Att(); if cb then pcall(cb) end
-    end)
-end
-
 -- HUD
 local Hud = Instance.new("Frame")
-Hud.Size = UDim2.new(0, 190, 0, 96); Hud.Position = UDim2.new(0, 14, 0, 160)
-Hud.BackgroundColor3 = BG; Hud.BackgroundTransparency = 0.15; Hud.Visible = Config.HudAtivo; Hud.Parent = Gui
-Instance.new("UICorner", Hud).CornerRadius = UDim.new(0, 9)
+Hud.Size = UDim2.new(0, 192, 0, 100); Hud.Position = UDim2.new(0, 14, 0, 158)
+Hud.BackgroundColor3 = BG; Hud.BackgroundTransparency = 0.12
+Hud.Visible = Config.HudAtivo; Hud.Parent = Gui
+Instance.new("UICorner", Hud).CornerRadius = UDim.new(0, 10)
+local hStroke = Instance.new("UIStroke", Hud)
+hStroke.Color = Color3.fromRGB(0, 90, 140); hStroke.Thickness = 1.2
 local HudT = Instance.new("TextLabel")
 HudT.Size = UDim2.new(1, -12, 1, -8); HudT.Position = UDim2.new(0, 6, 0, 4)
 HudT.BackgroundTransparency = 1; HudT.TextXAlignment = Enum.TextXAlignment.Left
@@ -985,46 +1130,83 @@ HudT.Font = Enum.Font.Code; HudT.TextSize = 11; HudT.Text = "..."; HudT.Parent =
 
 local fps = 0
 RS.RenderStepped:Connect(function() fps += 1 end)
-
 task.spawn(function()
     while task.wait(1) do
-        Pill.Text = "FROST CORE | " .. fps
+        Pill.Text = "FROST | NATAL " .. fps
+        RodTxt.Text = Status
         local ping = 0
         pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
         local min = math.floor((tick() - Sessao.inicio) / 60)
-        local ganho = Beli() - Sessao.beli0
-        HudT.Text = string.format(
-            "Lv %d   Beli %s\nFrag %s   Ping %d\nFPS %d   %dmin\nK:%d B:%d F:%d\n%s",
-            Nivel(), tostring(math.floor(Beli())), tostring(math.floor(Frag())), ping, fps, min,
-            Sessao.kills, Sessao.baus, Sessao.frutas, Status
-        )
+        HudT.Text = string.format("Lv %d   Beli %s\nPing %d   FPS %d\n%d min   B:%d\nK:%d  CH:%d  KR:%d",
+            Nivel(), tostring(math.floor(Beli())), ping, fps, min,
+            Sessao.baus, Sessao.kills, Sessao.chaminés, Sessao.krampus)
         fps = 0
     end
 end)
 
--- ABA FARM
-local pF = Paginas["Farm"]
-Toggle(pF, 4, "Auto-Missao (aceita, mata, entrega)", "AutoMissao", function(v)
-    if v then Config.AutoBau = false; Config.AutoBoss = false; Config.ModoFastAtk = "V1"; Toast("Auto-Missao ligado") end
+-- EVENTO
+local pEv = Paginas["Evento"]
+local Contador = Instance.new("TextLabel")
+Contador.Size = UDim2.new(1, -8, 0, 30); Contador.Position = UDim2.new(0, 4, 0, 2)
+Contador.BackgroundColor3 = Color3.fromRGB(46, 30, 22); Contador.TextColor3 = Color3.fromRGB(255, 190, 120)
+Contador.Font = Enum.Font.GothamBold; Contador.TextSize = 10
+Contador.Text = "Meias 0/10   Enfeites 0/30"; Contador.Parent = pEv
+Instance.new("UICorner", Contador).CornerRadius = UDim.new(0, 8)
+task.spawn(function()
+    while task.wait(1.2) do
+        if pEv.Visible then
+            Contador.Text = string.format("Meias %d/10   Enfeites %d/30", ContarItem("stocking"), ContarItem("ornament"))
+        end
+    end
 end)
-Toggle(pF, 50, "Entregar automaticamente", "AutoEntrega")
-Toggle(pF, 96, "Auto-Bau", "AutoBau", function(v) if v then Config.AutoMissao = false; Config.AutoBoss = false end end)
-Toggle(pF, 142, "Auto-Haki (Buso)", "AutoHaki")
-Toggle(pF, 188, "Modo Seguro (anti-reset)", "ModoSeguro")
-Numero(pF, 234, "Raio de busca:", "RaioBusca", 60, 600, 20)
-Numero(pF, 280, "Altitude:", "Altitude", 0, 50, 2)
+
+Toggle(pEv, 38, "Auto-Chamine 8/8", "AutoChamine", function(v)
+    if v then Config.FarmCandy = false; Config.AutoKrampus = false; Toast("Chamine ligado"); Config.ModoFastAtk = "V1" end
+end)
+Toggle(pEv, 84, "Auto-Reset 8/8 (usa 10 meias)", "AutoResetMeias")
+Toggle(pEv, 130, "Radar + linha guia", "RadarAtivo")
+Toggle(pEv, 176, "Auto-Haki (Buso)", "AutoHaki")
+Toggle(pEv, 222, "Modo Seguro (anti-reset)", "ModoSeguro")
+Numero(pEv, 268, "Altitude do farm:", "Altitude", 0, 50, 2)
+
+-- CHEFE
+local pCh = Paginas["Chefe"]
+Toggle(pCh, 4, "Auto-Krampus (portal + chefe)", "AutoKrampus", function(v)
+    if v then
+        Config.AutoChamine = false; Config.FarmCandy = false
+        Toast("Krampus ligado", Color3.fromRGB(140, 40, 50))
+        task.spawn(AutoKrampus)
+    else Config.ModoFastAtk = "OFF" end
+end)
+Toggle(pCh, 50, "Farmar materiais se faltar", "KrampusFarmAuto")
+Numero(pCh, 96, "Giros do Gacha (1-50):", "GachaRolos", 1, 50, 1)
+Botao(pCh, 142, "1 GIRO NO ZIOLES AGORA", Color3.fromRGB(150, 60, 190), function()
+    Config.GachaRolos = 1; task.spawn(AutoGacha); Toast("Girando no Zioles")
+end)
+Botao(pCh, 188, "ENTREGAR NO TREE ELF", Color3.fromRGB(0, 120, 205), function()
+    Config.AutoKrampus = true; task.spawn(AutoKrampus); Refresh()
+end)
+Toggle(pCh, 234, "Auto-Boss Elf (HP alto)", "AutoBoss")
+Numero(pCh, 280, "HP minimo p/ ser chefe:", "BossHP", 200, 20000, 200)
+
+-- FARM
+local pFa = Paginas["Farm"]
+Toggle(pFa, 4, "Farm Candy (caixas + doces + Elfs)", "FarmCandy", function(v)
+    if v then Config.AutoChamine = false; Config.AutoKrampus = false; Config.ModoFastAtk = "V1"; Toast("Farm ligado") end
+end)
+Numero(pFa, 50, "Raio de busca:", "RaioBusca", 60, 600, 20)
 
 local bAtk = Instance.new("TextButton")
-bAtk.Size = UDim2.new(1, -8, 0, 42); bAtk.Position = UDim2.new(0, 4, 0, 326)
-bAtk.Font = Enum.Font.GothamBold; bAtk.TextSize = 11; bAtk.Parent = pF
-Instance.new("UICorner", bAtk).CornerRadius = UDim.new(0, 7)
+bAtk.Size = UDim2.new(1, -8, 0, 42); bAtk.Position = UDim2.new(0, 4, 0, 96)
+bAtk.Font = Enum.Font.GothamBold; bAtk.TextSize = 11; bAtk.Parent = pFa
+Instance.new("UICorner", bAtk).CornerRadius = UDim.new(0, 8)
 local function AttAtk()
     if Config.ModoFastAtk == "OFF" then
-        bAtk.BackgroundColor3 = Color3.fromRGB(56, 65, 82); bAtk.TextColor3 = Color3.new(1, 1, 1); bAtk.Text = "Fast Attack: OFF"
+        bAtk.BackgroundColor3 = Color3.fromRGB(52, 60, 78); bAtk.TextColor3 = Color3.new(1, 1, 1); bAtk.Text = "Fast Attack: OFF"
     elseif Config.ModoFastAtk == "V1" then
         bAtk.BackgroundColor3 = Color3.fromRGB(0, 180, 110); bAtk.TextColor3 = Color3.new(1, 1, 1); bAtk.Text = "Fast Attack: V1 (FARM)"
     else
-        bAtk.BackgroundColor3 = Color3.fromRGB(225, 155, 0); bAtk.TextColor3 = Color3.fromRGB(15, 15, 15); bAtk.Text = "Fast Attack: V2 (CURTO)"
+        bAtk.BackgroundColor3 = Color3.fromRGB(225, 155, 0); bAtk.TextColor3 = Color3.fromRGB(15, 15, 15); bAtk.Text = "Fast Attack: V2 (CAIXAS)"
     end
 end
 Refreshers["Atk"] = AttAtk; AttAtk()
@@ -1033,83 +1215,23 @@ bAtk.MouseButton1Click:Connect(function()
     AttAtk(); Salvar()
 end)
 
-Botao(pF, 372, "PANICO: PARAR TUDO", Color3.fromRGB(190, 45, 55), function()
-    for _, k in ipairs({ "AutoMissao", "AutoBau", "AutoBoss", "AutoFruta", "AutoRota", "AutoRaid", "AutoCDK", "FruitSniper" }) do Config[k] = false end
-    Config.ModoFastAtk = "OFF"; Pousar(); Status = "Parado."; Toast("Tudo parado", Color3.fromRGB(150, 40, 50)); Refresh()
+Botao(pFa, 142, "PANICO: PARAR TUDO", Color3.fromRGB(190, 45, 55), function()
+    for _, k in ipairs({ "AutoChamine", "AutoKrampus", "FarmCandy", "AutoBoss" }) do Config[k] = false end
+    Config.ModoFastAtk = "OFF"; Pousar(); Status = "Parado."
+    Toast("Tudo parado", Color3.fromRGB(150, 40, 50)); Refresh()
 end)
 
--- ABA BOSS
-local pB = Paginas["Boss"]
-Toggle(pB, 4, "Auto-Boss (qualquer chefe)", "AutoBoss", function(v)
-    if v then Config.AutoMissao = false; Config.AutoBau = false; Config.ModoFastAtk = "V1"; Toast("Boss farm ligado") end
-end)
-Numero(pB, 50, "HP minimo p/ ser boss:", "BossHP", 200, 20000, 200)
-local filtroRow = Instance.new("Frame")
-filtroRow.Size = UDim2.new(1, -8, 0, 42); filtroRow.Position = UDim2.new(0, 4, 0, 96)
-filtroRow.BackgroundColor3 = CARD; filtroRow.Parent = pB
-Instance.new("UICorner", filtroRow).CornerRadius = UDim.new(0, 7)
-local fl = Instance.new("TextLabel")
-fl.Size = UDim2.new(0, 96, 1, 0); fl.Position = UDim2.new(0, 8, 0, 0)
-fl.BackgroundTransparency = 1; fl.TextXAlignment = Enum.TextXAlignment.Left
-fl.TextColor3 = Color3.fromRGB(232, 238, 248); fl.Font = Enum.Font.GothamSemibold; fl.TextSize = 11
-fl.Text = "Nome do boss:"; fl.Parent = filtroRow
-local fbox = Instance.new("TextBox")
-fbox.Size = UDim2.new(0, 140, 0, 28); fbox.Position = UDim2.new(1, -148, 0, 7)
-fbox.BackgroundColor3 = Color3.fromRGB(13, 18, 27); fbox.TextColor3 = ACCENT
-fbox.Font = Enum.Font.GothamBold; fbox.TextSize = 11; fbox.PlaceholderText = "vazio = qualquer"
-fbox.Text = Config.BossAlvo; fbox.Parent = filtroRow
-Instance.new("UICorner", fbox).CornerRadius = UDim.new(0, 6)
-fbox.FocusLost:Connect(function() Config.BossAlvo = fbox.Text; Salvar() end)
-
-Botao(pB, 142, "BOSS MAIS PROXIMO AGORA", Color3.fromRGB(0, 125, 210), function()
-    local l = Inimigos(8000, 1, Config.BossAlvo ~= "" and Config.BossAlvo or nil, Config.BossHP)
-    if l[1] then Voar(l[1].p.CFrame * CFrame.new(0, 10, 0)); Toast("Indo: " .. l[1].m.Name)
-    else Toast("Nenhum boss na area", Color3.fromRGB(150, 40, 50)) end
-end)
-
-Botao(pB, 188, "CDK: ACENDER TOCHAS + CAPITAO", Color3.fromRGB(150, 60, 190), function()
-    Config.AutoCDK = true; Config.ModoFastAtk = "V1"; Toast("CDK ligado (Cursed Ship)")
-end)
-
--- ABA FRUTA
-local pFr = Paginas["Fruta"]
-Toggle(pFr, 4, "Auto-Compra de fruta", "AutoFruta", function(v) if v then Toast("Compra automatica ligada") end end)
-Ciclo(pFr, 50, "Raridade minima", "FrutaMinRar", Raridade)
-Numero(pFr, 96, "Reserva de Beli:", "BeliReserva", 0, 10000000, 50000)
-Numero(pFr, 142, "Preco maximo:", "FrutaMaxPreco", 100000, 9000000, 100000)
-Toggle(pFr, 188, "Fruit Sniper (pega do chao)", "FruitSniper", function(v) if v then Toast("Sniper ligado") end end)
-Numero(pFr, 234, "Hop sem fruta (min, 0=off):", "HopSemFruta", 0, 30, 1)
-Botao(pFr, 280, "SERVER HOP", Color3.fromRGB(0, 125, 210), Hop)
-
-local tabela = Instance.new("TextLabel")
-tabela.Size = UDim2.new(1, -8, 0, 150); tabela.Position = UDim2.new(0, 4, 0, 326)
-tabela.BackgroundColor3 = CARD; tabela.TextColor3 = Color3.fromRGB(200, 212, 228)
-tabela.Font = Enum.Font.Code; tabela.TextSize = 9; tabela.TextWrapped = true
-tabela.TextXAlignment = Enum.TextXAlignment.Left; tabela.TextYAlignment = Enum.TextYAlignment.Top
-tabela.Text = "Faixas: Comum <=100k | Incomum <=500k | Raro <=1.5M\nEpico <=3M | Lendario >3M\n\nDica: use reserva alta e raridade Epico\npara nao comprar fruta ruim."
-tabela.Parent = pFr
-
--- ABA EXTRA
-local pE = Paginas["Extra"]
-Toggle(pE, 4, "Rota de baus multi-ilha", "AutoRota", function(v) if v then Toast("Rota ligada") end end)
-Ciclo(pE, 50, "Mar da rota", "IlhaAtual", { "Sea1", "Sea2", "Sea3" })
-Numero(pE, 96, "Raio por ilha:", "RotaRaio", 100, 900, 50)
-Toggle(pE, 142, "Auto-Raid", "AutoRaid", function(v) if v then Toast("Raid ligado") end end)
-Toggle(pE, 188, "Velocidade e pulo custom", "VelAtiva")
-Numero(pE, 234, "Velocidade:", "Velocidade", 16, 350, 10)
-Numero(pE, 280, "Pulo:", "Pulo", 50, 300, 10)
-Numero(pE, 326, "Velocidade do voo:", "TweenVel", 100, 400, 20)
-Botao(pE, 372, "RESETAR PERSONAGEM", Color3.fromRGB(0, 125, 210), function() pcall(function() Char():BreakJoints() end) end)
-
--- ABA FPS
-local pFps = Paginas["Fps"]
-Toggle(pFps, 4, "HUD na tela", "HudAtivo", function(v) Hud.Visible = v end)
-Toggle(pFps, 50, "Ocultar jogadores", "OcultarJogadores")
-Toggle(pFps, 96, "Visao curta", "VisaoCurta", function(v)
+-- FPS
+local pFp = Paginas["Fps"]
+Toggle(pFp, 4, "HUD na tela", "HudAtivo", function(v) Hud.Visible = v end)
+Toggle(pFp, 50, "Ocultar jogadores", "OcultarJogadores")
+Toggle(pFp, 96, "Visao curta", "VisaoCurta", function(v)
     Lighting.FogEnd = v and 1200 or 100000; Lighting.FogStart = v and 900 or 100000
 end)
-Botao(pFps, 142, "LIMPAR RAM", Color3.fromRGB(0, 125, 210), function() collectgarbage("collect") end)
-Botao(pFps, 188, "RESETAR CONFIG", Color3.fromRGB(190, 45, 55), function()
+Toggle(pFp, 142, "Velocidade e pulo custom", "VelAtiva")
+Numero(pFp, 188, "Velocidade:", "Velocidade", 16, 350, 10)
+Botao(pFp, 234, "LIMPAR RAM", Color3.fromRGB(0, 120, 205), function() collectgarbage("collect") end)
+Botao(pFp, 280, "RESETAR CONFIG", Color3.fromRGB(190, 45, 55), function()
     for k, v in pairs(Padrao) do Config[k] = v end
     Salvar(); Refresh(); Hud.Visible = Config.HudAtivo
 end)
@@ -1130,13 +1252,13 @@ task.spawn(function()
     end
 end)
 
-G.FrostCoreReload = function()
-    for _, k in ipairs({ "AutoMissao", "AutoBau", "AutoBoss", "AutoFruta", "AutoRota", "AutoRaid", "AutoCDK", "FruitSniper" }) do Config[k] = false end
-    Config.ModoFastAtk = "OFF"; PararVoo(); RestaurarColisao()
+G.FrostNatalReload = function()
+    for _, k in ipairs({ "AutoChamine", "AutoKrampus", "FarmCandy", "AutoBoss" }) do Config[k] = false end
+    Config.ModoFastAtk = "OFF"; PararVoo(); RestaurarColisao(); LimparRadar()
     if Gui then pcall(function() Gui:Destroy() end) end
-    G.FrostCore_Ativo = nil
+    G.FrostNatal_Ativo = nil
 end
 
-TrocarAba(Config.Aba or "Farm")
-Sessao.beli0 = Beli()
-Notificar("Frost Core v2", "Completo. Toque em FROST CORE.", 4)
+TrocarAba(Config.Aba or "Evento")
+Notificar("Frost Hub Natal", "Edicao MAX carregada.", 4)
+
