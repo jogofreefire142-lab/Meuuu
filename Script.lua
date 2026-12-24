@@ -1,133 +1,133 @@
---[[
-    ====================================================================
-    ❄️ FROST HUB V18 - EDIÇÃO ESPECIAL NATAL 2026 (BLOX FRUITS) ❄️
-    - Interface Moderna Estilo OMG Hub (Compacta, Leve e Mobile-Friendly)
-      * Botão Flutuante "❄️ FROST" no canto para abrir/fechar o Hub
-      * Menu Lateral com 4 Abas:
-        1. 🎄 Evento Natal  -> Farm Candy, Radar 2026, Feixe Guia e Info
-        2. ⚔️ Combate      -> FastAtk V1 (Farm Geral) e V2 (Click Candy)
-        3. 🚀 Movimento    -> Velocidade e Pulo (1 a 220), Voo e Altitude
-        4. ⚡ FPS & Sistema -> Ocultar Jogadores, Visão, RAM e Auto-Save
-    - Execução Única Garantida + Auto-Save na pasta do Delta + 13 Fast Flags
-    ====================================================================
-]]
+-- ============================================================================
+-- FROST HUB V22 - EDICAO DEFINITIVA NATAL 2026 (BLOX FRUITS)
+-- * Trava de Execucao Unica (getgenv) - Nunca duplica interface
+-- * Memoria Permanente no Delta (Workspace/FrostHubNatal2026/config.json)
+-- * Fast Flags Permitidas (Allowlist Oficial) aplicadas automaticamente
+-- * Auto-Chamine 8/8 Separado por Desafio:
+--     1) Sala do Canhao (3 tiros nos 3 X do vidro para liberar Elf)
+--     2) Sala do Bandido (Atravessa obstaculo e aperta Botao Vermelho)
+--     3) Sala de Emboscada (Derrota NPCs fracos invocados)
+--     4) Entrega Direta no Circulo Branco
+--     -> Memoriza o ponto de entrada da sala e sai pelo mesmo canto ao concluir!
+-- * Farm Candy (Quebra caixas, coleta doces, derrota intrusos/Elfs)
+-- * Fast Attack V1 (Farm Geral) e V2 (Click Candy)
+-- * Controle de Velocidade e Pulo (1 a 220) + Tween e Altitude ajustaveis
+-- ============================================================================
 
--- 0. TRAVA CONTRA DUPLA EXECUÇÃO
-if getgenv then
-    if getgenv().FrostHubNatal2026_Rodando then
-        pcall(function()
-            game:GetService("StarterGui"):SetCore("SendNotification", {
-                Title = "❄️ Frost Hub V18",
-                Text = "O Hub já está aberto! Toque no botão flutuante para ver.",
-                Duration = 3
-            })
-        end)
-        return
-    end
-    getgenv().FrostHubNatal2026_Rodando = true
+local G = (getgenv and getgenv()) or _G
+if G.FrostHubNatal2026_Ativo then
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = "Frost Hub V22",
+            Text = "O script ja esta ativo na tela!",
+            Duration = 3
+        })
+    end)
+    return
 end
+G.FrostHubNatal2026_Ativo = true
 
 if not game:IsLoaded() then
     game.Loaded:Wait()
 end
 
--- 1. SERVIÇOS E VARIÁVEIS BASE
-local Lighting = game:GetService("Lighting")
+-- 1. INJECAO SEGURA DE FAST FLAGS PERMITIDAS
+pcall(function()
+    if setfflag then
+        local fflags = {
+            ["DFIntDebugFRMQualityLevelOverride"] = "1",
+            ["DFFlagDebugPauseVoxelizer"] = "True",
+            ["FFlagDebugSkyGray"] = "True",
+            ["FIntDebugForceMSAASamples"] = "0",
+            ["DFFlagTextureQualityOverrideEnabled"] = "True",
+            ["DFIntTextureQualityOverride"] = "0",
+            ["FIntFRMMaxGrassDistance"] = "0",
+            ["FIntFRMMinGrassDistance"] = "0",
+            ["FIntGrassMovementReducedMotionFactor"] = "0",
+            ["DFIntCSGLevelOfDetailSwitchingDistance"] = "0",
+            ["DFIntCSGLevelOfDetailSwitchingDistanceL12"] = "0",
+            ["DFIntCSGLevelOfDetailSwitchingDistanceL23"] = "0",
+            ["DFIntCSGLevelOfDetailSwitchingDistanceL34"] = "0"
+        }
+        for flag, val in pairs(fflags) do
+            pcall(function() setfflag(flag, val) end)
+        end
+    end
+end)
+
+-- 2. SERVICOS DO ROBLOX
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
 local SoundService = game:GetService("SoundService")
 local CoreGui = game:GetService("CoreGui")
 local VirtualUser = game:GetService("VirtualUser")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local StarterGui = game:GetService("StarterGui")
-local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
+local StarterGui = game:GetService("StarterGui")
 local Terrain = workspace:FindFirstChildOfClass("Terrain")
 local LocalPlayer = Players.LocalPlayer
 
--- 2. INJEÇÃO AUTOMÁTICA DAS 13 FAST FLAGS PERMITIDAS
-local FastFlags = {
-    ["DFIntDebugFRMQualityLevelOverride"] = 1,
-    ["DFFlagDebugPauseVoxelizer"] = true,
-    ["FFlagDebugSkyGray"] = true,
-    ["FIntDebugForceMSAASamples"] = 0,
-    ["DFFlagTextureQualityOverrideEnabled"] = true,
-    ["DFIntTextureQualityOverride"] = 0,
-    ["FIntFRMMaxGrassDistance"] = 0,
-    ["FIntFRMMinGrassDistance"] = 0,
-    ["FIntGrassMovementReducedMotionFactor"] = 0,
-    ["DFIntCSGLevelOfDetailSwitchingDistance"] = 0,
-    ["DFIntCSGLevelOfDetailSwitchingDistanceL12"] = 0,
-    ["DFIntCSGLevelOfDetailSwitchingDistanceL23"] = 0,
-    ["DFIntCSGLevelOfDetailSwitchingDistanceL34"] = 0
-}
-
-if setfflag then
-    for flag, valor in pairs(FastFlags) do
-        pcall(function()
-            setfflag(flag, tostring(valor))
-        end)
-    end
-end
-
--- 3. SISTEMA DE SALVAMENTO AUTOMÁTICO NA PASTA DO DELTA
+-- 3. SISTEMA DE SALVAMENTO AUTOMATICO NO DELTA
 local PastaConfig = "FrostHubNatal2026"
-local ArquivoConfig = PastaConfig .. "/config_v18.json"
+local ArquivoConfig = PastaConfig .. "/config_v22.json"
 
-local Config = {
-    OcultarJogadores = true,
-    VisaoCurta = true,
+local ConfigPadrao = {
+    FarmCandy = false,
+    AutoChamine = false,
+    AutoResetMeias = true,
     RadarAtivo = true,
-    FastAtkModo = "OFF",       -- "OFF", "V1" (Farm Geral), "V2" (Click Candy)
-    FarmCandyAtivo = false,
-    ArmaPreferida = "Melee",   -- "Melee" (Estilo de Luta) ou "Sword" (Espada)
-    TweenVelocidade = 260,     -- 100 a 450
-    AltitudeFarm = 18,         -- 0 a 50 studs acima do alvo
     AutoHaki = true,
-    VelPuloAtivo = false,
+    ArmaFarm = "Melee", -- "Melee" ou "Sword"
+    ModoFastAtk = "OFF", -- "OFF", "V1", "V2"
+    VelAtiva = false,
     Velocidade = 16,
     Pulo = 50,
-    HubAberto = true,
+    TweenVel = 260,
+    Altitude = 18,
+    OcultarJogadores = true,
+    VisaoCurta = true,
     AbaAtual = "Evento",
-    BtnPosX = 0.02,
-    BtnPosY = 0.15
+    JanelaAberta = true,
+    PosBotaoX = 0.02,
+    PosBotaoY = 0.14
 }
 
-local function salvarConfig()
+local Config = {}
+for k, v in pairs(ConfigPadrao) do Config[k] = v end
+
+local function SalvarConfig()
     pcall(function()
-        if isfolder and makefolder and writefile then
-            if not isfolder(PastaConfig) then
-                makefolder(PastaConfig)
-            end
+        if makefolder and isfolder and not isfolder(PastaConfig) then
+            makefolder(PastaConfig)
+        end
+        if writefile then
             writefile(ArquivoConfig, HttpService:JSONEncode(Config))
         end
     end)
 end
 
-local function carregarConfig()
+local function CarregarConfig()
     pcall(function()
         if isfile and readfile and isfile(ArquivoConfig) then
             local dados = HttpService:JSONDecode(readfile(ArquivoConfig))
             if type(dados) == "table" then
                 for k, v in pairs(dados) do
-                    if Config[k] ~= nil then
+                    if ConfigPadrao[k] ~= nil then
                         Config[k] = v
                     end
                 end
             end
         else
-            salvarConfig()
+            SalvarConfig()
         end
     end)
 end
 
-carregarConfig()
+CarregarConfig()
 
--- 4. SELEÇÃO AUTOMÁTICA DE TIME (MARINES) + ANTI-AFK + FPS CAP
-pcall(function()
-    if setfpscap then setfpscap(60) end
-end)
-
+-- 4. AUTO-TIME MARINES E ANTI-AFK
 pcall(function()
     if LocalPlayer.Team == nil then
         ReplicatedStorage.Remotes.CommF_:InvokeServer("SetTeam", "Marines")
@@ -141,8 +141,8 @@ LocalPlayer.Idled:Connect(function()
     end)
 end)
 
--- 5. OTIMIZAÇÃO PROFUNDA DO MOTOR GRÁFICO (SEM TELA PRETA)
-local function aplicarMotorLeve()
+-- 5. OTIMIZACAO DE FPS SEM TELA PRETA
+local function AplicarOtimizacaoMotor()
     pcall(function()
         SoundService.AmbientReverb = Enum.ReverbType.NoReverb
         settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
@@ -151,257 +151,346 @@ local function aplicarMotorLeve()
         settings().Physics.PhysicsEnvironmentalThrottle = Enum.EnviromentalPhysicsThrottle.Skip
         settings().Physics.AllowSleep = true
     end)
+    Lighting.GlobalShadows = false
+    Lighting.FogEnd = Config.VisaoCurta and 1500 or 9e9
+    Lighting.FogStart = Config.VisaoCurta and 1000 or 9e9
+    Lighting.Brightness = 1.6
+    Lighting.Technology = Enum.Technology.Legacy
 
-    pcall(function()
-        Lighting.GlobalShadows = false
-        Lighting.FogEnd = Config.VisaoCurta and 1500 or 9e9
-        Lighting.FogStart = Config.VisaoCurta and 1000 or 9e9
-        Lighting.Brightness = 1.6
-        Lighting.OutdoorAmbient = Color3.fromRGB(185, 185, 185)
-        Lighting.Technology = Enum.Technology.Legacy
-
-        for _, efeito in pairs(Lighting:GetChildren()) do
-            if efeito:IsA("PostEffect") or efeito:IsA("Atmosphere") or efeito:IsA("Sky") or efeito:IsA("Clouds")
-            or efeito:IsA("BloomEffect") or efeito:IsA("BlurEffect") or efeito:IsA("ColorCorrectionEffect")
-            or efeito:IsA("SunRaysEffect") or efeito:IsA("DepthOfFieldEffect") then
-                efeito:Destroy()
-            end
+    for _, v in pairs(Lighting:GetChildren()) do
+        if v:IsA("PostEffect") or v:IsA("Atmosphere") or v:IsA("Sky") or v:IsA("Clouds") then
+            pcall(function() v:Destroy() end)
         end
-    end)
+    end
 
     if Terrain then
-        pcall(function()
-            Terrain.Decoration = false
-            Terrain.WaterWaveSize = 0
-            Terrain.WaterWaveSpeed = 0
-            Terrain.WaterReflectance = 0
-            Terrain.WaterTransparency = 0
-        end)
+        Terrain.Decoration = false
+        Terrain.WaterWaveSize = 0
+        Terrain.WaterWaveSpeed = 0
+        Terrain.WaterReflectance = 0
+        Terrain.WaterTransparency = 0
     end
 end
 
-aplicarMotorLeve()
+AplicarOtimizacaoMotor()
 
--- 6. EQUIPADOR INTELIGENTE + ATIVADOR DE AURA/HAKI
-local function ativarAuraHaki()
-    if not Config.AutoHaki then return end
+local function OtimizarObjeto(obj)
+    if not obj or not obj.Parent then return end
     pcall(function()
-        local char = LocalPlayer.Character
-        if char and not char:FindFirstChild("HasBuso") then
-            ReplicatedStorage.Remotes.CommF_:InvokeServer("Buso")
+        if obj:IsA("BasePart") then
+            obj.Material = Enum.Material.SmoothPlastic
+            obj.Reflectance = 0
+            obj.CastShadow = false
+            if obj:IsA("MeshPart") then
+                obj.TextureID = ""
+                obj.RenderFidelity = Enum.RenderFidelity.Performance
+            end
+        elseif obj:IsA("Decal") or obj:IsA("Texture") or obj:IsA("SurfaceAppearance") then
+            if not (LocalPlayer.Character and obj:IsDescendantOf(LocalPlayer.Character)) then
+                obj:Destroy()
+            end
+        elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") or obj:IsA("Beam") then
+            if obj.Name ~= "FrostFeixeGuia" and not (LocalPlayer.Character and obj:IsDescendantOf(LocalPlayer.Character)) then
+                obj.Enabled = false
+            end
+        elseif obj:IsA("Explosion") then
+            obj.Visible = false
+        elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+            obj.Enabled = false
+        elseif obj:IsA("BillboardGui") and obj.Name ~= "FrostRadarTag" then
+            local n = obj.Name:lower()
+            if n:find("damage") or n:find("dmg") or n:find("hit") then
+                obj.Enabled = false
+            end
         end
     end)
 end
 
-local function equiparArmaEscolhida()
+task.spawn(function()
+    local lista = workspace:GetDescendants()
+    for i = 1, #lista do
+        OtimizarObjeto(lista[i])
+        if i % 400 == 0 then task.wait() end
+    end
+end)
+
+workspace.DescendantAdded:Connect(function(obj)
+    task.wait()
+    OtimizarObjeto(obj)
+end)
+
+local function GerenciarJogadores()
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            pcall(function()
+                for _, item in pairs(plr.Character:GetDescendants()) do
+                    if item:IsA("BasePart") or item:IsA("Decal") then
+                        item.Transparency = Config.OcultarJogadores and 1 or 0
+                    elseif item:IsA("Accessory") or item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") then
+                        if Config.OcultarJogadores then item:Destroy() end
+                    elseif item:IsA("Animator") and Config.OcultarJogadores then
+                        for _, tr in pairs(item:GetPlayingAnimationTracks()) do tr:Stop() end
+                    end
+                end
+            end)
+        end
+    end
+end
+
+task.spawn(function()
+    while task.wait(3.5) do
+        GerenciarJogadores()
+        pcall(function() collectgarbage("collect") end)
+    end
+end)
+
+-- 6. CONTROLE PERSISTENTE DE VELOCIDADE E PULO (1 A 220)
+local function AplicarVelPulo()
+    if not Config.VelAtiva then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.WalkSpeed = math.clamp(tonumber(Config.Velocidade) or 16, 1, 220)
+        hum.UseJumpPower = true
+        hum.JumpPower = math.clamp(tonumber(Config.Pulo) or 50, 1, 220)
+    end
+end
+
+RunService.Heartbeat:Connect(AplicarVelPulo)
+LocalPlayer.CharacterAdded:Connect(function(char)
+    task.wait(0.5)
+    AplicarVelPulo()
+end)
+
+-- 7. FUNCOES AUXILIARES DE VOO (TWEEN), HAKI E COMBATE
+local StatusAtual = "Aguardando comando..."
+local TweenAtivo = nil
+local BodyVelAtivo = nil
+
+local function PararVoo()
+    if TweenAtivo then
+        pcall(function() TweenAtivo:Cancel() end)
+        TweenAtivo = nil
+    end
+    if BodyVelAtivo and BodyVelAtivo.Parent then
+        pcall(function() BodyVelAtivo:Destroy() end)
+        BodyVelAtivo = nil
+    end
+end
+
+local function AtivarSuporteAr()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    for _, part in pairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanCollide = false
+        end
+    end
+    if not BodyVelAtivo or not BodyVelAtivo.Parent then
+        BodyVelAtivo = Instance.new("BodyVelocity")
+        BodyVelAtivo.Name = "FrostAntiQueda"
+        BodyVelAtivo.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+        BodyVelAtivo.Velocity = Vector3.new(0, 0, 0)
+        BodyVelAtivo.Parent = root
+    end
+end
+
+local function VoarAte(destinoCFrame, velPersonalizada)
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    AtivarSuporteAr()
+    local dist = (root.Position - destinoCFrame.Position).Magnitude
+    if dist < 4 then
+        root.CFrame = destinoCFrame
+        return
+    end
+    local vel = velPersonalizada or math.clamp(tonumber(Config.TweenVel) or 260, 100, 450)
+    local tempo = math.max(dist / vel, 0.08)
+    PararVoo()
+    AtivarSuporteAr()
+    TweenAtivo = TweenService:Create(root, TweenInfo.new(tempo, Enum.EasingStyle.Linear), {CFrame = destinoCFrame})
+    TweenAtivo:Play()
+    TweenAtivo.Completed:Wait()
+end
+
+local function EquiparArmaFarm()
+    local char = LocalPlayer.Character
+    local backpack = LocalPlayer:FindFirstChild("Backpack")
+    if not char or not backpack then return end
+
+    if Config.AutoHaki and not char:FindFirstChild("HasBuso") then
+        pcall(function()
+            ReplicatedStorage.Remotes.CommF_:InvokeServer("Buso")
+        end)
+    end
+
+    local tipoAlvo = Config.ArmaFarm -- "Melee" ou "Sword"
+    local equipada = char:FindFirstChildOfClass("Tool")
+    if equipada and equipada.ToolTip == tipoAlvo then
+        return equipada
+    end
+
+    for _, tool in pairs(backpack:GetChildren()) do
+        if tool:IsA("Tool") and tool.ToolTip == tipoAlvo then
+            pcall(function() char.Humanoid:EquipTool(tool) end)
+            return tool
+        end
+    end
+
+    -- Fallback se nao tiver o tipo exato
+    for _, tool in pairs(backpack:GetChildren()) do
+        if tool:IsA("Tool") and (tool.ToolTip == "Melee" or tool.ToolTip == "Sword") then
+            pcall(function() char.Humanoid:EquipTool(tool) end)
+            return tool
+        end
+    end
+    return equipada
+end
+
+local function EquiparPresente()
     local char = LocalPlayer.Character
     local backpack = LocalPlayer:FindFirstChild("Backpack")
     if not char or not backpack then return nil end
 
-    local alvoTip = Config.ArmaPreferida
-
-    for _, item in pairs(char:GetChildren()) do
-        if item:IsA("Tool") and item.ToolTip == alvoTip then
-            ativarAuraHaki()
-            return item
-        end
+    local eq = char:FindFirstChildOfClass("Tool")
+    if eq and (eq.Name:lower():find("gift") or eq.Name:lower():find("present")) then
+        return eq
     end
 
-    for _, item in pairs(backpack:GetChildren()) do
-        if item:IsA("Tool") and item.ToolTip == alvoTip then
-            local hum = char:FindFirstChildOfClass("Humanoid")
-            if hum then
-                hum:EquipTool(item)
-                ativarAuraHaki()
-                return item
+    for _, tool in pairs(backpack:GetChildren()) do
+        if tool:IsA("Tool") then
+            local n = tool.Name:lower()
+            if n:find("gift") or n:find("present") then
+                pcall(function() char.Humanoid:EquipTool(tool) end)
+                return tool
             end
         end
     end
-
-    for _, item in pairs(backpack:GetChildren()) do
-        if item:IsA("Tool") and (item.ToolTip == "Melee" or item.ToolTip == "Sword") then
-            local hum = char:FindFirstChildOfClass("Humanoid")
-            if hum then
-                hum:EquipTool(item)
-                ativarAuraHaki()
-                return item
-            end
-        end
-    end
-
-    return char:FindFirstChildOfClass("Tool")
+    return nil
 end
 
--- ====================================================================
--- 7. FAST ATTACK V1 (FARM GERAL QUALQUER COISA) E V2 (CLICK DE CANDY)
--- ====================================================================
-local RegisterAttack, RegisterHit
-local function buscarRemotesCombate()
+local function DispararInteracao(objeto)
+    if not objeto then return end
+    for _, desc in pairs(objeto:GetDescendants()) do
+        if desc:IsA("ProximityPrompt") then
+            pcall(function()
+                if fireproximityprompt then
+                    fireproximityprompt(desc)
+                else
+                    desc:InputHoldBegin()
+                    task.wait(desc.HoldDuration or 0.1)
+                    desc:InputHoldEnd()
+                end
+            end)
+        elseif desc:IsA("ClickDetector") then
+            pcall(function()
+                if fireclickdetector then
+                    fireclickdetector(desc)
+                end
+            end)
+        end
+    end
+end
+
+-- 8. FAST ATTACK V1 (FARM GERAL) E V2 (CLICK CANDY)
+local RegAttack, RegHit = nil, nil
+local function BuscarRemotesCombate()
     pcall(function()
         local net = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
         if net then
-            RegisterAttack = net:FindFirstChild("RE/RegisterAttack")
-            RegisterHit = net:FindFirstChild("RE/RegisterHit")
+            RegAttack = net:FindFirstChild("RE/RegisterAttack")
+            RegHit = net:FindFirstChild("RE/RegisterHit")
         end
     end)
 end
-buscarRemotesCombate()
+BuscarRemotesCombate()
 
-local ultimoV1 = 0
-local function executarFastAttackV1()
-    if tick() - ultimoV1 < 0.05 then return end
-    ultimoV1 = tick()
+local function ExecutarPulsoAtaque(modoForcado)
+    local modo = modoForcado or Config.ModoFastAtk
+    if modo == "OFF" then return end
 
     local char = LocalPlayer.Character
     local root = char and char:FindFirstChild("HumanoidRootPart")
     if not root then return end
 
     local tool = char:FindFirstChildOfClass("Tool")
-    if not tool then return end
-
-    pcall(function()
-        for _, v in pairs(tool:GetChildren()) do
-            if v:IsA("NumberValue") and v.Name:lower():find("cool") then
-                v.Value = 0
-            end
-        end
-        tool:Activate()
-    end)
-
-    if not RegisterAttack or not RegisterHit then
-        buscarRemotesCombate()
+    if tool then
+        pcall(function()
+            if tool:FindFirstChild("Cooldown") then tool.Cooldown.Value = 0 end
+            tool:Activate()
+        end)
     end
 
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:Button1Down(Vector2.new(500, 500))
+    end)
+
+    if not RegAttack or not RegHit then BuscarRemotesCombate() end
+    if not RegAttack or not RegHit then return end
+
+    local alcance = (modo == "V1") and 65 or 32
+    local maxAlvos = (modo == "V1") and 8 or 2
     local alvos = {}
+
     local pastaEnemies = workspace:FindFirstChild("Enemies")
     if pastaEnemies then
         for _, inimigo in pairs(pastaEnemies:GetChildren()) do
             local hum = inimigo:FindFirstChildOfClass("Humanoid")
-            local eRoot = inimigo:FindFirstChild("HumanoidRootPart")
+            local eRoot = inimigo:FindFirstChild("HumanoidRootPart") or inimigo:FindFirstChild("Head")
             if hum and hum.Health > 0 and eRoot then
-                local dist = (eRoot.Position - root.Position).Magnitude
-                if dist <= 65 then
-                    table.insert(alvos, {inimigo, eRoot, dist})
+                local d = (eRoot.Position - root.Position).Magnitude
+                if d <= alcance then
+                    table.insert(alvos, {inimigo = inimigo, part = eRoot, dist = d})
                 end
             end
         end
     end
 
-    if #alvos > 0 and RegisterAttack and RegisterHit then
-        table.sort(alvos, function(a, b) return a[3] < b[3] end)
-        local maxAlvos = math.min(#alvos, 8)
+    table.sort(alvos, function(a, b) return a.dist < b.dist end)
 
+    if #alvos > 0 then
+        local listaHit = {}
+        for i = 1, math.min(#alvos, maxAlvos) do
+            table.insert(listaHit, {alvos[i].inimigo, alvos[i].part})
+        end
         pcall(function()
-            RegisterAttack:FireServer(0)
-            local primeiro = alvos[1][2]
-            local listaHits = {}
-            for i = 1, maxAlvos do
-                table.insert(listaHits, {alvos[i][1], alvos[i][2]})
-            end
-            RegisterHit:FireServer(primeiro, listaHits)
+            RegAttack:FireServer(0)
+            RegHit:FireServer(alvos[1].part, listaHit)
         end)
     end
 end
 
-local ultimoV2 = 0
-local function executarFastAttackV2Candy(caixaOpcional)
-    if tick() - ultimoV2 < 0.04 then return end
-    ultimoV2 = tick()
+RunService.Heartbeat:Connect(function()
+    if Config.ModoFastAtk ~= "OFF" then
+        ExecutarPulsoAtaque(Config.ModoFastAtk)
+    end
+end)
 
-    local char = LocalPlayer.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not char or not root then return end
+-- 9. RADAR NATAL 2026 + FEIXE GUIA + AUTO-LIMPEZA
+local FeixeGuia, AttOrigem, AttDestino = nil, nil, nil
+local MarcadoresAtivos = {}
 
-    local tool = char:FindFirstChildOfClass("Tool")
-    if not tool then return end
-
-    pcall(function()
-        for _, v in pairs(tool:GetChildren()) do
-            if v:IsA("NumberValue") and v.Name:lower():find("cool") then
-                v.Value = 0
-            end
-        end
-        tool:Activate()
-        VirtualUser:CaptureController()
-        VirtualUser:Button1Down(Vector2.new(500, 500))
-
-        local alvoCaixa = caixaOpcional
-        if not alvoCaixa then
-            for _, obj in pairs(workspace:GetChildren()) do
-                local n = obj.Name:lower()
-                if (n:find("gift") or n:find("present") or n:find("box")) and (obj:IsA("BasePart") or obj:IsA("Model")) then
-                    local p = obj:IsA("BasePart") and obj or (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart"))
-                    if p and (p.Position - root.Position).Magnitude <= 35 then
-                        alvoCaixa = p
-                        break
-                    end
-                end
-            end
-        end
-
-        if alvoCaixa then
-            local cd = alvoCaixa:FindFirstChildOfClass("ClickDetector") or (alvoCaixa.Parent and alvoCaixa.Parent:FindFirstChildOfClass("ClickDetector"))
-            if cd and fireclickdetector then
-                fireclickdetector(cd)
-            end
-            local pp = alvoCaixa:FindFirstChildOfClass("ProximityPrompt") or (alvoCaixa.Parent and alvoCaixa.Parent:FindFirstChildOfClass("ProximityPrompt"))
-            if pp and fireproximityprompt then
-                fireproximityprompt(pp)
-            end
-        end
-
-        if not RegisterAttack or not RegisterHit then
-            buscarRemotesCombate()
-        end
-
-        if RegisterAttack and RegisterHit then
-            local alvosEvento = {}
-            local pastaEnemies = workspace:FindFirstChild("Enemies")
-            if pastaEnemies then
-                for _, mob in pairs(pastaEnemies:GetChildren()) do
-                    local hum = mob:FindFirstChildOfClass("Humanoid")
-                    local mRoot = mob:FindFirstChild("HumanoidRootPart")
-                    if hum and hum.Health > 0 and mRoot then
-                        local d = (mRoot.Position - root.Position).Magnitude
-                        if d <= 55 then
-                            table.insert(alvosEvento, {mob, mRoot})
-                        end
-                    end
-                end
-            end
-
-            if #alvosEvento > 0 then
-                RegisterAttack:FireServer(0)
-                local primeiro = alvosEvento[1][2]
-                RegisterHit:FireServer(primeiro, alvosEvento)
-            end
-        end
-    end)
+local function LimparRadar()
+    for obj, tag in pairs(MarcadoresAtivos) do
+        pcall(function() if tag then tag:Destroy() end end)
+    end
+    MarcadoresAtivos = {}
+    if FeixeGuia then pcall(function() FeixeGuia:Destroy() end) FeixeGuia = nil end
 end
 
--- 8. RADAR DINÂMICO NATAL 2026 + FEIXE GUIA
-local AlvosRastreados = {}
-local FeixeGuia, AnexoPlayer, AnexoAlvo
-
-local function limparFeixe()
-    if FeixeGuia then FeixeGuia:Destroy() FeixeGuia = nil end
-    if AnexoPlayer then AnexoPlayer:Destroy() AnexoPlayer = nil end
-    if AnexoAlvo then AnexoAlvo:Destroy() AnexoAlvo = nil end
-end
-
-local function criarMarcadorNatal(instancia, titulo, cor, prioridade)
-    if not instancia or not instancia.Parent or AlvosRastreados[instancia] then return end
-
-    local pecaBase = instancia:IsA("BasePart") and instancia or (instancia:IsA("Model") and (instancia.PrimaryPart or instancia:FindFirstChildWhichIsA("BasePart")))
-    if not pecaBase then return end
+local function CriarMarcador(alvo, texto, cor)
+    if not Config.RadarAtivo or not alvo or not alvo.Parent or MarcadoresAtivos[alvo] then return end
+    if alvo:IsA("BasePart") and alvo.Transparency >= 0.95 then return end
 
     local bg = Instance.new("BillboardGui")
-    bg.Name = "RadarNatal2026"
+    bg.Name = "FrostRadarTag"
     bg.AlwaysOnTop = true
-    bg.Size = UDim2.new(0, 160, 0, 34)
-    bg.StudsOffset = Vector3.new(0, 3.5, 0)
-    bg.Adornee = pecaBase
-    bg.Parent = pecaBase
+    bg.Size = UDim2.new(0, 140, 0, 28)
+    bg.StudsOffset = Vector3.new(0, 3, 0)
+    bg.Parent = alvo
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, 0, 1, 0)
@@ -409,904 +498,863 @@ local function criarMarcadorNatal(instancia, titulo, cor, prioridade)
     lbl.TextColor3 = cor
     lbl.TextStrokeTransparency = 0.2
     lbl.Font = Enum.Font.GothamBold
-    lbl.TextSize = 12
-    lbl.Text = titulo
+    lbl.TextSize = 11
+    lbl.Text = texto
     lbl.Parent = bg
 
-    local hl = Instance.new("Highlight")
-    hl.Name = "ContornoNatal"
-    hl.FillColor = cor
-    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
-    hl.FillTransparency = 0.65
-    hl.OutlineTransparency = 0.1
-    hl.Adornee = instancia
-    hl.Parent = instancia
+    MarcadoresAtivos[alvo] = bg
 
-    AlvosRastreados[instancia] = {
-        Peca = pecaBase,
-        Label = lbl,
-        Gui = bg,
-        HL = hl,
-        Titulo = titulo,
-        Cor = cor,
-        Prioridade = prioridade
-    }
-end
-
-local function classificarObjetoNatal(obj)
-    if not obj or not obj.Parent then return end
-    local nome = obj.Name:lower()
-
-    if nome:find("gift") or nome:find("present") or nome:find("chest") or nome:find("box") then
-        if obj:IsA("BasePart") or obj:IsA("Model") then
-            criarMarcadorNatal(obj, "🎁 CAIXA PRESENTE", Color3.fromRGB(0, 255, 160), 1)
+    task.spawn(function()
+        while bg and bg.Parent and Config.RadarAtivo do
+            if not alvo or not alvo.Parent or (alvo:IsA("BasePart") and alvo.Transparency >= 0.95) then
+                break
+            end
+            local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if root then
+                local pos = alvo:IsA("BasePart") and alvo.Position or alvo:GetPivot().Position
+                local m = math.floor((pos - root.Position).Magnitude / 3)
+                lbl.Text = texto .. " [" .. m .. "m]"
+            end
+            task.wait(0.3)
         end
-    elseif nome:find("krampus") then
-        if obj:IsA("Model") then
-            criarMarcadorNatal(obj, "👹 CHEFE KRAMPUS", Color3.fromRGB(255, 70, 70), 2)
-        end
-    elseif nome:find("elf") and obj:IsA("Model") and obj:FindFirstChildOfClass("Humanoid") then
-        criarMarcadorNatal(obj, "🧝 ELF (CANDY)", Color3.fromRGB(255, 170, 40), 3)
-    elseif nome:find("candy") or nome:find("chimney") or nome:find("ornament") or nome:find("stocking") then
-        if obj:IsA("BasePart") or obj:IsA("Model") then
-            criarMarcadorNatal(obj, "🍬 DOCE / NATAL", Color3.fromRGB(255, 220, 60), 4)
-        end
-    end
+        pcall(function() if bg then bg:Destroy() end end)
+        MarcadoresAtivos[alvo] = nil
+    end)
 end
 
 task.spawn(function()
-    while task.wait(0.2) do
-        local char = LocalPlayer.Character
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        local maisProximo = nil
-        local menorDist = math.huge
+    while task.wait(1.5) do
+        if not Config.RadarAtivo then
+            LimparRadar()
+        else
+            local maisProximo = nil
+            local menorDist = math.huge
+            local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
 
-        for inst, dados in pairs(AlvosRastreados) do
-            local valido = inst and inst.Parent and dados.Peca and dados.Peca.Parent
-            if valido and dados.Peca:IsA("BasePart") and dados.Peca.Transparency >= 0.95 then
-                valido = false
-            end
-            local hum = inst and inst:FindFirstChildOfClass("Humanoid")
-            if hum and hum.Health <= 0 then
-                valido = false
-            end
-
-            if not valido or not Config.RadarAtivo then
-                if dados.Gui then dados.Gui:Destroy() end
-                if dados.HL then dados.HL:Destroy() end
-                AlvosRastreados[inst] = nil
-            else
-                if root then
-                    local distStuds = (dados.Peca.Position - root.Position).Magnitude
-                    local metros = math.floor(distStuds / 3)
-                    local caindo = (dados.Peca:IsA("BasePart") and dados.Peca.AssemblyLinearVelocity.Y < -2) and " (Caindo)" or ""
-                    dados.Label.Text = dados.Titulo .. " [" .. metros .. "m]" .. caindo
-
-                    if distStuds < menorDist then
-                        menorDist = distStuds
-                        maisProximo = dados
+            for _, obj in pairs(workspace:GetDescendants()) do
+                if obj:IsA("BasePart") and obj.Transparency < 0.95 then
+                    local n = obj.Name:lower()
+                    if n:find("gift") or n:find("present") or n:find("chest") then
+                        CriarMarcador(obj, "CAIXA PRESENTE", Color3.fromRGB(0, 255, 140))
+                        if root then
+                            local d = (obj.Position - root.Position).Magnitude
+                            if d < menorDist then menorDist = d; maisProximo = obj end
+                        end
+                    elseif n:find("chimney") or n:find("chamine") then
+                        CriarMarcador(obj, "CHAMINE", Color3.fromRGB(255, 215, 0))
+                    end
+                elseif obj:IsA("Model") then
+                    local n = obj.Name:lower()
+                    if n:find("krampus") then
+                        local p = obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart
+                        if p then CriarMarcador(p, "CHEFE KRAMPUS", Color3.fromRGB(255, 70, 70)) end
+                    elseif n:find("elf") then
+                        local p = obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart
+                        if p then CriarMarcador(p, "ELF (CANDY)", Color3.fromRGB(255, 170, 50)) end
                     end
                 end
             end
-        end
 
-        if Config.RadarAtivo and root and maisProximo and maisProximo.Peca then
-            if not FeixeGuia or not FeixeGuia.Parent then
-                limparFeixe()
-                AnexoPlayer = Instance.new("Attachment", root)
-                AnexoAlvo = Instance.new("Attachment", maisProximo.Peca)
-                FeixeGuia = Instance.new("Beam")
-                FeixeGuia.Attachment0 = AnexoPlayer
-                FeixeGuia.Attachment1 = AnexoAlvo
-                FeixeGuia.Width0 = 0.35
-                FeixeGuia.Width1 = 0.35
-                FeixeGuia.FaceCamera = true
-                FeixeGuia.Color = ColorSequence.new(maisProximo.Cor)
-                FeixeGuia.Parent = root
-            else
-                if AnexoPlayer.Parent ~= root then AnexoPlayer.Parent = root end
-                if AnexoAlvo.Parent ~= maisProximo.Peca then AnexoAlvo.Parent = maisProximo.Peca end
-                FeixeGuia.Color = ColorSequence.new(maisProximo.Cor)
+            if root and maisProximo and maisProximo.Parent then
+                if not FeixeGuia or not FeixeGuia.Parent then
+                    AttOrigem = Instance.new("Attachment", root)
+                    AttDestino = Instance.new("Attachment", maisProximo)
+                    FeixeGuia = Instance.new("Beam")
+                    FeixeGuia.Name = "FrostFeixeGuia"
+                    FeixeGuia.Attachment0 = AttOrigem
+                    FeixeGuia.Attachment1 = AttDestino
+                    FeixeGuia.Color = ColorSequence.new(Color3.fromRGB(0, 255, 140))
+                    FeixeGuia.Width0 = 0.35
+                    FeixeGuia.Width1 = 0.35
+                    FeixeGuia.FaceCamera = true
+                    FeixeGuia.Parent = root
+                else
+                    AttOrigem.Parent = root
+                    AttDestino.Parent = maisProximo
+                end
+            elseif FeixeGuia then
+                pcall(function() FeixeGuia:Destroy() end)
+                FeixeGuia = nil
             end
-        else
-            limparFeixe()
         end
     end
 end)
 
--- 9. SISTEMA FARM CANDY BLINDADO (ANTI-QUEDA + TWEEN + ALTITUDE + COLETA + INTRUSOS)
-local TweenAtivo = nil
-local function gerenciarAntiQueda(ativar)
-    local char = LocalPlayer.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
+-- ============================================================================
+-- 10. RESOLVEDOR DE MISSOES DAS 8 CHAMINES (SEPARADO POR TIPO DE SALA)
+--     1) Sala do Canhao (Atira 3 balas nos 3 X do vidro para tirar o Elf)
+--     2) Sala do Bandido (Passa pelo desafio e aperta Botao Vermelho)
+--     3) Sala de Emboscada (Derrota NPCs fracos invocados)
+--     4) Sala Direta (Circulo Branco de entrega)
+--     -> Memoriza o ponto de entrada da sala e sai pelo mesmo canto ao final!
+-- ============================================================================
+local ChaminesConcluidas = {}
 
-    local bv = root:FindFirstChild("FrostFarmAntiQueda")
-    if ativar then
-        if not bv then
-            bv = Instance.new("BodyVelocity")
-            bv.Name = "FrostFarmAntiQueda"
-            bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
-            bv.Velocity = Vector3.new(0, 0, 0)
-            bv.Parent = root
-        end
-    else
-        if bv then
-            bv:Destroy()
-        end
-    end
-end
+local function DetectarSalaAtual(posEntradaSala)
+    local raioSala = 140
+    local temCanhao = nil
+    local alvosX = {}
+    local botaoVermelho = nil
+    local circuloEntrega = nil
 
-local function moverSuavePara(destinoCFrame)
-    local char = LocalPlayer.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    if not root then return end
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") or obj:IsA("Seat") or obj:IsA("VehicleSeat") then
+            local pos = obj.Position
+            if (pos - posEntradaSala).Magnitude <= raioSala then
+                local n = obj.Name:lower()
+                -- 1) Detecta Canhao
+                if (obj:IsA("Seat") or obj:IsA("VehicleSeat")) and (n:find("cannon") or n:find("canhao") or (obj.Parent and obj.Parent.Name:lower():find("cannon"))) then
+                    temCanhao = obj
+                elseif n:find("cannon") or n:find("canhao") then
+                    if not temCanhao then temCanhao = obj end
+                end
 
-    gerenciarAntiQueda(true)
+                -- Detecta os 3 X marcados no vidro
+                if n == "x" or n:find("target") or n:find("alvo") or n:find("glass") or n:find("vidro") or n:find("mark") then
+                    if obj.Transparency < 0.95 then
+                        table.insert(alvosX, obj)
+                    end
+                end
 
-    local distancia = (destinoCFrame.Position - root.Position).Magnitude
-    if distancia <= 5 then
-        root.CFrame = destinoCFrame
-        return
-    end
+                -- 2) Detecta Botao Vermelho (Sala do Bandido)
+                local ehVermelho = (obj.Color.R > 0.65 and obj.Color.G < 0.35 and obj.Color.B < 0.35)
+                if (n:find("button") or n:find("botao") or n:find("switch") or n:find("lever") or ehVermelho) then
+                    if obj:FindFirstChildOfClass("ClickDetector") or obj:FindFirstChildOfClass("ProximityPrompt") or n:find("button") or n:find("botao") then
+                        botaoVermelho = obj
+                    end
+                end
 
-    local vel = math.clamp(Config.TweenVelocidade, 100, 450)
-    local tempo = distancia / vel
-
-    if TweenAtivo then
-        TweenAtivo:Cancel()
-    end
-
-    TweenAtivo = TweenService:Create(root, TweenInfo.new(tempo, Enum.EasingStyle.Linear), {CFrame = destinoCFrame})
-    TweenAtivo:Play()
-end
-
-RunService.Stepped:Connect(function()
-    if Config.FarmCandyAtivo then
-        local char = LocalPlayer.Character
-        if char then
-            for _, part in pairs(char:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    part.CanCollide = false
+                -- 4) Detecta Circulo Branco / Zona de Entrega
+                if n:find("ring") or n:find("deliver") or n:find("drop") or n:find("circle") or n:find("place") or n:find("tree") then
+                    circuloEntrega = obj
                 end
             end
         end
     end
-end)
 
+    return temCanhao, alvosX, botaoVermelho, circuloEntrega
+end
+
+local function ExecutarSalaCanhao(canhao, alvosX)
+    StatusAtual = "Chamine: Sala do Canhao (3 tiros nos X)..."
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not root or not hum then return end
+
+    -- Vai ate o canhao e senta / ativa
+    VoarAte(canhao.CFrame * CFrame.new(0, 2, 0))
+    DispararInteracao(canhao.Parent or canhao)
+    if canhao:IsA("Seat") or canhao:IsA("VehicleSeat") then
+        pcall(function() canhao:Sit(hum) end)
+    end
+    task.wait(0.4)
+
+    -- Dispara 3 tiros mirando nos 3 X marcados no vidro
+    for i = 1, 3 do
+        local alvoAtual = alvosX[i] or alvosX[1]
+        if alvoAtual and alvoAtual.Parent then
+            pcall(function()
+                if workspace.CurrentCamera then
+                    workspace.CurrentCamera.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position, alvoAtual.Position)
+                end
+                root.CFrame = CFrame.new(root.Position, Vector3.new(alvoAtual.Position.X, root.Position.Y, alvoAtual.Position.Z))
+            end)
+        end
+        DispararInteracao(canhao.Parent or canhao)
+        pcall(function()
+            VirtualUser:CaptureController()
+            VirtualUser:Button1Down(Vector2.new(500, 500))
+            task.wait(0.08)
+            VirtualUser:Button1Up(Vector2.new(500, 500))
+        end)
+        task.wait(0.65)
+    end
+
+    -- Levanta do canhao ao terminar os 3 tiros
+    pcall(function() hum.Sit = false end)
+    task.wait(0.3)
+end
+
+local function ExecutarSalaBotaoVermelho(botao)
+    StatusAtual = "Chamine: Sala Bandido (Botao Vermelho)..."
+    -- Atravessa o obstaculo direto pelo ar (NoClip) ate o botao vermelho
+    VoarAte(botao.CFrame * CFrame.new(0, 3, 0))
+    task.wait(0.25)
+    DispararInteracao(botao)
+    DispararInteracao(botao.Parent)
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:Button1Down(Vector2.new(500, 500))
+        task.wait(0.1)
+        VirtualUser:Button1Up(Vector2.new(500, 500))
+    end)
+    task.wait(0.5)
+end
+
+local function ExecutarSalaEmboscadaNPCs(posEntradaSala)
+    StatusAtual = "Chamine: Eliminando NPCs da sala..."
+    local timeout = tick() + 18
+    while Config.AutoChamine and tick() < timeout do
+        local achouInimigo = false
+        local pastaEnemies = workspace:FindFirstChild("Enemies")
+        if pastaEnemies then
+            for _, npc in pairs(pastaEnemies:GetChildren()) do
+                local hum = npc:FindFirstChildOfClass("Humanoid")
+                local nRoot = npc:FindFirstChild("HumanoidRootPart")
+                if hum and hum.Health > 0 and nRoot and (nRoot.Position - posEntradaSala).Magnitude <= 140 then
+                    achouInimigo = true
+                    EquiparArmaFarm()
+                    VoarAte(nRoot.CFrame * CFrame.new(0, Config.Altitude, 0))
+                    ExecutarPulsoAtaque("V1")
+                    break
+                end
+            end
+        end
+        if not achouInimigo then break end
+        task.wait(0.12)
+    end
+end
+
+local function ResolverInteriorChamine(posEntradaSala)
+    task.wait(0.8) -- Aguarda teleportar para dentro da sala da chamine
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    -- Salva o ponto exato de entrada dentro da sala para sair pelo mesmo canto depois!
+    local pontoSaidaMesmoCanto = root.CFrame
+
+    local canhao, alvosX, botaoVermelho, circuloEntrega = DetectarSalaAtual(pontoSaidaMesmoCanto.Position)
+
+    -- Executa exclusivamente a logica correspondente a sala sorteada
+    if canhao then
+        ExecutarSalaCanhao(canhao, alvosX)
+    elseif botaoVermelho then
+        ExecutarSalaBotaoVermelho(botaoVermelho)
+    else
+        -- Verifica se invocaram NPCs fracos na sala
+        ExecutarSalaEmboscadaNPCs(pontoSaidaMesmoCanto.Position)
+    end
+
+    -- Entrega o presente no circulo branco / ponto final da sala
+    StatusAtual = "Chamine: Depositando presente..."
+    EquiparPresente()
+    if circuloEntrega and circuloEntrega.Parent then
+        VoarAte(circuloEntrega.CFrame * CFrame.new(0, 3, 0))
+        DispararInteracao(circuloEntrega)
+        DispararInteracao(circuloEntrega.Parent)
+    else
+        -- Procura qualquer ProximityPrompt restante na sala
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("ProximityPrompt") and obj.Parent and obj.Parent:IsA("BasePart") then
+                if (obj.Parent.Position - pontoSaidaMesmoCanto.Position).Magnitude <= 120 then
+                    VoarAte(obj.Parent.CFrame * CFrame.new(0, 3, 0))
+                    DispararInteracao(obj.Parent)
+                    break
+                end
+            end
+        end
+    end
+
+    local pres = EquiparPresente()
+    if pres then pcall(function() pres:Activate() end) end
+    task.wait(0.6)
+
+    -- SAI PELO MESMO CANTO QUE ENTROU!
+    StatusAtual = "Chamine: Saindo pelo mesmo canto..."
+    VoarAte(pontoSaidaMesmoCanto)
+    DispararInteracao(workspace)
+    task.wait(0.8)
+end
+
+-- Loop Principal do Auto-Chamine 8/8 + Papai Noel + Auto-Reset Meias
 task.spawn(function()
-    while task.wait(0.15) do
-        if Config.FarmCandyAtivo then
+    while task.wait(0.5) do
+        if Config.AutoChamine then
             local char = LocalPlayer.Character
             local root = char and char:FindFirstChild("HumanoidRootPart")
             if root then
-                local inimigoProximo = nil
-                local distInimigo = 90
-                local pastaEnemies = workspace:FindFirstChild("Enemies")
-                if pastaEnemies then
-                    for _, mob in pairs(pastaEnemies:GetChildren()) do
-                        local hum = mob:FindFirstChildOfClass("Humanoid")
-                        local mRoot = mob:FindFirstChild("HumanoidRootPart")
-                        if hum and hum.Health > 0 and mRoot then
-                            local d = (mRoot.Position - root.Position).Magnitude
-                            if d < distInimigo then
-                                distInimigo = d
-                                inimigoProximo = mRoot
-                            end
-                        end
+                -- Busca Papai Noel (Santa Claus) na praca
+                local santa = nil
+                for _, npc in pairs(workspace:GetDescendants()) do
+                    if npc:IsA("Model") and (npc.Name:lower():find("santa") or npc.Name:lower():find("papai")) then
+                        santa = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart
+                        if santa then break end
                     end
                 end
 
-                if inimigoProximo then
-                    equiparArmaEscolhida()
-                    local posCombate = inimigoProximo.CFrame * CFrame.new(0, Config.AltitudeFarm, 0) * CFrame.Angles(math.rad(-90), 0, 0)
-                    moverSuavePara(posCombate)
-                    executarFastAttackV2Candy()
-                else
-                    local doceProximo = nil
-                    local distDoce = 120
-                    for _, obj in pairs(workspace:GetChildren()) do
-                        local n = obj.Name:lower()
-                        if (n:find("candy") or n:find("ornament") or n:find("drop") or n:find("present")) and (obj:IsA("BasePart") or obj:IsA("Model")) then
-                            local p = obj:IsA("BasePart") and obj or (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart"))
-                            if p and p.Transparency < 0.95 then
-                                local d = (p.Position - root.Position).Magnitude
-                                if d < distDoce then
-                                    distDoce = d
-                                    doceProximo = p
+                local temPresente = EquiparPresente()
+                if not temPresente and santa then
+                    StatusAtual = "Indo no Santa Claus pegar missao..."
+                    VoarAte(santa.CFrame * CFrame.new(0, 3, 4))
+                    DispararInteracao(santa.Parent)
+                    task.wait(1)
+                    temPresente = EquiparPresente()
+                end
+
+                if temPresente then
+                    -- Procura proxima chamine ainda nao concluida
+                    local proxChamine = nil
+                    local menorDist = math.huge
+                    for _, obj in pairs(workspace:GetDescendants()) do
+                        if obj:IsA("BasePart") and not ChaminesConcluidas[obj] then
+                            local n = obj.Name:lower()
+                            if n:find("chimney") or n:find("chamine") then
+                                local d = (obj.Position - root.Position).Magnitude
+                                if d < menorDist then
+                                    menorDist = d
+                                    proxChamine = obj
                                 end
                             end
                         end
                     end
 
-                    if doceProximo then
-                        moverSuavePara(doceProximo.CFrame)
+                    if proxChamine then
+                        StatusAtual = "Mergulhando na chamine (" .. tostring(proxChamine.Name) .. ")..."
+                        EquiparPresente()
+                        VoarAte(proxChamine.CFrame * CFrame.new(0, 6, 0))
+                        task.wait(0.2)
+                        -- Cai dentro da abertura da chamine
+                        VoarAte(proxChamine.CFrame * CFrame.new(0, -2, 0))
+                        ChaminesConcluidas[proxChamine] = true
+                        ResolverInteriorChamine(proxChamine.Position)
                     else
+                        StatusAtual = "8/8 Chamines concluidas! Resetando..."
+                        ChaminesConcluidas = {}
+                        if Config.AutoResetMeias and santa then
+                            VoarAte(santa.CFrame * CFrame.new(0, 3, 4))
+                            DispararInteracao(santa.Parent)
+                            task.wait(1.5)
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- 11. LOOP DO FARM CANDY (QUEBRA CAIXAS + COLETA DOCES + MATA ELFS/INTRUSOS)
+task.spawn(function()
+    while task.wait(0.15) do
+        if Config.FarmCandy and not Config.AutoChamine then
+            local char = LocalPlayer.Character
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            if root then
+                -- Prioridade 1: Matar Elfs / Intrusos proximos
+                local inimigoAlvo = nil
+                local menorD = 120
+                local enemies = workspace:FindFirstChild("Enemies")
+                if enemies then
+                    for _, e in pairs(enemies:GetChildren()) do
+                        local hum = e:FindFirstChildOfClass("Humanoid")
+                        local eRoot = e:FindFirstChild("HumanoidRootPart")
+                        if hum and hum.Health > 0 and eRoot then
+                            local n = e.Name:lower()
+                            if n:find("elf") or n:find("intruder") or n:find("bandit") or n:find("krampus") then
+                                local d = (eRoot.Position - root.Position).Magnitude
+                                if d < menorD then menorD = d; inimigoAlvo = eRoot end
+                            end
+                        end
+                    end
+                end
+
+                if inimigoAlvo then
+                    StatusAtual = "Eliminando inimigo do evento..."
+                    EquiparArmaFarm()
+                    VoarAte(inimigoAlvo.CFrame * CFrame.new(0, Config.Altitude, 0))
+                    ExecutarPulsoAtaque("V2")
+                else
+                    -- Prioridade 2: Coletar Doces (Candy) / Enfeites caidos no chao
+                    local doceAlvo = nil
+                    for _, obj in pairs(workspace:GetDescendants()) do
+                        if obj:IsA("BasePart") and obj.Transparency < 0.95 then
+                            local n = obj.Name:lower()
+                            if n:find("candy") or n:find("doce") or n:find("ornament") or n:find("stocking") then
+                                if (obj.Position - root.Position).Magnitude < 150 then
+                                    doceAlvo = obj
+                                    break
+                                end
+                            end
+                        end
+                    end
+
+                    if doceAlvo then
+                        StatusAtual = "Coletando Candy / Enfeite..."
+                        VoarAte(doceAlvo.CFrame)
+                    else
+                        -- Prioridade 3: Quebrar Caixa de Presente mais proxima
                         local caixaAlvo = nil
                         local distCaixa = math.huge
-                        for inst, dados in pairs(AlvosRastreados) do
-                            if dados.Prioridade == 1 and dados.Peca and dados.Peca.Parent and dados.Peca.Transparency < 0.95 then
-                                local d = (dados.Peca.Position - root.Position).Magnitude
-                                if d < distCaixa then
-                                    distCaixa = d
-                                    caixaAlvo = dados.Peca
+                        for _, obj in pairs(workspace:GetDescendants()) do
+                            if obj:IsA("BasePart") and obj.Transparency < 0.95 then
+                                local n = obj.Name:lower()
+                                if n:find("gift") or n:find("present") or n:find("chest") then
+                                    local d = (obj.Position - root.Position).Magnitude
+                                    if d < distCaixa then distCaixa = d; caixaAlvo = obj end
                                 end
                             end
                         end
 
                         if caixaAlvo then
-                            equiparArmaEscolhida()
-                            local posCaixa = caixaAlvo.CFrame * CFrame.new(0, Config.AltitudeFarm, 0)
-                            moverSuavePara(posCaixa)
-
-                            if distCaixa <= (Config.AltitudeFarm + 18) then
-                                executarFastAttackV2Candy(caixaAlvo)
-                            end
+                            StatusAtual = "Quebrando Caixa de Presente..."
+                            EquiparArmaFarm()
+                            VoarAte(caixaAlvo.CFrame * CFrame.new(0, Config.Altitude, 0))
+                            DispararInteracao(caixaAlvo)
+                            DispararInteracao(caixaAlvo.Parent)
+                            ExecutarPulsoAtaque("V2")
                         else
-                            gerenciarAntiQueda(false)
+                            StatusAtual = "Procurando caixas na ilha..."
+                            PararVoo()
                         end
                     end
                 end
             end
-        else
-            if TweenAtivo then
-                TweenAtivo:Cancel()
-                TweenAtivo = nil
-            end
-            gerenciarAntiQueda(false)
+        elseif not Config.FarmCandy and not Config.AutoChamine then
+            PararVoo()
         end
     end
 end)
 
--- 10. LIMPEZA DE MAPA, DESTROÇOS E PARTÍCULAS PESADAS
-local function processarObjeto(obj)
-    if not obj or not obj.Parent then return end
-    classificarObjetoNatal(obj)
-
-    if obj:IsA("BasePart") then
-        obj.Material = Enum.Material.SmoothPlastic
-        obj.Reflectance = 0
-        obj.CastShadow = false
-        if obj:IsA("MeshPart") then
-            obj.TextureID = ""
-            obj.RenderFidelity = Enum.RenderFidelity.Performance
-        end
-        local nome = obj.Name:lower()
-        if nome:find("debris") or nome:find("rubble") or nome:find("crater") or nome:find("rockpiece") then
-            obj:Destroy()
-            return
-        end
-    elseif obj:IsA("Decal") or obj:IsA("Texture") or obj:IsA("SurfaceAppearance") then
-        if not (LocalPlayer.Character and obj:IsDescendantOf(LocalPlayer.Character)) then
-            obj:Destroy()
-        end
-    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke")
-    or obj:IsA("Fire") or obj:IsA("Sparkles") or obj:IsA("Beam") then
-        if obj.Name ~= "Beam" and not (LocalPlayer.Character and obj:IsDescendantOf(LocalPlayer.Character)) then
-            obj.Enabled = false
-        end
-    elseif obj:IsA("Explosion") then
-        obj.Visible = false
-    elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
-        obj.Enabled = false
-    elseif obj:IsA("BillboardGui") and obj.Name ~= "RadarNatal2026" then
-        local ng = obj.Name:lower()
-        if ng:find("damage") or ng:find("dmg") or ng:find("hit") then
-            obj.Enabled = false
-        end
-    end
+-- ============================================================================
+-- 12. INTERFACE MODERNA FROST HUB V22 (ESTILO OMG HUB + COMPACTA)
+-- ============================================================================
+local ParentUI = (gethui and gethui()) or CoreGui or LocalPlayer:WaitForChild("PlayerGui")
+for _, velho in pairs(ParentUI:GetChildren()) do
+    if velho.Name == "FrostHubV22_UI" then pcall(function() velho:Destroy() end) end
 end
 
-task.spawn(function()
-    local lista = workspace:GetDescendants()
-    for i = 1, #lista do
-        processarObjeto(lista[i])
-        if i % 400 == 0 then task.wait() end
-    end
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FrostHubV22_UI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = ParentUI
+
+-- Botao Flutuante Compacto (Mostra FPS e abre/fecha a janela)
+local TogglePill = Instance.new("TextButton")
+TogglePill.Size = UDim2.new(0, 118, 0, 28)
+TogglePill.Position = UDim2.new(Config.PosBotaoX, 0, Config.PosBotaoY, 0)
+TogglePill.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
+TogglePill.TextColor3 = Color3.fromRGB(0, 230, 255)
+TogglePill.Font = Enum.Font.GothamBold
+TogglePill.TextSize = 11
+TogglePill.Text = "FROST V22 | 60"
+TogglePill.Active = true
+TogglePill.Draggable = true
+TogglePill.Parent = ScreenGui
+Instance.new("UICorner", TogglePill).CornerRadius = UDim.new(0, 8)
+local PillStroke = Instance.new("UIStroke", TogglePill)
+PillStroke.Color = Color3.fromRGB(0, 180, 255)
+PillStroke.Thickness = 1.2
+
+TogglePill.DragStopped:Connect(function()
+    Config.PosBotaoX = TogglePill.Position.X.Scale
+    Config.PosBotaoY = TogglePill.Position.Y.Scale
+    SalvarConfig()
 end)
 
-workspace.DescendantAdded:Connect(function(obj)
-    task.wait()
-    processarObjeto(obj)
-end)
+-- Janela Principal
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 455, 0, 270)
+Main.Position = UDim2.new(0.5, -227, 0.5, -135)
+Main.BackgroundColor3 = Color3.fromRGB(13, 17, 26)
+Main.Visible = Config.JanelaAberta
+Main.Active = true
+Main.Draggable = true
+Main.Parent = ScreenGui
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
+local MainStroke = Instance.new("UIStroke", Main)
+MainStroke.Color = Color3.fromRGB(35, 130, 220)
+MainStroke.Thickness = 1.3
 
--- 11. OCULTADOR DE JOGADORES AGLOMERADOS + LIMPEZA DE RAM
-local function atualizarJogadores()
-    for _, plr in pairs(Players:GetPlayers()) do
-        if plr ~= LocalPlayer and plr.Character then
-            for _, item in pairs(plr.Character:GetDescendants()) do
-                if item:IsA("BasePart") or item:IsA("Decal") then
-                    item.Transparency = Config.OcultarJogadores and 1 or 0
-                elseif item:IsA("Accessory") or item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") then
-                    if Config.OcultarJogadores then item:Destroy() end
-                elseif item:IsA("Animator") and Config.OcultarJogadores then
-                    for _, track in pairs(item:GetPlayingAnimationTracks()) do
-                        track:Stop()
-                    end
-                end
-            end
-        end
-    end
+-- Cabecalho
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 32)
+Header.BackgroundColor3 = Color3.fromRGB(18, 25, 38)
+Header.Parent = Main
+Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 10)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -40, 1, 0)
+Title.Position = UDim2.new(0, 12, 0, 0)
+Title.BackgroundTransparency = 1
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 12
+Title.Text = "FROST HUB V22  |  NATAL 2026 & FPS"
+Title.Parent = Header
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 24, 0, 24)
+CloseBtn.Position = UDim2.new(1, -28, 0, 4)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(190, 45, 55)
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 12
+CloseBtn.Text = "X"
+CloseBtn.Parent = Header
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+
+local function AlternarJanela()
+    Config.JanelaAberta = not Config.JanelaAberta
+    Main.Visible = Config.JanelaAberta
+    SalvarConfig()
 end
+TogglePill.MouseButton1Click:Connect(AlternarJanela)
+CloseBtn.MouseButton1Click:Connect(AlternarJanela)
 
-task.spawn(function()
-    while task.wait(3) do
-        atualizarJogadores()
-        collectgarbage("collect")
-    end
-end)
+-- Menu Lateral de Abas
+local Sidebar = Instance.new("Frame")
+Sidebar.Size = UDim2.new(0, 112, 1, -40)
+Sidebar.Position = UDim2.new(0, 6, 0, 36)
+Sidebar.BackgroundColor3 = Color3.fromRGB(17, 22, 33)
+Sidebar.Parent = Main
+Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 8)
 
--- 12. LOOP CONTÍNUO DE FAST ATTACK E VELOCIDADE / PULO (1 A 220)
-RunService.Heartbeat:Connect(function()
-    if Config.FastAtkModo == "V1" then
-        executarFastAttackV1()
-    elseif Config.FastAtkModo == "V2" then
-        executarFastAttackV2Candy()
-    end
-
-    if Config.VelPuloAtivo then
-        local char = LocalPlayer.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if hum then
-            hum.WalkSpeed = math.clamp(Config.Velocidade, 1, 220)
-            hum.UseJumpPower = true
-            hum.JumpPower = math.clamp(Config.Pulo, 1, 220)
-        end
-    end
-end)
-
--- ====================================================================
--- 13. INTERFACE MODERNA ESTILO OMG HUB (FROST HUB V18 - NATAL EDITION)
--- ====================================================================
-local function limparInterfacesAntigas()
-    local locais = {CoreGui, LocalPlayer:FindFirstChild("PlayerGui")}
-    if gethui then table.insert(locais, gethui()) end
-    for _, parent in pairs(locais) do
-        if parent then
-            local antiga = parent:FindFirstChild("FrostHubNatal2026_V18")
-            if antiga then antiga:Destroy() end
-        end
-    end
-end
-limparInterfacesAntigas()
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "FrostHubNatal2026_V18"
-gui.ResetOnSpawn = false
-pcall(function()
-    if gethui then
-        gui.Parent = gethui()
-    else
-        gui.Parent = CoreGui
-    end
-end)
-if not gui.Parent then
-    gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
-end
-
--- Paleta Frost / OMG Hub
-local Cores = {
-    FundoPrincipal = Color3.fromRGB(13, 16, 24),
-    FundoLateral   = Color3.fromRGB(18, 22, 34),
-    FundoCard      = Color3.fromRGB(22, 27, 42),
-    DestaqueGelo   = Color3.fromRGB(0, 210, 255),
-    DestaqueNatal  = Color3.fromRGB(255, 75, 95),
-    VerdeAtivo     = Color3.fromRGB(0, 235, 145),
-    TextoClaro     = Color3.fromRGB(240, 245, 255),
-    TextoSuave     = Color3.fromRGB(150, 165, 190),
-    Borda          = Color3.fromRGB(45, 58, 85)
-}
-
--- BOTÃO FLUTUANTE PARA ABRIR/FECHAR O HUB (NÃO ATRAPALHA OS DEDOS)
-local btnFlutuante = Instance.new("TextButton")
-btnFlutuante.Name = "BotaoAbrirFrostHub"
-btnFlutuante.Size = UDim2.new(0, 96, 0, 32)
-btnFlutuante.Position = UDim2.new(Config.BtnPosX, 0, Config.BtnPosY, 0)
-btnFlutuante.BackgroundColor3 = Cores.FundoLateral
-btnFlutuante.TextColor3 = Cores.DestaqueGelo
-btnFlutuante.Font = Enum.Font.GothamBold
-btnFlutuante.TextSize = 11
-btnFlutuante.Text = "❄️ FROST | 60"
-btnFlutuante.Active = true
-btnFlutuante.Draggable = true
-btnFlutuante.Parent = gui
-Instance.new("UICorner", btnFlutuante).CornerRadius = UDim.new(0, 10)
-
-local strokeFlut = Instance.new("UIStroke", btnFlutuante)
-strokeFlut.Color = Cores.DestaqueGelo
-strokeFlut.Thickness = 1.4
-
-btnFlutuante:GetPropertyChangedSignal("Position"):Connect(function()
-    Config.BtnPosX = btnFlutuante.Position.X.Scale
-    Config.BtnPosY = btnFlutuante.Position.Y.Scale
-    salvarConfig()
-end)
-
--- JANELA PRINCIPAL ESTILO OMG HUB (450 x 265 - COMPACTA PARA CELULAR)
-local mainFrame = Instance.new("Frame")
-mainFrame.Name = "JanelaPrincipal"
-mainFrame.Size = UDim2.new(0, 450, 0, 265)
-mainFrame.Position = UDim2.new(0.5, -225, 0.5, -132)
-mainFrame.BackgroundColor3 = Cores.FundoPrincipal
-mainFrame.Visible = Config.HubAberto
-mainFrame.Active = true
-mainFrame.Draggable = true
-mainFrame.Parent = gui
-Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 12)
-
-local strokeMain = Instance.new("UIStroke", mainFrame)
-strokeMain.Color = Cores.DestaqueGelo
-strokeMain.Thickness = 1.5
-
--- CABEÇALHO DO HUB
-local header = Instance.new("Frame")
-header.Size = UDim2.new(1, 0, 0, 38)
-header.BackgroundColor3 = Cores.FundoLateral
-header.Parent = mainFrame
-Instance.new("UICorner", header).CornerRadius = UDim.new(0, 12)
-
-local gradHeader = Instance.new("UIGradient", header)
-gradHeader.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 32, 52)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 20, 32))
-})
-
-local tituloHub = Instance.new("TextLabel")
-tituloHub.Size = UDim2.new(0, 270, 1, 0)
-tituloHub.Position = UDim2.new(0, 12, 0, 0)
-tituloHub.BackgroundTransparency = 1
-tituloHub.TextColor3 = Cores.TextoClaro
-tituloHub.Font = Enum.Font.GothamBold
-tituloHub.TextSize = 13
-tituloHub.TextXAlignment = Enum.TextXAlignment.Left
-tituloHub.Text = "❄️ FROST HUB  •  NATAL 2026"
-tituloHub.Parent = header
-
-local fpsBadge = Instance.new("TextLabel")
-fpsBadge.Size = UDim2.new(0, 66, 0, 22)
-fpsBadge.Position = UDim2.new(1, -104, 0.5, -11)
-fpsBadge.BackgroundColor3 = Cores.FundoCard
-fpsBadge.TextColor3 = Cores.VerdeAtivo
-fpsBadge.Font = Enum.Font.GothamBold
-fpsBadge.TextSize = 11
-fpsBadge.Text = "60 FPS"
-fpsBadge.Parent = header
-Instance.new("UICorner", fpsBadge).CornerRadius = UDim.new(0, 6)
-
-local btnFechar = Instance.new("TextButton")
-btnFechar.Size = UDim2.new(0, 26, 0, 24)
-btnFechar.Position = UDim2.new(1, -32, 0.5, -12)
-btnFechar.BackgroundColor3 = Cores.DestaqueNatal
-btnFechar.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnFechar.Font = Enum.Font.GothamBold
-btnFechar.TextSize = 12
-btnFechar.Text = "X"
-btnFechar.Parent = header
-Instance.new("UICorner", btnFechar).CornerRadius = UDim.new(0, 6)
-
-btnFechar.MouseButton1Click:Connect(function()
-    Config.HubAberto = false
-    mainFrame.Visible = false
-    salvarConfig()
-end)
-
-btnFlutuante.MouseButton1Click:Connect(function()
-    Config.HubAberto = not Config.HubAberto
-    mainFrame.Visible = Config.HubAberto
-    salvarConfig()
-end)
-
--- MENU LATERAL (SIDEBAR DE ABAS)
-local sidebar = Instance.new("Frame")
-sidebar.Size = UDim2.new(0, 122, 1, -46)
-sidebar.Position = UDim2.new(0, 6, 0, 42)
-sidebar.BackgroundColor3 = Cores.FundoLateral
-sidebar.Parent = mainFrame
-Instance.new("UICorner", sidebar).CornerRadius = UDim.new(0, 9)
-
-local layoutSide = Instance.new("UIListLayout", sidebar)
-layoutSide.Padding = UDim.new(0, 6)
-layoutSide.HorizontalAlignment = Enum.HorizontalAlignment.Center
-layoutSide.VerticalAlignment = Enum.VerticalAlignment.Top
-
-local padSide = Instance.new("UIPadding", sidebar)
-padSide.PaddingTop = UDim.new(0, 8)
-
--- ÁREA DE CONTEÚDO DAS ABAS
-local contentArea = Instance.new("Frame")
-contentArea.Size = UDim2.new(1, -138, 1, -46)
-contentArea.Position = UDim2.new(0, 132, 0, 42)
-contentArea.BackgroundTransparency = 1
-contentArea.Parent = mainFrame
+local Content = Instance.new("Frame")
+Content.Size = UDim2.new(1, -130, 1, -40)
+Content.Position = UDim2.new(0, 124, 0, 36)
+Content.BackgroundColor3 = Color3.fromRGB(17, 22, 33)
+Content.Parent = Main
+Instance.new("UICorner", Content).CornerRadius = UDim.new(0, 8)
 
 local Paginas = {}
-local BotoesAbas = {}
+local BotoesAba = {}
+local AbasOrdem = {"Evento", "Combate", "Movimento", "FPS & Config"}
 
-local function selecionarAba(nomeAba)
-    Config.AbaAtual = nomeAba
-    for nome, pagina in pairs(Paginas) do
-        pagina.Visible = (nome == nomeAba)
+local function MostrarAba(nome)
+    Config.AbaAtual = nome
+    SalvarConfig()
+    for n, pg in pairs(Paginas) do pg.Visible = (n == nome) end
+    for n, bt in pairs(BotoesAba) do
+        bt.BackgroundColor3 = (n == nome) and Color3.fromRGB(0, 145, 235) or Color3.fromRGB(24, 31, 46)
+        bt.TextColor3 = (n == nome) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 195, 215)
     end
-    for nome, btn in pairs(BotoesAbas) do
-        if nome == nomeAba then
-            btn.BackgroundColor3 = Cores.DestaqueGelo
-            btn.TextColor3 = Color3.fromRGB(10, 15, 25)
-        else
-            btn.BackgroundColor3 = Cores.FundoCard
-            btn.TextColor3 = Cores.TextoSuave
-        end
-    end
-    salvarConfig()
 end
 
-local function criarAba(id, titulo)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 108, 0, 34)
-    btn.BackgroundColor3 = Cores.FundoCard
-    btn.TextColor3 = Cores.TextoSuave
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 11
-    btn.Text = titulo
-    btn.Parent = sidebar
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 7)
+for i, nomeAba in ipairs(AbasOrdem) do
+    local bt = Instance.new("TextButton")
+    bt.Size = UDim2.new(1, -10, 0, 34)
+    bt.Position = UDim2.new(0, 5, 0, 6 + (i - 1) * 40)
+    bt.BackgroundColor3 = Color3.fromRGB(24, 31, 46)
+    bt.TextColor3 = Color3.fromRGB(180, 195, 215)
+    bt.Font = Enum.Font.GothamBold
+    bt.TextSize = 11
+    bt.Text = nomeAba
+    bt.Parent = Sidebar
+    Instance.new("UICorner", bt).CornerRadius = UDim.new(0, 6)
+    BotoesAba[nomeAba] = bt
 
-    local scroll = Instance.new("ScrollingFrame")
-    scroll.Size = UDim2.new(1, 0, 1, 0)
-    scroll.BackgroundTransparency = 1
-    scroll.BorderSizePixel = 0
-    scroll.ScrollBarThickness = 3
-    scroll.ScrollBarImageColor3 = Cores.DestaqueGelo
-    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    scroll.Visible = false
-    scroll.Parent = contentArea
+    local pg = Instance.new("ScrollingFrame")
+    pg.Size = UDim2.new(1, -10, 1, -10)
+    pg.Position = UDim2.new(0, 5, 0, 5)
+    pg.BackgroundTransparency = 1
+    pg.ScrollBarThickness = 3
+    pg.CanvasSize = UDim2.new(0, 0, 0, 320)
+    pg.Visible = false
+    pg.Parent = Content
+    Paginas[nomeAba] = pg
 
-    local list = Instance.new("UIListLayout", scroll)
-    list.Padding = UDim.new(0, 7)
-    list.SortOrder = Enum.SortOrder.LayoutOrder
-
-    btn.MouseButton1Click:Connect(function()
-        selecionarAba(id)
-    end)
-
-    Paginas[id] = scroll
-    BotoesAbas[id] = btn
-    return scroll
+    bt.MouseButton1Click:Connect(function() MostrarAba(nomeAba) end)
 end
 
--- COMPONENTES MODERNOS PARA OS CARDS DO HUB
-local function criarToggleCard(parent, titulo, subtitulo, estadoInicial, callback)
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(1, -6, 0, 48)
-    card.BackgroundColor3 = Cores.FundoCard
-    card.Parent = parent
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
-    Instance.new("UIStroke", card).Color = Cores.Borda
-
-    local lblTitulo = Instance.new("TextLabel")
-    lblTitulo.Size = UDim2.new(1, -72, 0, 20)
-    lblTitulo.Position = UDim2.new(0, 10, 0, 6)
-    lblTitulo.BackgroundTransparency = 1
-    lblTitulo.TextColor3 = Cores.TextoClaro
-    lblTitulo.Font = Enum.Font.GothamBold
-    lblTitulo.TextSize = 12
-    lblTitulo.TextXAlignment = Enum.TextXAlignment.Left
-    lblTitulo.Text = titulo
-    lblTitulo.Parent = card
-
-    local lblSub = Instance.new("TextLabel")
-    lblSub.Size = UDim2.new(1, -72, 0, 16)
-    lblSub.Position = UDim2.new(0, 10, 0, 26)
-    lblSub.BackgroundTransparency = 1
-    lblSub.TextColor3 = Cores.TextoSuave
-    lblSub.Font = Enum.Font.Gotham
-    lblSub.TextSize = 10
-    lblSub.TextXAlignment = Enum.TextXAlignment.Left
-    lblSub.Text = subtitulo
-    lblSub.Parent = card
-
-    local pill = Instance.new("TextButton")
-    pill.Size = UDim2.new(0, 52, 0, 26)
-    pill.Position = UDim2.new(1, -62, 0.5, -13)
-    pill.Font = Enum.Font.GothamBold
-    pill.TextSize = 11
-    pill.Parent = card
-    Instance.new("UICorner", pill).CornerRadius = UDim.new(0, 13)
-
-    local ativo = estadoInicial
-    local function atualizarVisual()
-        pill.BackgroundColor3 = ativo and Cores.VerdeAtivo or Color3.fromRGB(45, 52, 70)
-        pill.TextColor3 = ativo and Color3.fromRGB(10, 20, 15) or Cores.TextoSuave
-        pill.Text = ativo and "ON" or "OFF"
-    end
-    atualizarVisual()
-
-    pill.MouseButton1Click:Connect(function()
-        ativo = not ativo
-        atualizarVisual()
-        callback(ativo)
-        salvarConfig()
-    end)
-
-    return card
-end
-
-local function criarSeletorCard(parent, titulo, subtitulo, textoBotaoInicial, callback)
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(1, -6, 0, 48)
-    card.BackgroundColor3 = Cores.FundoCard
-    card.Parent = parent
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
-    Instance.new("UIStroke", card).Color = Cores.Borda
-
-    local lblTitulo = Instance.new("TextLabel")
-    lblTitulo.Size = UDim2.new(1, -125, 0, 20)
-    lblTitulo.Position = UDim2.new(0, 10, 0, 6)
-    lblTitulo.BackgroundTransparency = 1
-    lblTitulo.TextColor3 = Cores.TextoClaro
-    lblTitulo.Font = Enum.Font.GothamBold
-    lblTitulo.TextSize = 12
-    lblTitulo.TextXAlignment = Enum.TextXAlignment.Left
-    lblTitulo.Text = titulo
-    lblTitulo.Parent = card
-
-    local lblSub = Instance.new("TextLabel")
-    lblSub.Size = UDim2.new(1, -125, 0, 16)
-    lblSub.Position = UDim2.new(0, 10, 0, 26)
-    lblSub.BackgroundTransparency = 1
-    lblSub.TextColor3 = Cores.TextoSuave
-    lblSub.Font = Enum.Font.Gotham
-    lblSub.TextSize = 10
-    lblSub.TextXAlignment = Enum.TextXAlignment.Left
-    lblSub.Text = subtitulo
-    lblSub.Parent = card
-
-    local btnAcao = Instance.new("TextButton")
-    btnAcao.Size = UDim2.new(0, 110, 0, 28)
-    btnAcao.Position = UDim2.new(1, -118, 0.5, -14)
-    btnAcao.BackgroundColor3 = Color3.fromRGB(32, 42, 65)
-    btnAcao.TextColor3 = Cores.DestaqueGelo
-    btnAcao.Font = Enum.Font.GothamBold
-    btnAcao.TextSize = 10
-    btnAcao.Text = textoBotaoInicial
-    btnAcao.Parent = card
-    Instance.new("UICorner", btnAcao).CornerRadius = UDim.new(0, 7)
-
-    btnAcao.MouseButton1Click:Connect(function()
-        local novoTexto = callback()
-        if novoTexto then
-            btnAcao.Text = novoTexto
-        end
-        salvarConfig()
-    end)
-
-    return card, btnAcao
-end
-
-local function criarNumeroCard(parent, titulo, valorInicial, minVal, maxVal, passo, callback)
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(1, -6, 0, 44)
-    card.BackgroundColor3 = Cores.FundoCard
-    card.Parent = parent
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
-    Instance.new("UIStroke", card).Color = Cores.Borda
+-- Helpers de Componentes UI
+local function CriarToggle(parent, posY, titulo, chaveConfig, callback)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -8, 0, 32)
+    row.Position = UDim2.new(0, 4, 0, posY)
+    row.BackgroundColor3 = Color3.fromRGB(23, 30, 45)
+    row.Parent = parent
+    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
 
     local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(0, 130, 1, 0)
+    lbl.Size = UDim2.new(1, -76, 1, 0)
     lbl.Position = UDim2.new(0, 10, 0, 0)
     lbl.BackgroundTransparency = 1
-    lbl.TextColor3 = Cores.TextoClaro
-    lbl.Font = Enum.Font.GothamBold
-    lbl.TextSize = 11
     lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.TextColor3 = Color3.fromRGB(235, 240, 250)
+    lbl.Font = Enum.Font.GothamSemibold
+    lbl.TextSize = 11
     lbl.Text = titulo
-    lbl.Parent = card
+    lbl.Parent = row
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 60, 0, 22)
+    btn.Position = UDim2.new(1, -66, 0, 5)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 11
+    btn.Parent = row
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 5)
+
+    local function AtualizarVisual()
+        local ativo = Config[chaveConfig]
+        btn.BackgroundColor3 = ativo and Color3.fromRGB(0, 185, 110) or Color3.fromRGB(55, 62, 78)
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btn.Text = ativo and "ON" or "OFF"
+    end
+    AtualizarVisual()
+
+    btn.MouseButton1Click:Connect(function()
+        Config[chaveConfig] = not Config[chaveConfig]
+        AtualizarVisual()
+        SalvarConfig()
+        if callback then callback(Config[chaveConfig]) end
+    end)
+end
+
+local function CriarAjusteNumero(parent, posY, titulo, chaveConfig, minimo, maximo, passo)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -8, 0, 34)
+    row.Position = UDim2.new(0, 4, 0, posY)
+    row.BackgroundColor3 = Color3.fromRGB(23, 30, 45)
+    row.Parent = parent
+    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0, 145, 1, 0)
+    lbl.Position = UDim2.new(0, 8, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.TextColor3 = Color3.fromRGB(235, 240, 250)
+    lbl.Font = Enum.Font.GothamSemibold
+    lbl.TextSize = 11
+    lbl.Text = titulo
+    lbl.Parent = row
 
     local btnMenos = Instance.new("TextButton")
-    btnMenos.Size = UDim2.new(0, 30, 0, 26)
-    btnMenos.Position = UDim2.new(1, -126, 0.5, -13)
-    btnMenos.BackgroundColor3 = Color3.fromRGB(45, 30, 40)
-    btnMenos.TextColor3 = Cores.DestaqueNatal
+    btnMenos.Size = UDim2.new(0, 26, 0, 22)
+    btnMenos.Position = UDim2.new(1, -124, 0, 6)
+    btnMenos.BackgroundColor3 = Color3.fromRGB(45, 52, 68)
+    btnMenos.TextColor3 = Color3.fromRGB(255, 255, 255)
     btnMenos.Font = Enum.Font.GothamBold
-    btnMenos.TextSize = 11
-    btnMenos.Text = "-" .. passo
-    btnMenos.Parent = card
-    Instance.new("UICorner", btnMenos).CornerRadius = UDim.new(0, 6)
+    btnMenos.TextSize = 12
+    btnMenos.Text = "-"
+    btnMenos.Parent = row
+    Instance.new("UICorner", btnMenos).CornerRadius = UDim.new(0, 5)
 
     local box = Instance.new("TextBox")
-    box.Size = UDim2.new(0, 50, 0, 26)
-    box.Position = UDim2.new(1, -92, 0.5, -13)
-    box.BackgroundColor3 = Cores.FundoLateral
-    box.TextColor3 = Cores.VerdeAtivo
+    box.Size = UDim2.new(0, 58, 0, 22)
+    box.Position = UDim2.new(1, -94, 0, 6)
+    box.BackgroundColor3 = Color3.fromRGB(15, 20, 30)
+    box.TextColor3 = Color3.fromRGB(0, 230, 255)
     box.Font = Enum.Font.GothamBold
-    box.TextSize = 12
-    box.Text = tostring(valorInicial)
-    box.Parent = card
-    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
+    box.TextSize = 11
+    box.Text = tostring(Config[chaveConfig])
+    box.Parent = row
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 5)
 
     local btnMais = Instance.new("TextButton")
-    btnMais.Size = UDim2.new(0, 30, 0, 26)
-    btnMais.Position = UDim2.new(1, -38, 0.5, -13)
-    btnMais.BackgroundColor3 = Color3.fromRGB(25, 48, 42)
-    btnMais.TextColor3 = Cores.VerdeAtivo
+    btnMais.Size = UDim2.new(0, 26, 0, 22)
+    btnMais.Position = UDim2.new(1, -32, 0, 6)
+    btnMais.BackgroundColor3 = Color3.fromRGB(0, 145, 235)
+    btnMais.TextColor3 = Color3.fromRGB(255, 255, 255)
     btnMais.Font = Enum.Font.GothamBold
-    btnMais.TextSize = 11
-    btnMais.Text = "+" .. passo
-    btnMais.Parent = card
-    Instance.new("UICorner", btnMais).CornerRadius = UDim.new(0, 6)
+    btnMais.TextSize = 12
+    btnMais.Text = "+"
+    btnMais.Parent = row
+    Instance.new("UICorner", btnMais).CornerRadius = UDim.new(0, 5)
 
-    local function aplicar(novo)
-        local n = math.clamp(math.floor(tonumber(novo) or valorInicial), minVal, maxVal)
-        box.Text = tostring(n)
-        callback(n)
-        salvarConfig()
+    local function SetValor(novo)
+        local v = math.clamp(math.floor(tonumber(novo) or minimo), minimo, maximo)
+        Config[chaveConfig] = v
+        box.Text = tostring(v)
+        SalvarConfig()
     end
 
-    btnMenos.MouseButton1Click:Connect(function() aplicar((tonumber(box.Text) or valorInicial) - passo) end)
-    btnMais.MouseButton1Click:Connect(function() aplicar((tonumber(box.Text) or valorInicial) + passo) end)
-    box.FocusLost:Connect(function() aplicar(box.Text) end)
-
-    return card
+    btnMenos.MouseButton1Click:Connect(function() SetValor(Config[chaveConfig] - passo) end)
+    btnMais.MouseButton1Click:Connect(function() SetValor(Config[chaveConfig] + passo) end)
+    box.FocusLost:Connect(function() SetValor(box.Text) end)
 end
 
--- ====================================================================
--- PREENCHENDO AS 4 ABAS DO FROST HUB
--- ====================================================================
-
--- ABA 1: 🎄 EVENTO NATAL 2026
-local abaEvento = criarAba("Evento", "🎄 Evento Natal")
-
-criarToggleCard(abaEvento, "Farm Candy Automático", "Quebra caixas, coleta doces e mata Elfs", Config.FarmCandyAtivo, function(estado)
-    Config.FarmCandyAtivo = estado
-end)
-
-criarToggleCard(abaEvento, "Radar Natal + Feixe Guia", "Marca Presentes, Krampus, Elfs e Chaminés", Config.RadarAtivo, function(estado)
-    Config.RadarAtivo = estado
-    if estado then
-        for _, obj in pairs(workspace:GetDescendants()) do
-            classificarObjetoNatal(obj)
-        end
-    end
-end)
-
-criarSeletorCard(abaEvento, "Arma do Farm Candy", "Estilo de Luta (Melee) ou Espada",
-    Config.ArmaPreferida == "Melee" and "ESTILO DE LUTA" or "ESPADA",
-    function()
-        Config.ArmaPreferida = (Config.ArmaPreferida == "Melee") and "Sword" or "Melee"
-        return Config.ArmaPreferida == "Melee" and "ESTILO DE LUTA" or "ESPADA"
-    end
-)
-
-criarToggleCard(abaEvento, "Auto-Haki (Buso)", "Ativa Aura automaticamente ao equipar arma", Config.AutoHaki, function(estado)
-    Config.AutoHaki = estado
-end)
-
--- ABA 2: ⚔️ COMBATE (FAST ATTACK V1 & V2)
-local abaCombate = criarAba("Combate", "⚔️ Combate")
-
-local function textoFastAtk()
-    if Config.FastAtkModo == "V1" then return "V1: FARM GERAL"
-    elseif Config.FastAtkModo == "V2" then return "V2: CLICK CANDY"
-    else return "DESATIVADO" end
-end
-
-criarSeletorCard(abaCombate, "Modo Fast Attack", "V1: Farm Geral | V2: Click Candy", textoFastAtk(), function()
-    local msg = ""
-    if Config.FastAtkModo == "OFF" then
-        Config.FastAtkModo = "V1"
-        msg = "V1 (Farm Geral): Ataque rápido para qualquer NPC, level ou chefe!"
-    elseif Config.FastAtkModo == "V1" then
-        Config.FastAtkModo = "V2"
-        msg = "V2 (Click Candy): Ataque focado em Caixas de Presente e Elfs!"
-    else
-        Config.FastAtkModo = "OFF"
-        msg = "Fast Attack desativado."
-    end
-    pcall(function()
-        StarterGui:SetCore("SendNotification", {Title = "Fast Attack", Text = msg, Duration = 3})
-    end)
-    return textoFastAtk()
-end)
-
--- Card Informativo explicando V1 e V2
-local infoCombate = Instance.new("Frame")
-infoCombate.Size = UDim2.new(1, -6, 0, 82)
-infoCombate.BackgroundColor3 = Cores.FundoLateral
-infoCombate.Parent = abaCombate
-Instance.new("UICorner", infoCombate).CornerRadius = UDim.new(0, 8)
-Instance.new("UIStroke", infoCombate).Color = Cores.Borda
-
-local txtInfo = Instance.new("TextLabel")
-txtInfo.Size = UDim2.new(1, -16, 1, -12)
-txtInfo.Position = UDim2.new(0, 8, 0, 6)
-txtInfo.BackgroundTransparency = 1
-txtInfo.TextColor3 = Cores.TextoSuave
-txtInfo.Font = Enum.Font.Gotham
-txtInfo.TextSize = 10
-txtInfo.TextWrapped = true
-txtInfo.TextXAlignment = Enum.TextXAlignment.Left
-txtInfo.TextYAlignment = Enum.TextYAlignment.Top
-txtInfo.Text = "• V1 (Farm Geral): Ideal para farmar maestria, level, chefes e raids (acerta até 8 inimigos próximos ao mesmo tempo).
-• V2 (Click Candy): Especializado em quebrar Caixas de Presente rápido, ativar detectores e derrotar Elfs."
-txtInfo.Parent = infoCombate
-
--- ABA 3: 🚀 MOVIMENTO & VOO
-local abaMov = criarAba("Movimento", "🚀 Movimento")
-
-criarToggleCard(abaMov, "Ativar Velocidade & Pulo", "Mantém os valores travados sem resetar", Config.VelPuloAtivo, function(estado)
-    Config.VelPuloAtivo = estado
-    if not estado then
-        local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-        if hum then
-            hum.WalkSpeed = 16
-            hum.JumpPower = 50
-        end
-    end
-end)
-
-criarNumeroCard(abaMov, "Velocidade (1 - 220):", Config.Velocidade, 1, 220, 10, function(v)
-    Config.Velocidade = v
-end)
-
-criarNumeroCard(abaMov, "Tamanho Pulo (1 - 220):", Config.Pulo, 1, 220, 10, function(v)
-    Config.Pulo = v
-end)
-
-criarNumeroCard(abaMov, "Vel. Voo Tween (100-450):", Config.TweenVelocidade, 100, 450, 20, function(v)
-    Config.TweenVelocidade = v
-end)
-
-criarNumeroCard(abaMov, "Altitude Farm (0 - 50):", Config.AltitudeFarm, 0, 50, 5, function(v)
-    Config.AltitudeFarm = v
-end)
-
--- ABA 4: ⚡ FPS & SISTEMA
-local abaFps = criarAba("Sistema", "⚡ FPS & Config")
-
-criarToggleCard(abaFps, "Ocultar Outros Jogadores", "Deixa players invisíveis e evita lag em multidão", Config.OcultarJogadores, function(estado)
-    Config.OcultarJogadores = estado
-    atualizarJogadores()
-end)
-
-criarToggleCard(abaFps, "Visão Curta (Anti-Lag)", "Reduz neblina distante para ganhar mais FPS", Config.VisaoCurta, function(estado)
-    Config.VisaoCurta = estado
-    Lighting.FogEnd = estado and 1500 or 9e9
-    Lighting.FogStart = estado and 1000 or 9e9
-end)
-
-criarSeletorCard(abaFps, "Limpeza de Memória RAM", "Evita que o jogo feche sozinho no evento", "LIMPAR RAM", function()
-    collectgarbage("collect")
-    return "MEMÓRIA LIMPA!"
-end)
-
--- Seleciona a aba salva
-selecionarAba(Paginas[Config.AbaAtual] and Config.AbaAtual or "Evento")
-
--- Contador de FPS em tempo real no Cabeçalho e no Botão Flutuante
-local frames = 0
-RunService.RenderStepped:Connect(function()
-    frames += 1
-end)
+-- === ABA 1: EVENTO NATAL 2026 ===
+local pgEvento = Paginas["Evento"]
+local StatusBox = Instance.new("TextLabel")
+StatusBox.Size = UDim2.new(1, -8, 0, 26)
+StatusBox.Position = UDim2.new(0, 4, 0, 2)
+StatusBox.BackgroundColor3 = Color3.fromRGB(15, 35, 52)
+StatusBox.TextColor3 = Color3.fromRGB(0, 255, 160)
+StatusBox.Font = Enum.Font.GothamBold
+StatusBox.TextSize = 10
+StatusBox.Text = "Status: " .. StatusAtual
+StatusBox.Parent = pgEvento
+Instance.new("UICorner", StatusBox).CornerRadius = UDim.new(0, 6)
 
 task.spawn(function()
+    while task.wait(0.3) do
+        StatusBox.Text = "Status: " .. StatusAtual
+    end
+end)
+
+CriarToggle(pgEvento, 32, "Auto-Chamine 8/8 (Canhao/Bandido/NPC)", "AutoChamine", function(v)
+    if v then Config.FarmCandy = false; SalvarConfig() end
+end)
+CriarToggle(pgEvento, 68, "Auto-Reset 8/8 com 10 Meias", "AutoResetMeias")
+CriarToggle(pgEvento, 104, "Farm Candy (Caixas + Doces + Elfs)", "FarmCandy", function(v)
+    if v then Config.AutoChamine = false; SalvarConfig() end
+end)
+CriarToggle(pgEvento, 140, "Radar Natal + Linha Guia", "RadarAtivo")
+CriarToggle(pgEvento, 176, "Auto-Haki (Buso) no Farm", "AutoHaki")
+
+-- Seletor de Arma do Farm
+local armaRow = Instance.new("Frame")
+armaRow.Size = UDim2.new(1, -8, 0, 32)
+armaRow.Position = UDim2.new(0, 4, 0, 212)
+armaRow.BackgroundColor3 = Color3.fromRGB(23, 30, 45)
+armaRow.Parent = pgEvento
+Instance.new("UICorner", armaRow).CornerRadius = UDim.new(0, 6)
+
+local armaLbl = Instance.new("TextLabel")
+armaLbl.Size = UDim2.new(0, 130, 1, 0)
+armaLbl.Position = UDim2.new(0, 10, 0, 0)
+armaLbl.BackgroundTransparency = 1
+armaLbl.TextXAlignment = Enum.TextXAlignment.Left
+armaLbl.TextColor3 = Color3.fromRGB(235, 240, 250)
+armaLbl.Font = Enum.Font.GothamSemibold
+armaLbl.TextSize = 11
+armaLbl.Text = "Arma do Farm:"
+armaLbl.Parent = armaRow
+
+local armaBtn = Instance.new("TextButton")
+armaBtn.Size = UDim2.new(0, 130, 0, 22)
+armaBtn.Position = UDim2.new(1, -136, 0, 5)
+armaBtn.BackgroundColor3 = Color3.fromRGB(0, 145, 235)
+armaBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+armaBtn.Font = Enum.Font.GothamBold
+armaBtn.TextSize = 11
+armaBtn.Text = (Config.ArmaFarm == "Melee") and "ESTILO DE LUTA" or "ESPADA"
+armaBtn.Parent = armaRow
+Instance.new("UICorner", armaBtn).CornerRadius = UDim.new(0, 5)
+
+armaBtn.MouseButton1Click:Connect(function()
+    Config.ArmaFarm = (Config.ArmaFarm == "Melee") and "Sword" or "Melee"
+    armaBtn.Text = (Config.ArmaFarm == "Melee") and "ESTILO DE LUTA" or "ESPADA"
+    SalvarConfig()
+end)
+
+-- === ABA 2: COMBATE (FAST ATTACK V1 E V2) ===
+local pgCombate = Paginas["Combate"]
+local btnFast = Instance.new("TextButton")
+btnFast.Size = UDim2.new(1, -8, 0, 36)
+btnFast.Position = UDim2.new(0, 4, 0, 4)
+btnFast.Font = Enum.Font.GothamBold
+btnFast.TextSize = 12
+btnFast.Parent = pgCombate
+Instance.new("UICorner", btnFast).CornerRadius = UDim.new(0, 6)
+
+local descFast = Instance.new("TextLabel")
+descFast.Size = UDim2.new(1, -8, 0, 95)
+descFast.Position = UDim2.new(0, 4, 0, 46)
+descFast.BackgroundColor3 = Color3.fromRGB(23, 30, 45)
+descFast.TextColor3 = Color3.fromRGB(205, 215, 230)
+descFast.Font = Enum.Font.Gotham
+descFast.TextSize = 11
+descFast.TextWrapped = true
+descFast.Text = "V1 (Farm Geral): Ataca ate 8 inimigos em area (65 studs) para farmar NPCs, maestria e raids.\n\nV2 (Click Candy): Foco total em quebrar caixas de presente rapido e eliminar Elfs/intrusos."
+descFast.Parent = pgCombate
+Instance.new("UICorner", descFast).CornerRadius = UDim.new(0, 6)
+
+local function AtualizarVisualFast()
+    if Config.ModoFastAtk == "OFF" then
+        btnFast.BackgroundColor3 = Color3.fromRGB(55, 62, 78)
+        btnFast.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btnFast.Text = "Fast Attack: DESLIGADO"
+    elseif Config.ModoFastAtk == "V1" then
+        btnFast.BackgroundColor3 = Color3.fromRGB(0, 185, 110)
+        btnFast.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btnFast.Text = "Fast Attack: V1 (FARM GERAL)"
+    else
+        btnFast.BackgroundColor3 = Color3.fromRGB(225, 155, 0)
+        btnFast.TextColor3 = Color3.fromRGB(15, 15, 15)
+        btnFast.Text = "Fast Attack: V2 (CLICK CANDY)"
+    end
+end
+AtualizarVisualFast()
+
+btnFast.MouseButton1Click:Connect(function()
+    if Config.ModoFastAtk == "OFF" then
+        Config.ModoFastAtk = "V1"
+    elseif Config.ModoFastAtk == "V1" then
+        Config.ModoFastAtk = "V2"
+    else
+        Config.ModoFastAtk = "OFF"
+    end
+    AtualizarVisualFast()
+    SalvarConfig()
+end)
+
+-- === ABA 3: MOVIMENTO (VELOCIDADE, PULO, TWEEN E ALTITUDE) ===
+local pgMov = Paginas["Movimento"]
+CriarToggle(pgMov, 4, "Ativar Velocidade & Pulo Custom", "VelAtiva", function(v)
+    if not v then
+        local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = 16; hum.JumpPower = 50 end
+    end
+end)
+CriarAjusteNumero(pgMov, 40, "Velocidade (1 a 220):", "Velocidade", 1, 220, 10)
+CriarAjusteNumero(pgMov, 78, "Tamanho Pulo (1 a 220):", "Pulo", 1, 220, 10)
+CriarAjusteNumero(pgMov, 116, "Velocidade Voo (Tween):", "TweenVel", 100, 450, 20)
+CriarAjusteNumero(pgMov, 154, "Altitude Farm (0 a 50):", "Altitude", 0, 50, 2)
+
+-- === ABA 4: FPS & CONFIG ===
+local pgFps = Paginas["FPS & Config"]
+CriarToggle(pgFps, 4, "Ocultar Jogadores Aglomerados", "OcultarJogadores", function() GerenciarJogadores() end)
+CriarToggle(pgFps, 40, "Visao Curta (Mais FPS)", "VisaoCurta", function(v)
+    Lighting.FogEnd = v and 1500 or 9e9
+    Lighting.FogStart = v and 1000 or 9e9
+end)
+
+local btnRam = Instance.new("TextButton")
+btnRam.Size = UDim2.new(1, -8, 0, 32)
+btnRam.Position = UDim2.new(0, 4, 0, 78)
+btnRam.BackgroundColor3 = Color3.fromRGB(0, 145, 235)
+btnRam.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnRam.Font = Enum.Font.GothamBold
+btnRam.TextSize = 11
+btnRam.Text = "LIMPAR MEMORIA RAM AGORA"
+btnRam.Parent = pgFps
+Instance.new("UICorner", btnRam).CornerRadius = UDim.new(0, 6)
+
+btnRam.MouseButton1Click:Connect(function()
+    pcall(function() collectgarbage("collect") end)
+    btnRam.Text = "MEMORIA RAM LIMPA!"
+    task.wait(1)
+    btnRam.Text = "LIMPAR MEMORIA RAM AGORA"
+end)
+
+local btnReset = Instance.new("TextButton")
+btnReset.Size = UDim2.new(1, -8, 0, 32)
+btnReset.Position = UDim2.new(0, 4, 0, 116)
+btnReset.BackgroundColor3 = Color3.fromRGB(190, 45, 55)
+btnReset.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnReset.Font = Enum.Font.GothamBold
+btnReset.TextSize = 11
+btnReset.Text = "RESETAR CONFIGURACOES DO DELTA"
+btnReset.Parent = pgFps
+Instance.new("UICorner", btnReset).CornerRadius = UDim.new(0, 6)
+
+btnReset.MouseButton1Click:Connect(function()
+    for k, v in pairs(ConfigPadrao) do Config[k] = v end
+    SalvarConfig()
+    btnReset.Text = "RESETADO! REENTRE NO JOGO"
+end)
+
+-- Abre na ultima aba salva
+MostrarAba(Config.AbaAtual or "Evento")
+
+-- Contador de FPS ao vivo no botao flutuante
+local frames = 0
+RunService.RenderStepped:Connect(function() frames += 1 end)
+task.spawn(function()
     while task.wait(1) do
-        fpsBadge.Text = frames .. " FPS"
-        btnFlutuante.Text = "❄️ FROST | " .. frames
-        if frames >= 50 then
-            fpsBadge.TextColor3 = Cores.VerdeAtivo
-        elseif frames >= 30 then
-            fpsBadge.TextColor3 = Color3.fromRGB(255, 215, 0)
-        else
-            fpsBadge.TextColor3 = Cores.DestaqueNatal
-        end
+        TogglePill.Text = "FROST V22 | " .. tostring(frames)
         frames = 0
     end
 end)
 
 pcall(function()
     StarterGui:SetCore("SendNotification", {
-        Title = "❄️ Frost Hub V18 Ativo!",
-        Text = "Interface estilo OMG Hub carregada com Auto-Save!",
+        Title = "Frost Hub V22 Carregado",
+        Text = "Auto-Chamine 8/8, Farm Candy e Otimizador prontos!",
         Duration = 4
     })
 end)
