@@ -1,31 +1,88 @@
 --[[
     ╔═══════════════════════════════════════════════════════════════════════╗
-    ║  Venice | Blox Fruits :: NATAL 2026 — v11 (Delta)                     ║
-    ║  FAST ATTACK 3 canais · detector de dano · escalada automática        ║
-    ║  Bring mobs · Arma · Física · Elf grind · Rotação · Loja · Quests     ║
+    ║  Venice | Blox Fruits :: NATAL 2026 — v11.1 (Delta) — CORREÇÃO        ║
     ╚═══════════════════════════════════════════════════════════════════════╝
 
-    MOTOR DE ATAQUE (Heartbeat, não task.wait):
-      · canal 1: CommF_ "Attack"     · canal 2: Tool:Activate()
-      · canal 3: clique VirtualUser real (Down + Up)
-      · round-robin entre canais, taxa controlada por CPS
-      · detector de dano: lê o HP do alvo a cada tick
-      · sem dano por 1,2s -> dobra a taxa até o teto e reposiciona
-      · dano confirmado -> alivia a taxa de volta ao normal
-      · ancoragem só na janela de golpe
+    O QUE FOI CORRIGIDO PARA CARREGAR:
+      1  guarda de recarga sempre reseta (não fica presa em VeniceXmasLoaded)
+      2  WaitForChild com timeout (CommE não trava mais o script)
+      3  Rayfield: 2 URLs + validação + UI mínima de reserva se falhar
+      4  notify / LS / CACHE / FA / Flags / Window declarados ANTES do uso
+      5  corpo inteiro em xpcall: erro aparece na tela com traceback
+      6  marcadores de passo no console (F9) pra saber onde parou
+      7  canais do fast attack realmente ligados/desligados
+      8  diagnóstico por botão: PlaceId, loadstring, FS, remotes, Rayfield
 ]]
 
 --!nolint
 
-if getgenv().VeniceXmasLoaded then pcall(function() getgenv().VeniceShutdown() end) end
-getgenv().VeniceXmasLoaded = true
+local VER = "11.1"
 
-local PLACES = { 2753915549, 4442272183, 7449423635 }
-if not table.find(PLACES, game.PlaceId) then
-    getgenv().VeniceXmasLoaded = nil
-    return warn("[Venice] Rode no Blox Fruits.")
+--==================== GUARDA QUE NÃO TRAVA ====================
+pcall(function()
+    if getgenv().VeniceShutdown then getgenv().VeniceShutdown() end
+end)
+pcall(function() getgenv().VeniceXmasLoaded = nil end)
+task.wait(0.25)
+getgenv().VeniceXmasLoaded = true
+getgenv().VeniceVer = VER
+
+--==================== DIAGNÓSTICO / ERRO NA TELA ====================
+local STEP = 0
+local function step(txt)
+    STEP += 1
+    print(string.format("[Venice %s] %02d %s", VER, STEP, txt))
 end
-if not game:IsLoaded() then game.Loaded:Wait() end
+
+local function rawGui(name, h)
+    local gui = Instance.new("ScreenGui")
+    gui.Name = name
+    gui.ResetOnSpawn = false
+    local okp = pcall(function() gui.Parent = game:GetService("CoreGui") end)
+    if not okp then pcall(function() gui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") end) end
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(0, 300, 0, h)
+    f.Position = UDim2.new(0, 14, 0, 14)
+    f.BackgroundColor3 = Color3.fromRGB(26, 26, 30)
+    f.BorderSizePixel = 0
+    f.Parent = gui
+    return gui, f
+end
+
+local function showError(msg)
+    local ok, err = pcall(function()
+        local gui, f = rawGui("VeniceErro", 190)
+        local title = Instance.new("TextLabel")
+        title.Size = UDim2.new(1, -12, 0, 24)
+        title.Position = UDim2.new(0, 6, 0, 6)
+        title.BackgroundTransparency = 1
+        title.TextColor3 = Color3.fromRGB(255, 90, 90)
+        title.Font = Enum.Font.GothamBold
+        title.TextSize = 14
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.Text = "Venice v" .. VER .. " falhou"
+        title.Parent = f
+        local body = Instance.new("TextLabel")
+        body.Size = UDim2.new(1, -12, 1, -40)
+        body.Position = UDim2.new(0, 6, 0, 32)
+        body.BackgroundTransparency = 1
+        body.TextColor3 = Color3.fromRGB(230, 230, 230)
+        body.Font = Enum.Font.Code
+        body.TextSize = 11
+        body.TextWrapped = true
+        body.TextXAlignment = Enum.TextXAlignment.Left
+        body.TextYAlignment = Enum.TextYAlignment.Top
+        body.Text = string.sub(tostring(msg), 1, 700)
+        body.Parent = f
+        task.delay(45, function() pcall(function() gui:Destroy() end) end)
+    end)
+    if not ok then warn("[Venice] " .. tostring(msg)) end
+end
+
+step("iniciando")
+
+--==================== CORPO PROTEGIDO ====================
+local okBody, errBody = xpcall(function()
 
 local Players      = game:GetService("Players")
 local Replicated   = game:GetService("ReplicatedStorage")
@@ -35,14 +92,39 @@ local HttpService  = game:GetService("HttpService")
 local Teleport     = game:GetService("TeleportService")
 local Workspace    = game:GetService("Workspace")
 local RunService   = game:GetService("RunService")
+local CoreGui      = game:GetService("CoreGui")
 
-local LP      = Players.LocalPlayer
-local Remotes = Replicated:WaitForChild("Remotes")
-local CommF_  = Remotes:WaitForChild("CommF_")
-local CommE   = Remotes:WaitForChild("CommE")
+local LP = Players.LocalPlayer
 
-local SESSION = 0
-local function bumpSession() SESSION += 1; return SESSION end
+--==================== DECLARAÇÕES ANTECIPADAS ====================
+local Flags, LS, notify, Rayfield, Window
+local CACHE, FA, WAY
+local paused = false
+local stats, CONFIG
+
+local function wfc(parent, name, t)
+    local ok, v = pcall(function() return parent:WaitForChild(name, t or 15) end)
+    if ok and v then return v end
+end
+
+step("checando lugar")
+local PLACES = { 2753915549, 4442272183, 7449423635 }
+if not table.find(PLACES, game.PlaceId) then
+    error("Rode no Blox Fruits (PlaceId " .. tostring(game.PlaceId) .. ")")
+end
+if not game:IsLoaded() then
+    local okL = pcall(function() game.Loaded:Wait() end)
+    if not okL then task.wait(3) end
+end
+
+step("pegando remotes")
+local Remotes = wfc(Replicated, "Remotes", 20)
+if not Remotes then error("Remotes não apareceu em 20s") end
+local CommF_ = wfc(Remotes, "CommF_", 20)
+if not CommF_ then error("CommF_ não apareceu em 20s") end
+local CommE = wfc(Remotes, "CommE", 6)  -- opcional, com timeout
+
+step("remotes ok (CommE=" .. tostring(CommE ~= nil) .. ")")
 
 --==================== PERFIL ====================
 local FOLDER     = "VeniceNatal2026"
@@ -53,7 +135,6 @@ local LOG_FILE   = FOLDER .. "/log.txt"
 local STATS_FILE = FOLDER .. "/stats.json"
 local WAY_FILE   = FOLDER .. "/way_" .. tostring(game.PlaceId) .. ".json"
 local MAX_LOG    = 180000
-local MAX_SHOTS  = 40
 local EVENT_END  = 1799038800
 
 local HAS_FS = pcall(function() return writefile ~= nil and readfile ~= nil end)
@@ -82,7 +163,7 @@ local SWORD_RANK = { "cursed dual katana", "dark blade", "true triple katana",
                      "koko", "pole", "dual katana", "triple katana", "longsword",
                      "katana", "cutlass", "iron mace", "trident", "axe" }
 
-local CONFIG = {
+CONFIG = {
     BoxNames     = { "gift", "present", "caixa" },
     CandyNames   = { "candy", "doce" },
     ChimNames    = { "chimney", "chamin" },
@@ -106,11 +187,8 @@ local CONFIG = {
     BuyQueue     = { { n = "elf hat", p = 250 }, { n = "santa hat", p = 500 },
                      { n = "sleigh", p = 1000 } },
 
-    -- FAST ATTACK
-    FAOn         = true,
     FACps        = 22,
     FACeiling    = 60,
-    FAFallback   = 9,
     FAHitTimeout = 1.2,
     FAAnchor     = true,
 
@@ -133,7 +211,6 @@ local CONFIG = {
     CandyCap     = 5000,
     GachaCost    = 250,
     FruitHours   = 1,
-    AttackDelay  = 0.12,
     BoxRadius    = 4000,
     MaxTaskTime  = 22,
     ReserveStock = true,
@@ -145,8 +222,6 @@ local CONFIG = {
     AutoSave     = true,
     LowHP        = 35,
     RecoverHP    = 70,
-    SnapMinutes  = 15,
-    WayAuto      = true,
     GachaByText  = false,
     GachaBanner  = 1,
     GachaRoll    = 1,
@@ -168,25 +243,13 @@ local CONFIG = {
     DryHopMin    = 6,
 }
 
-local stats = { candy = 0, real = false, boxes = 0, kills = 0, deaths = 0, elves = 0,
-                deliv = 0, fruits = 0, krampus = 0, fails = 0, escapes = 0, hops = 0,
-                stuck = 0, swings = 0, hits = 0 }
-local paused = false
+stats = { candy = 0, real = false, boxes = 0, kills = 0, deaths = 0, elves = 0,
+          deliv = 0, fruits = 0, krampus = 0, fails = 0, escapes = 0, hops = 0,
+          stuck = 0, swings = 0, hits = 0 }
 
 local function saveStats()
     if not HAS_FS then return end
     pcall(function() writefile(STATS_FILE, HttpService:JSONEncode(stats)) end)
-end
-
-local function loadStats()
-    if not HAS_FS then return end
-    pcall(function()
-        if isfile(STATS_FILE) then
-            for k, v in pairs(HttpService:JSONDecode(readfile(STATS_FILE))) do
-                if stats[k] ~= nil and type(v) == type(stats[k]) then stats[k] = v end
-            end
-        end
-    end)
 end
 
 local function saveConfig()
@@ -261,15 +324,12 @@ local stockings = function() return countInv({ "stocking", "meia" }) end
 local ornaments = function() return countInv({ "ornament", "enfeite" }) end
 
 local function hasSack()
+    for _, i in ipairs((LP.Character and LP.Character:GetChildren()) or {}) do
+        if i:IsA("Tool") and matches(i.Name, CONFIG.SackNames) then return true end
+    end
     local bag = LP:FindFirstChild("Backpack")
     if bag then
         for _, i in ipairs(bag:GetChildren()) do
-            if i:IsA("Tool") and matches(i.Name, CONFIG.SackNames) then return true end
-        end
-    end
-    local ch = LP.Character
-    if ch then
-        for _, i in ipairs(ch:GetChildren()) do
             if i:IsA("Tool") and matches(i.Name, CONFIG.SackNames) then return true end
         end
     end
@@ -278,8 +338,8 @@ end
 
 --==================== ARMA ====================
 local function equippedTool()
-    local ch = LP.Character
-    return ch and ch:FindFirstChildWhichIsA("Tool") or nil
+    local c = LP.Character
+    return c and c:FindFirstChildWhichIsA("Tool") or nil
 end
 
 local function rankOf(name, rank)
@@ -298,8 +358,8 @@ local function bestWeapon()
                 local class = sr and "sword" or "melee"
                 local r = sr or mr
                 if CONFIG.WeaponMode == "auto" or CONFIG.WeaponMode == class then
-                    local score = r + (class == "sword" and 0 or 2)
-                    if not bs or score < bs then best, bs = t, score end
+                    local sc = r + (class == "sword" and 0 or 2)
+                    if not bs or sc < bs then best, bs = t, sc end
                 end
             end
         end
@@ -318,8 +378,7 @@ end
 
 local function currentReach()
     local t = equippedTool()
-    if not t then return CONFIG.ReachMelee end
-    if rankOf(t.Name, SWORD_RANK) then return CONFIG.ReachSword end
+    if t and rankOf(t.Name, SWORD_RANK) then return CONFIG.ReachSword end
     return CONFIG.ReachMelee
 end
 
@@ -330,7 +389,6 @@ local function playerLevel()
     local ls = LP:FindFirstChild("leaderstats")
     local l = ls and ls:FindFirstChild("Level")
     if l and l:IsA("ValueBase") and type(l.Value) == "number" then return l.Value end
-    return nil
 end
 
 local function mobLevel(m)
@@ -394,18 +452,15 @@ local function stopMotion()
 end
 
 --==================== MOTOR DE ATAQUE ====================
-local FA = { on = false, cps = 22, target = nil, lastHP = -1,
-             lastHit = 0, sent = 0, confirmed = 0, acc = 0, boosted = false }
+FA = { on = false, cps = 22, target = nil, lastHP = -1, lastHit = 0,
+       sent = 0, confirmed = 0, acc = 0, boosted = false,
+       chR = true, chA = true, chC = true }
 
-local function chRemote()
-    pcall(function() CommF_:InvokeServer("Attack", true) end)
-end
-
+local function chRemote() pcall(function() CommF_:InvokeServer("Attack", true) end) end
 local function chActivate()
     local t = equippedTool()
     if t then pcall(function() t:Activate() end) end
 end
-
 local function chClick()
     pcall(function()
         VirtualUser:CaptureController()
@@ -414,24 +469,25 @@ local function chClick()
     end)
 end
 
-local function swing(ch)
+local function swing()
     stats.swings += 1
-    if ch == 0 then chRemote()
-    elseif ch == 1 then chActivate()
-    else chClick() end
+    for _ = 1, 3 do
+        local ch = FA.sent % 3
+        FA.sent += 1
+        if ch == 0 and FA.chR then chRemote(); return end
+        if ch == 1 and FA.chA then chActivate(); return end
+        if ch == 2 and FA.chC then chClick(); return end
+    end
+    chRemote()
 end
 
 RunService.Heartbeat:Connect(function(dt)
-    if not FA.on or not FA.target then return end
-    local t = FA.target
-    if not t.Parent then return end
-
+    if not FA.on or not FA.target or not FA.target.Parent then return end
     FA.acc += dt
-    local interval = 1 / math.max(FA.cps, 1)
-    if FA.acc < interval then return end
+    if FA.acc < 1 / math.max(FA.cps, 1) then return end
     FA.acc = 0
 
-    local h = t:FindFirstChildOfClass("Humanoid")
+    local h = FA.target:FindFirstChildOfClass("Humanoid")
     if h then
         if FA.lastHP >= 0 and h.Health < FA.lastHP then
             FA.confirmed += 1
@@ -444,15 +500,12 @@ RunService.Heartbeat:Connect(function(dt)
         end
         FA.lastHP = h.Health
         if h.Health <= 0 then return end
-
         if os.clock() - FA.lastHit > CONFIG.FAHitTimeout and FA.cps < CONFIG.FACeiling then
             FA.cps = math.min(FA.cps + 6, CONFIG.FACeiling)
             FA.boosted = true
         end
     end
-
-    swing(FA.sent % 3)
-    FA.sent += 1
+    swing()
 end)
 
 local function fastAttack(target, on)
@@ -491,12 +544,10 @@ local function kill(mob, timeout)
             stopMotion()
             if CONFIG.FAAnchor then pcall(function() r.Anchored = true end) end
         end
-
-        if CONFIG.UseSkills and os.clock() - lastSkill > CONFIG.SkillGap then
+        if CONFIG.UseSkills and os.clock() - lastSkill > CONFIG.SkillGap and CommE then
             lastSkill = os.clock()
             pcall(function() CommE:FireServer("ActivateAbility", math.random(1, CONFIG.SkillCount)) end)
         end
-
         task.wait(CONFIG.BurstTime)
         local rr = hrp()
         if rr and CONFIG.FAAnchor then pcall(function() rr.Anchored = false end) end
@@ -523,7 +574,7 @@ local function breakPart(part, maxT, flagFn)
     equipBest()
     local t = 0
     while part.Parent and t < maxT and (flagFn == nil or flagFn()) and not paused and alive() do
-        swing(stats.swings % 3)
+        swing()
         touch(part)
         task.wait(1 / math.max(CONFIG.FACps, 8))
         t += 1 / math.max(CONFIG.FACps, 8)
@@ -542,14 +593,88 @@ local function talkTo(m)
     return false
 end
 
+--==================== CACHE ====================
+CACHE = { chim = {}, boxes = {}, candy = {}, hostiles = {} }
+
+local function refreshWorld()
+    local chim, boxes, candy = {}, {}, {}
+    local ok = pcall(function()
+        for _, d in ipairs(Workspace:GetDescendants()) do
+            if d:IsA("BasePart") then
+                if matches(d.Name, CONFIG.ChimNames) then chim[#chim + 1] = d
+                elseif matches(d.Name, CONFIG.CandyNames) then candy[#candy + 1] = d
+                elseif matches(d.Name, CONFIG.BoxNames) and not d:IsDescendantOf(LP.Character) then
+                    boxes[#boxes + 1] = d
+                end
+            elseif d:IsA("Model") and matches(d.Name, CONFIG.BoxNames) then
+                local p = d:FindFirstChildWhichIsA("BasePart")
+                if p then boxes[#boxes + 1] = p end
+            end
+        end
+    end)
+    if ok then CACHE.chim, CACHE.boxes, CACHE.candy = chim, boxes, candy end
+end
+
+local function refreshHostiles()
+    local list = {}
+    local r = hrp()
+    if r then
+        pcall(function()
+            for _, m in ipairs(Workspace:GetDescendants()) do
+                if m:IsA("Model") and not Players:GetPlayerFromCharacter(m)
+                    and not matches(m.Name, CONFIG.FriendlyNames) then
+                    local h = m:FindFirstChildOfClass("Humanoid")
+                    local root = m:FindFirstChild("HumanoidRootPart")
+                    if h and root and h.Health > 0 then
+                        local d = (root.Position - r.Position).Magnitude
+                        if d <= 420 then list[#list + 1] = { m = m, d = d } end
+                    end
+                end
+            end
+        end)
+    end
+    table.sort(list, function(a, b) return a.d < b.d end)
+    CACHE.hostiles = list
+end
+
+local function nearestIn(tbl, radius)
+    local r = hrp(); if not r then return end
+    local best, bd
+    for _, p in ipairs(tbl) do
+        if p and p.Parent then
+            local d = (p.Position - r.Position).Magnitude
+            if d <= radius and (not bd or d < bd) then best, bd = p, d end
+        end
+    end
+    return best
+end
+
+local function nearestHostile(radius)
+    for _, e in ipairs(CACHE.hostiles) do
+        if e.d <= radius and e.m.Parent then return e.m end
+    end
+end
+
+local function nearestHostileNamed(l, radius)
+    for _, e in ipairs(CACHE.hostiles) do
+        if e.d <= radius and e.m.Parent and matches(e.m.Name, l) then return e.m end
+    end
+end
+
+local function crowdCount(radius)
+    local n = 0
+    for _, e in ipairs(CACHE.hostiles) do if e.d <= radius then n += 1 end end
+    return n
+end
+
 local function bringMobs(radius)
     local r = hrp(); if not r then return 0 end
     local n = 0
     for _, e in ipairs(CACHE.hostiles) do
-        if e.d <= radius and e.d > 4 then
+        if e.d <= radius and e.d > 4 and canDrop(e.m) then
             local root = e.m:FindFirstChild("HumanoidRootPart")
             local h = e.m:FindFirstChildOfClass("Humanoid")
-            if root and h and h.Health > 0 and canDrop(e.m) then
+            if root and h and h.Health > 0 then
                 pcall(function()
                     root.CFrame = r.CFrame * CFrame.new(math.random(-9, 9), 0, math.random(-9, 9))
                 end)
@@ -629,12 +754,11 @@ local function calibrateCandy(quiet)
                     local n = parseNum(c.label.Text); if n then stats.candy = n end
                 end)
             end
-            if not quiet then notify("Candy", "Fonte: " .. c.name) end
+            if not quiet and notify then notify("Candy", "Fonte: " .. c.name) end
             return true
         end
     end
     stats.real = false
-    if not quiet then notify("Candy", "Nenhuma fonte.") end
     return false
 end
 
@@ -650,82 +774,8 @@ local function capFull()
     return CONFIG.CapGuard and stats.real and stats.candy >= CONFIG.CandyCap - 120
 end
 
---==================== CACHE ====================
-local CACHE = { chim = {}, boxes = {}, candy = {}, hostiles = {} }
-
-local function refreshWorld()
-    local chim, boxes, candy = {}, {}, {}
-    local ok = pcall(function()
-        for _, d in ipairs(Workspace:GetDescendants()) do
-            if d:IsA("BasePart") then
-                if matches(d.Name, CONFIG.ChimNames) then chim[#chim + 1] = d
-                elseif matches(d.Name, CONFIG.CandyNames) then candy[#candy + 1] = d
-                elseif matches(d.Name, CONFIG.BoxNames) and not d:IsDescendantOf(LP.Character) then
-                    boxes[#boxes + 1] = d
-                end
-            elseif d:IsA("Model") and matches(d.Name, CONFIG.BoxNames) then
-                local p = d:FindFirstChildWhichIsA("BasePart")
-                if p then boxes[#boxes + 1] = p end
-            end
-        end
-    end)
-    if ok then CACHE.chim, CACHE.boxes, CACHE.candy = chim, boxes, candy end
-end
-
-local function refreshHostiles()
-    local list = {}
-    local r = hrp()
-    if r then
-        pcall(function()
-            for _, m in ipairs(Workspace:GetDescendants()) do
-                if m:IsA("Model") and not Players:GetPlayerFromCharacter(m)
-                    and not matches(m.Name, CONFIG.FriendlyNames) then
-                    local h = m:FindFirstChildOfClass("Humanoid")
-                    local root = m:FindFirstChild("HumanoidRootPart")
-                    if h and root and h.Health > 0 then
-                        local d = (root.Position - r.Position).Magnitude
-                        if d <= 420 then list[#list + 1] = { m = m, d = d } end
-                    end
-                end
-            end
-        end)
-    end
-    table.sort(list, function(a, b) return a.d < b.d end)
-    CACHE.hostiles = list
-end
-
-local function nearestIn(tbl, radius)
-    local r = hrp(); if not r then return end
-    local best, bd
-    for _, p in ipairs(tbl) do
-        if p and p.Parent then
-            local d = (p.Position - r.Position).Magnitude
-            if d <= radius and (not bd or d < bd) then best, bd = p, d end
-        end
-    end
-    return best
-end
-
-local function nearestHostile(radius)
-    for _, e in ipairs(CACHE.hostiles) do
-        if e.d <= radius and e.m.Parent then return e.m end
-    end
-end
-
-local function nearestHostileNamed(l, radius)
-    for _, e in ipairs(CACHE.hostiles) do
-        if e.d <= radius and e.m.Parent and matches(e.m.Name, l) then return e.m end
-    end
-end
-
-local function crowdCount(radius)
-    local n = 0
-    for _, e in ipairs(CACHE.hostiles) do if e.d <= radius then n += 1 end end
-    return n
-end
-
 --==================== WAYPOINTS ====================
-local WAY = { list = {}, idx = 1, bad = {} }
+WAY = { list = {}, idx = 1, bad = {} }
 
 local function loadWays()
     if not HAS_FS then return end
@@ -776,24 +826,7 @@ local function wayFail(i)
     end
 end
 
-local wayRun = false
-
-local function wayRecordLoop()
-    local s = bumpSession()
-    while SESSION == s and wayRun do
-        pcall(function()
-            local r = hrp()
-            if r then
-                for _, ch in ipairs(CACHE.chim) do
-                    if ch.Parent and (ch.Position - r.Position).Magnitude < 45 then addWay(ch.Position) end
-                end
-            end
-        end)
-        task.wait(0.6)
-    end
-end
-
-local ZONE = nil
+local ZONE
 
 local function pointInZone()
     if not ZONE then return nil end
@@ -844,19 +877,15 @@ local function dumpButtons(tag)
     local l = visibleButtons()
     print("===== BOTOES (" .. tag .. ") — " .. #l .. " =====")
     for i, d in ipairs(l) do
-        print(string.format("[%02d] %-28s pos=%d,%d", i,
-            string.sub(d:IsA("TextButton") and d.Text or "(img)", 1, 28),
-            d.AbsolutePosition.X, d.AbsolutePosition.Y))
+        print(string.format("[%02d] %-28s", i, string.sub(d:IsA("TextButton") and d.Text or "(img)", 1, 28)))
     end
-    notify("Calibrar", #l .. " botões no console.")
+    if notify then notify("Calibrar", #l .. " botões no console.") end
 end
 
 --==================== GACHA / LOJA ====================
-local rollOnce
-
-rollOnce = function()
+local function rollOnce()
     local z = findModel(CONFIG.ZiolesNames)
-    if not z then notify("Gacha", "Zioles não achado."); return false end
+    if not z then return false end
     talkTo(z); task.wait(0.9)
     local seen = {}
     for _, b in ipairs(visibleButtons()) do seen[b] = true end
@@ -910,49 +939,6 @@ local function sellable()
     return out
 end
 
-local buyRun, sellRun, gachaRun, queueRun = false, false, false, false
-
-local function buyLoop()
-    local s = bumpSession()
-    local n = 0
-    while SESSION == s and buyRun do
-        pcall(function()
-            if n >= CONFIG.BuyMax then buyRun = false; return end
-            syncCandy()
-            if stats.real and stats.candy < CONFIG.BuyFloor then buyRun = false; return end
-            if not openShop() then buyRun = false; return end
-            local ok = (CONFIG.BuyByText and CONFIG.BuyText ~= "") and clickText(CONFIG.BuyText)
-                or clickIndex(CONFIG.BuyIndex)
-            if ok then n += 1 else buyRun = false end
-            task.wait(CONFIG.BuyCooldown)
-        end)
-        task.wait(0.1)
-    end
-end
-
-local function sellLoop()
-    local s = bumpSession()
-    while SESSION == s and sellRun do
-        pcall(function()
-            local items = sellable()
-            if #items == 0 or not openShop() then sellRun = false; return end
-            local it = items[1]
-            if CONFIG.DryRun then print("[Sell simulado]", it.Name) else
-                for _, b in ipairs(visibleButtons()) do
-                    if string.find(string.lower(itemNameOf(b)), string.lower(it.Name), 1, true) then
-                        clickEl(b); task.wait(0.5)
-                        if CONFIG.SellByText then clickText(CONFIG.SellText) else clickIndex(CONFIG.SellIndex) end
-                        task.wait(0.4); clickText(CONFIG.ConfirmText)
-                        break
-                    end
-                end
-            end
-            task.wait(0.6)
-        end)
-        task.wait(0.1)
-    end
-end
-
 --==================== PROTEÇÃO ====================
 local function eatFruit()
     local bag = LP:FindFirstChild("Backpack"); if not bag then return false end
@@ -971,7 +957,7 @@ local function retreat()
     local r = hrp(); if not r then return end
     stats.escapes += 1
     local base = r.Position
-    if Flags.EatFruit then eatFruit() end
+    if Flags and Flags.EatFruit then eatFruit() end
     local t = 0
     while alive() and t < 32 and hpPct() < CONFIG.RecoverHP do
         local rr = hrp()
@@ -980,22 +966,7 @@ local function retreat()
     end
 end
 
---==================== SNAPSHOT / REJOIN / HOP ====================
-local function snapshot()
-    if not HAS_FS then return end
-    pcall(function()
-        writefile(INV_DIR .. "/snap_" .. os.date("%Y%m%d_%H%M%S") .. ".txt",
-            table.concat({ "candy " .. stats.candy, "meias " .. stockings(),
-                "enfeites " .. ornaments(), "deliv " .. stats.deliv,
-                "krampus " .. stats.krampus, "wp " .. #WAY.list }, "\n"))
-    end)
-    pcall(function()
-        if screenshot and writefile then
-            writefile(SHOT_DIR .. "/shot_" .. os.date("%Y%m%d_%H%M%S") .. ".png", screenshot())
-        end
-    end)
-end
-
+--==================== REJOIN / HOP ====================
 local rejoining = false
 
 local function rejoin()
@@ -1028,155 +999,15 @@ LP.OnTeleport:Connect(function(st)
     if st == Enum.TeleportState.Failed then task.wait(5); rejoin() end
 end)
 
---==================== UI ====================
-local Rayfield = loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
-local Window = Rayfield:CreateWindow({
-    Name = "Venice | Natal v11",
-    Icon = 4483362458,
-    LoadingTitle = "Evento de Natal 2026",
-    LoadingSubtitle = "perfil: " .. FOLDER,
-    Theme = "Default",
-    DisableRayfieldPrompts = true,
-    ConfigurationSaving = { Enabled = false },
-    KeySystem = false,
-})
-local Flags = Rayfield.Flags
-getgenv().VeniceFlags = Flags
-local function notify(t, c) Rayfield:Notify({ Title = t, Content = c, Duration = 4, Image = 4483362458 }) end
-
-local TabI = Window:CreateTab("Início", 4483362458)
-local TabFA = Window:CreateTab("Fast Attack", 4483362458)
-local TabA = Window:CreateTab("Arma", 4483362458)
-local TabG = Window:CreateTab("Elf grind", 4483362458)
-local TabR = Window:CreateTab("Rotação", 4483362458)
-local TabQ = Window:CreateTab("Quests", 4483362458)
-local TabC = Window:CreateTab("Caixas", 4483362458)
-local TabE = Window:CreateTab("Entregas", 4483362458)
-local TabK = Window:CreateTab("Krampus", 4483362458)
-local TabF = Window:CreateTab("Fruta", 4483362458)
-local TabL = Window:CreateTab("Loja", 4483362458)
-local TabH = Window:CreateTab("Haki", 4483362458)
-local TabP = Window:CreateTab("Proteção", 4483362458)
-local TabS = Window:CreateTab("Config", 4483362458)
-
-TabI:CreateParagraph({ Title = "Sessão", Content = "Perfil em /" .. FOLDER })
-local LEnd = TabI:CreateLabel("Fim do evento: --")
-local LC = TabI:CreateLabel("Candy: 0")
-local LRate = TabI:CreateLabel("Candy/hora: --")
-local LFA = TabI:CreateLabel("CPS: -- · golpes: 0 · acertos: 0")
-local LD = TabI:CreateLabel("Entregas: 0 / 8 · Krampus: 0")
-local LM = TabI:CreateLabel("Meias: 0 · Enfeites: 0")
-local LH = TabI:CreateLabel("Vida: --%")
-local LX = TabI:CreateLabel("Caixas: 0 · Elfes: 0 · Travadas: 0")
-local LS = TabI:CreateLabel("Status: parado")
-
-local rateStart, rateCandy = os.time(), 0
-
-local function refresh()
-    local left = math.max(EVENT_END - os.time(), 0)
-    LEnd:Set(string.format("Fim do evento: %dd %02dh", left // 86400, (left % 86400) // 3600))
-    LC:Set("Candy: " .. stats.candy .. " / " .. CONFIG.CandyCap .. (stats.real and " (real)" or " (est)"))
-    local dt = os.time() - rateStart
-    if dt >= 30 then
-        LRate:Set("Candy/hora: " .. math.floor((stats.candy - rateCandy) * 3600 / dt))
-        rateStart, rateCandy = os.time(), stats.candy
-    end
-    LFA:Set(string.format("CPS: %d · golpes: %d · acertos: %d", math.floor(FA.cps), stats.swings, stats.hits))
-    LD:Set("Entregas: " .. stats.deliv .. " / 8 · Krampus: " .. stats.krampus)
-    LM:Set("Meias: " .. stockings() .. " · Enfeites: " .. ornaments())
-    LH:Set("Vida: " .. math.floor(hpPct()) .. "%")
-    LX:Set("Caixas: " .. stats.boxes .. " · Elfes: " .. stats.elves .. " · Travadas: " .. stats.stuck)
-end
-
-task.spawn(function() local s = SESSION while SESSION == s do pcall(refreshWorld); task.wait(3.5) end end)
-task.spawn(function() local s = SESSION while SESSION == s do pcall(refreshHostiles); task.wait(0.35) end end)
-task.spawn(function() local s = SESSION while SESSION == s do pcall(refresh); task.wait(2) end end)
-task.spawn(function() local s = SESSION while SESSION == s do pcall(syncCandy); task.wait(8) end end)
-
---==================== FAST ATTACK UI ====================
-TabFA:CreateParagraph({ Title = "Como funciona",
-    Content = "Alterna 3 canais (remote, Activate, clique real) no Heartbeat. Se o HP do alvo não cair em 1,2s, sobe a taxa até o teto; quando o dano confirma, alivia. Golpes e acertos ficam no topo pra você medir." })
-local LRatio = TabFA:CreateLabel("Aproveitamento: --")
-task.spawn(function()
-    while true do
-        local r = stats.swings > 0 and math.floor(stats.hits / stats.swings * 100) or 0
-        pcall(function() LRatio:Set("Aproveitamento: " .. r .. "%") end)
-        task.wait(2)
-    end
-end)
-
-TabFA:CreateToggle({ Name = "Fast attack ligado", CurrentValue = true, Flag = "FA",
-    Callback = function(v) CONFIG.FAOn = v; if not v then fastAttack(nil, false) end end })
-TabFA:CreateSlider({ Name = "CPS base", Range = { 5, 40 }, Increment = 1, Suffix = " cps",
-    CurrentValue = 22, Flag = "Cps", Callback = function(v) CONFIG.FACps = v; if not FA.boosted then FA.cps = v end end })
-TabFA:CreateSlider({ Name = "Teto de escalada", Range = { 20, 80 }, Increment = 5, Suffix = " cps",
-    CurrentValue = 60, Flag = "Ceil", Callback = function(v) CONFIG.FACeiling = v end })
-TabFA:CreateSlider({ Name = "Sem dano por (s) para escalar", Range = { 0.4, 3 }, Increment = 0.2, Suffix = "s",
-    CurrentValue = 1.2, Flag = "HitT", Callback = function(v) CONFIG.FAHitTimeout = v end })
-TabFA:CreateToggle({ Name = "Ancorar no golpe", CurrentValue = true, Flag = "FAAnchor",
-    Callback = function(v) CONFIG.FAAnchor = v end })
-
-TabFA:CreateSection("Canais")
-local chR, chA, chC = true, true, true
-TabFA:CreateToggle({ Name = "Canal remote (Attack)", CurrentValue = true, Flag = "ChR",
-    Callback = function(v) chR = v end })
-TabFA:CreateToggle({ Name = "Canal Activate (Tool)", CurrentValue = true, Flag = "ChA",
-    Callback = function(v) chA = v end })
-TabFA:CreateToggle({ Name = "Canal clique real", CurrentValue = true, Flag = "ChC",
-    Callback = function(v) chC = v end })
-TabFA:CreateButton({ Name = "Testar 3s no alvo mais próximo", Callback = function()
-    local m = nearestHostile(60)
-    if not m then notify("FA", "Nenhum alvo perto."); return end
-    local before = stats.swings
-    fastAttack(m, true)
-    task.wait(3)
-    fastAttack(nil, false)
-    notify("FA", (stats.swings - before) .. " golpes em 3s.")
-end })
-
---==================== ARMA UI ====================
-TabA:CreateParagraph({ Title = "Arma", Content = "Espada é o padrão: alcance maior e hitbox em cone." })
-local LWeap = TabA:CreateLabel("Equipada: —")
-task.spawn(function()
-    while true do
-        local t = equippedTool()
-        pcall(function() LWeap:Set("Equipada: " .. (t and t.Name or "nenhuma") .. " · alcance " .. currentReach()) end)
-        task.wait(2)
-    end
-end)
-TabA:CreateButton({ Name = "Modo: Espada", Callback = function() CONFIG.WeaponMode = "sword"; equipBest() end })
-TabA:CreateButton({ Name = "Modo: Estilo de luta", Callback = function() CONFIG.WeaponMode = "melee"; equipBest() end })
-TabA:CreateButton({ Name = "Modo: Auto", Callback = function() CONFIG.WeaponMode = "auto"; equipBest() end })
-TabA:CreateSlider({ Name = "Alcance espada", Range = { 8, 30 }, Increment = 1, Suffix = " studs",
-    CurrentValue = 17, Flag = "ReachS", Callback = function(v) CONFIG.ReachSword = v end })
-TabA:CreateSlider({ Name = "Alcance estilo", Range = { 6, 22 }, Increment = 1, Suffix = " studs",
-    CurrentValue = 13, Flag = "ReachM", Callback = function(v) CONFIG.ReachMelee = v end })
-TabA:CreateSlider({ Name = "Duração do golpe", Range = { 0.25, 1.5 }, Increment = 0.05, Suffix = "s",
-    CurrentValue = 0.55, Flag = "Burst", Callback = function(v) CONFIG.BurstTime = v end })
-TabA:CreateSlider({ Name = "Altura de mira", Range = { -2, 8 }, Increment = 1, Suffix = " studs",
-    CurrentValue = 2, Flag = "StandH", Callback = function(v) CONFIG.StandHeight = v end })
-TabA:CreateToggle({ Name = "Prever movimento", CurrentValue = true, Flag = "Predict",
-    Callback = function(v) CONFIG.Predict = v end })
-TabA:CreateToggle({ Name = "Checar visão", CurrentValue = true, Flag = "LOS",
-    Callback = function(v) CONFIG.LOS = v end })
-TabA:CreateToggle({ Name = "Skills no combo", CurrentValue = true, Flag = "Skills",
-    Callback = function(v) CONFIG.UseSkills = v end })
-TabA:CreateSlider({ Name = "Intervalo entre skills", Range = { 0.6, 4 }, Increment = 0.1, Suffix = "s",
-    CurrentValue = 1.4, Flag = "SkillGap", Callback = function(v) CONFIG.SkillGap = v end })
-TabA:CreateToggle({ Name = "Filtrar por nível", CurrentValue = true, Flag = "LvlF",
-    Callback = function(v) CONFIG.LevelFilter = v end })
-TabA:CreateSlider({ Name = "Margem de nível", Range = { 20, 300 }, Increment = 10,
-    CurrentValue = 100, Flag = "LvlM", Callback = function(v) CONFIG.LevelMargin = v end })
-
---==================== GRIND ====================
-local elfRun = false
+--==================== LOOPS ====================
+local elfRun, boxRun, deliv, kram, fruitRun, rotRun, questRun = false, false, false, false, false, false, false
+local buyRun, sellRun, gachaRun, wayRun, queueRun = false, false, false, false, false
 local lastKillT = os.time()
 
 local function elfLoop()
-    local s = bumpSession()
     lastKillT = os.time()
     local lastBring = 0
-    while SESSION == s and elfRun do
+    while elfRun do
         pcall(function()
             if not alive() or paused then task.wait(0.5); return end
             if capFull() then
@@ -1184,8 +1015,7 @@ local function elfLoop()
                 return
             end
             if CONFIG.BringMobs and os.clock() - lastBring > CONFIG.BringEvery then
-                lastBring = os.clock()
-                bringMobs(CONFIG.ElfRadius)
+                lastBring = os.clock(); bringMobs(CONFIG.ElfRadius)
             end
             if crowdCount(50) > CONFIG.AggroMax then
                 local p = pointInZone(); if p then tp(p) end
@@ -1195,7 +1025,7 @@ local function elfLoop()
             if candy then tp(candy.Position + Vector3.new(0, 2, 0)); touch(candy); return end
             local elf = nearestHostileNamed({ "elf" }, 400)
             if elf then
-                LS:Set("Status: ELF")
+                if LS then LS:Set("Status: ELF") end
                 if kill(elf, 10) then
                     stats.elves += 1
                     stats.candy = math.min(stats.candy + 4, CONFIG.CandyCap)
@@ -1205,7 +1035,7 @@ local function elfLoop()
             end
             local mob = nearestHostile(CONFIG.ElfRadius + 120)
             if mob then
-                LS:Set("Status: mob " .. mob.Name)
+                if LS then LS:Set("Status: mob " .. mob.Name) end
                 if kill(mob, 12) then lastKillT = os.time() end
                 return
             end
@@ -1216,76 +1046,14 @@ local function elfLoop()
     end
 end
 
-TabG:CreateParagraph({ Title = "Farm principal", Content = "Só ataca mob dentro da margem de nível. Bring puxa os mobs até você." })
-TabG:CreateButton({ Name = "Marcar zona aqui", Callback = function()
-    local r = hrp(); if r then ZONE = r.Position; notify("Grind", "Zona marcada.") end end })
-TabG:CreateButton({ Name = "Ir pra zona", Callback = function() if ZONE then tp(ZONE) end end })
-TabG:CreateToggle({ Name = "Grind de Elf", CurrentValue = false, Flag = "Elf",
-    Callback = function(v)
-        if v == elfRun then return end
-        elfRun = v
-        if v then task.spawn(elfLoop) end
-    end })
-TabG:CreateToggle({ Name = "Bring mobs", CurrentValue = true, Flag = "Bring",
-    Callback = function(v) CONFIG.BringMobs = v end })
-TabG:CreateSlider({ Name = "Raio da zona", Range = { 60, 500 }, Increment = 10, Suffix = " studs",
-    CurrentValue = 180, Flag = "ElfR", Callback = function(v) CONFIG.ElfRadius = v end })
-TabG:CreateToggle({ Name = "Hop se secar", CurrentValue = true, Flag = "ElfHop", Callback = function() end })
-TabG:CreateSlider({ Name = "Secar por (min)", Range = { 2, 20 }, Increment = 1, Suffix = " min",
-    CurrentValue = 6, Flag = "DryMin", Callback = function(v) CONFIG.DryHopMin = v end })
-
-task.spawn(function()
-    while true do
-        task.wait(30)
-        if elfRun and Flags.ElfHop and not rejoining and os.time() - lastKillT > CONFIG.DryHopMin * 60 then
-            lastKillT = os.time(); hop()
-        end
-    end
-end)
-
---==================== QUESTS ====================
-local questRun = false
-
-local function questLoop()
-    local s = bumpSession()
-    while SESSION == s and questRun do
-        pcall(function()
-            if paused then task.wait(0.5); return end
-            local g = findModel(CONFIG.QuestGiver)
-            if g then talkTo(g) end
-            for _ = 1, 6 do
-                if SESSION ~= s or not questRun or paused then break end
-                local mob = nearestHostileNamed(CONFIG.QuestMobs, 500)
-                if mob then LS:Set("Status: quest " .. mob.Name); kill(mob, 25)
-                else task.wait(1) end
-            end
-        end)
-        task.wait(1)
-    end
-end
-
-TabQ:CreateParagraph({ Title = "Candy Cane Quest", Content = "Candy Pirate e Snow Demon. Busca filtra por nome." })
-TabQ:CreateButton({ Name = "Pegar quest", Callback = function() talkTo(findModel(CONFIG.QuestGiver)) end })
-TabQ:CreateToggle({ Name = "Auto Quest", CurrentValue = false, Flag = "Quest",
-    Callback = function(v)
-        if v == questRun then return end
-        questRun = v
-        if v then task.spawn(questLoop) end
-    end })
-
---==================== CAIXAS ====================
-local boxRun = false
-
 local function boxLoop()
-    local s = bumpSession()
-    while SESSION == s and boxRun do
+    while boxRun do
         pcall(function()
             if not alive() or paused then task.wait(0.5); return end
             local candy = nearestIn(CACHE.candy, 2500)
             if candy then tp(candy.Position + Vector3.new(0, 2, 0)); touch(candy); return end
             local part = nearestIn(CACHE.boxes, CONFIG.BoxRadius)
             if part then
-                LS:Set("Status: caixa")
                 tp(part.Position + Vector3.new(0, 3, 0))
                 if breakPart(part, 8, function() return boxRun end) then
                     stats.boxes += 1
@@ -1298,18 +1066,6 @@ local function boxLoop()
         task.wait(0.05)
     end
 end
-
-TabC:CreateToggle({ Name = "Auto Caixas", CurrentValue = false, Flag = "Box",
-    Callback = function(v)
-        if v == boxRun then return end
-        boxRun = v
-        if v then task.spawn(boxLoop) end
-    end })
-TabC:CreateSlider({ Name = "Raio", Range = { 100, 8000 }, Increment = 100, Suffix = " studs",
-    CurrentValue = 4000, Flag = "BoxR", Callback = function(v) CONFIG.BoxRadius = v end })
-
---==================== ENTREGAS ====================
-local deliv = false
 
 local function houseTask()
     if not hasSack() then return false end
@@ -1357,7 +1113,6 @@ local function delivery()
     end
     if not ch then ch = nearestIn(CACHE.chim, 6000) end
     if not ch then return false end
-    LS:Set("Status: casa " .. (wi and ("wp " .. wi) or ch.Name))
     tp(ch + Vector3.new(0, 26, 0)); task.wait(0.1)
     tp(ch + Vector3.new(0, 3, 0)); task.wait(0.7)
     local done = houseTask()
@@ -1365,7 +1120,7 @@ local function delivery()
     if done then
         stats.deliv += 1
         stats.candy = math.min(stats.candy + math.random(12, 60), CONFIG.CandyCap)
-        if wi and CONFIG.WayAuto then WAY.bad[wi] = 0 end
+        if wi then WAY.bad[wi] = 0 end
     else
         stats.fails += 1
         if wi then wayFail(wi) end
@@ -1374,8 +1129,7 @@ local function delivery()
 end
 
 local function delivLoop()
-    local s = bumpSession()
-    while SESSION == s and deliv do
+    while deliv do
         pcall(function()
             if not alive() or paused then task.wait(0.5); return end
             if stats.deliv >= CONFIG.RotDelivMax then stats.deliv = 0; task.wait(3); return end
@@ -1385,68 +1139,133 @@ local function delivLoop()
     end
 end
 
-TabE:CreateToggle({ Name = "Auto Entregar", CurrentValue = false, Flag = "Deliver",
-    Callback = function(v)
-        if v == deliv then return end
-        deliv = v
-        if v then stats.deliv = 0; task.spawn(delivLoop) end
-    end })
-TabE:CreateToggle({ Name = "Guardar 10 meias", CurrentValue = true, Flag = "Reserve",
-    Callback = function(v) CONFIG.ReserveStock = v end })
-TabE:CreateToggle({ Name = "Gravar waypoints", CurrentValue = true, Flag = "WayAuto",
-    Callback = function(v) CONFIG.WayAuto = v end })
-TabE:CreateToggle({ Name = "Gravar andando", CurrentValue = false, Flag = "WayRec",
-    Callback = function(v)
-        if v == wayRun then return end
-        wayRun = v
-        if v then task.spawn(wayRecordLoop) end
-    end })
-TabE:CreateButton({ Name = "Limpar waypoints", Callback = function() WAY.list = {}; WAY.idx = 1; saveWays() end })
-
---==================== KRAMPUS ====================
-local kram = false
-
-local function summon()
-    if stockings() < 10 or ornaments() < 30 then
-        notify("Krampus", "Falta material: " .. stockings() .. "/10 meias, " .. ornaments() .. "/30 enfeites")
-        return false
-    end
-    local e = findModel(CONFIG.TreeElfNames)
-    if not e then return false end
-    talkTo(e); return true
-end
-
 local function kramLoop()
-    local s = bumpSession()
-    while SESSION == s and kram do
+    while kram do
         pcall(function()
-            if not summon() then kram = false; Flags.Kram = false; return end
+            if stockings() < 10 or ornaments() < 30 then kram = false; return end
+            local e = findModel(CONFIG.TreeElfNames)
+            if not e then kram = false; return end
+            talkTo(e)
             local b, w = nil, 0
             repeat b = findModel({ "krampus" }); w += 0.5; task.wait(0.5) until b or w > 20
             if b then
                 if kill(b, 60) then stats.krampus += 1 end
                 stats.candy = math.min(stats.candy + 40, CONFIG.CandyCap)
-            else kram = false; Flags.Kram = false end
+            else kram = false end
         end)
         task.wait(1)
     end
 end
 
-TabK:CreateToggle({ Name = "Auto Krampus", CurrentValue = false, Flag = "Kram",
-    Callback = function(v)
-        if v == kram then return end
-        kram = v
-        if v then task.spawn(kramLoop) end
-    end })
-TabK:CreateButton({ Name = "Invocar", Callback = function() summon() end })
+local function questLoop()
+    while questRun do
+        pcall(function()
+            if paused then task.wait(0.5); return end
+            local g = findModel(CONFIG.QuestGiver)
+            if g then talkTo(g) end
+            for _ = 1, 6 do
+                if not questRun or paused then break end
+                local mob = nearestHostileNamed(CONFIG.QuestMobs, 500)
+                if mob then kill(mob, 25) else task.wait(1) end
+            end
+        end)
+        task.wait(1)
+    end
+end
 
---==================== ROTAÇÃO ====================
-local rotRun = false
+local function fruitLoop()
+    local per = math.max(CONFIG.FruitHours, 1) * 3600
+    while fruitRun do
+        local left = per - (os.time() % per)
+        if left <= 25 then
+            local sq = nearestIn(CACHE.boxes, 6000)
+            if sq then tp(sq.Position + Vector3.new(0, 6, 0)) end
+            task.wait(left + 2)
+            local seen, t = {}, 0
+            while t < 18 and fruitRun do
+                local r = hrp()
+                if r then
+                    for _, d in ipairs(CACHE.boxes) do
+                        if d.Parent and not seen[d] and (d.Position - r.Position).Magnitude < 130 then
+                            seen[d] = true; touch(d); stats.fruits += 1
+                        end
+                    end
+                end
+                task.wait(0.3); t += 0.3
+            end
+        end
+        task.wait(1)
+    end
+end
+
+local function gachaLoop()
+    local n = 0
+    while gachaRun do
+        syncCandy()
+        if n >= CONFIG.GachaMax or (stats.real and stats.candy < CONFIG.GachaCost) then break end
+        if not rollOnce() then break end
+        stats.candy = math.max(stats.candy - CONFIG.GachaCost, 0)
+        n += 1; task.wait(1.2)
+    end
+    gachaRun = false
+end
+
+local function buyLoop()
+    local n = 0
+    while buyRun do
+        pcall(function()
+            if n >= CONFIG.BuyMax then buyRun = false; return end
+            syncCandy()
+            if stats.real and stats.candy < CONFIG.BuyFloor then buyRun = false; return end
+            if not openShop() then buyRun = false; return end
+            local ok = (CONFIG.BuyByText and CONFIG.BuyText ~= "") and clickText(CONFIG.BuyText)
+                or clickIndex(CONFIG.BuyIndex)
+            if ok then n += 1 else buyRun = false end
+            task.wait(CONFIG.BuyCooldown)
+        end)
+        task.wait(0.1)
+    end
+end
+
+local function sellLoop()
+    while sellRun do
+        pcall(function()
+            local items = sellable()
+            if #items == 0 or not openShop() then sellRun = false; return end
+            local it = items[1]
+            if CONFIG.DryRun then print("[Sell simulado]", it.Name) else
+                for _, b in ipairs(visibleButtons()) do
+                    if string.find(string.lower(itemNameOf(b)), string.lower(it.Name), 1, true) then
+                        clickEl(b); task.wait(0.5)
+                        if CONFIG.SellByText then clickText(CONFIG.SellText) else clickIndex(CONFIG.SellIndex) end
+                        task.wait(0.4); clickText(CONFIG.ConfirmText)
+                        break
+                    end
+                end
+            end
+            task.wait(0.6)
+        end)
+        task.wait(0.1)
+    end
+end
+
+local function wayRecordLoop()
+    while wayRun do
+        pcall(function()
+            local r = hrp()
+            if r then
+                for _, ch in ipairs(CACHE.chim) do
+                    if ch.Parent and (ch.Position - r.Position).Magnitude < 45 then addWay(ch.Position) end
+                end
+            end
+        end)
+        task.wait(0.6)
+    end
+end
 
 local function rotLoop()
-    local s = bumpSession()
     local phase, t0 = "box", os.time()
-    while SESSION == s and rotRun do
+    while rotRun do
         pcall(function()
             if not alive() or paused then task.wait(0.5); return end
             local spent = os.time() - t0
@@ -1471,12 +1290,15 @@ local function rotLoop()
             end
             if phase == "kram" then
                 if stockings() >= 10 and ornaments() >= 30 then
-                    summon()
-                    local b, w = nil, 0
-                    repeat b = findModel({ "krampus" }); w += 0.5; task.wait(0.5) until b or w > 20
-                    if b then
-                        if kill(b, 60) then stats.krampus += 1 end
-                        stats.candy = math.min(stats.candy + 40, CONFIG.CandyCap)
+                    local e = findModel(CONFIG.TreeElfNames)
+                    if e then
+                        talkTo(e)
+                        local b, w = nil, 0
+                        repeat b = findModel({ "krampus" }); w += 0.5; task.wait(0.5) until b or w > 20
+                        if b then
+                            if kill(b, 60) then stats.krampus += 1 end
+                            stats.candy = math.min(stats.candy + 40, CONFIG.CandyCap)
+                        end
                     end
                 end
                 phase, t0 = "deliv", os.time()
@@ -1490,17 +1312,287 @@ local function rotLoop()
     end
 end
 
+--==================== INÍCIO / PARADA ====================
+local function toggle(key, v)
+    local map = {
+        Elf = function() elfRun = true; task.spawn(elfLoop) end,
+        Box = function() boxRun = true; task.spawn(boxLoop) end,
+        Deliver = function() deliv = true; stats.deliv = 0; task.spawn(delivLoop) end,
+        Kram = function() kram = true; task.spawn(kramLoop) end,
+        Quest = function() questRun = true; task.spawn(questLoop) end,
+        Fruit = function() fruitRun = true; task.spawn(fruitLoop) end,
+        Gacha = function() gachaRun = true; task.spawn(gachaLoop) end,
+        Buy = function() buyRun = true; task.spawn(buyLoop) end,
+        Sell = function() sellRun = true; task.spawn(sellLoop) end,
+        WayRec = function() wayRun = true; task.spawn(wayRecordLoop) end,
+        Rotate = function() rotRun = true; task.spawn(rotLoop) end,
+    }
+    local stopMap = {
+        Elf = function() elfRun = false end,
+        Box = function() boxRun = false end,
+        Deliver = function() deliv = false end,
+        Kram = function() kram = false end,
+        Quest = function() questRun = false end,
+        Fruit = function() fruitRun = false end,
+        Gacha = function() gachaRun = false end,
+        Buy = function() buyRun = false end,
+        Sell = function() sellRun = false end,
+        WayRec = function() wayRun = false end,
+        Rotate = function() rotRun = false end,
+    }
+    if v and map[key] then map[key]() elseif not v and stopMap[key] then stopMap[key]() end
+end
+
+local function stopAll()
+    for _, k in ipairs({ "Elf", "Box", "Deliver", "Kram", "Quest", "Fruit", "Gacha",
+                         "Buy", "Sell", "WayRec", "Rotate" }) do
+        toggle(k, false)
+    end
+    paused = false
+    fastAttack(nil, false)
+end
+
+--==================== CARREGAR RAYFIELD ====================
+step("carregando Rayfield")
+local function loadRayfield()
+    if not loadstring then return nil end
+    local urls = {
+        "https://sirius.menu/rayfield",
+        "https://raw.githubusercontent.com/SiriusSoftwareLtd/Rayfield/main/source.lua",
+    }
+    for _, u in ipairs(urls) do
+        local ok, res = pcall(function()
+            local src = game:HttpGet(u)
+            if type(src) ~= "string" or #src < 500 then return nil end
+            return loadstring(src)()
+        end)
+        if ok and type(res) == "table" and res.CreateWindow then return res end
+        print("[Venice] Rayfield falhou em " .. u)
+    end
+    return nil
+end
+
+Rayfield = loadRayfield()
+
+--==================== UI MÍNIMA (RESERVA) ====================
+if not Rayfield then
+    step("usando UI de reserva")
+    local gui, f = rawGui("VeniceMini", 320)
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -12, 0, 22)
+    title.Position = UDim2.new(0, 6, 0, 4)
+    title.BackgroundTransparency = 1
+    title.TextColor3 = Color3.fromRGB(255, 220, 120)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 13
+    title.Text = "Venice v" .. VER .. " — Rayfield falhou"
+    title.Parent = f
+
+    local y = 30
+    local function btn(txt, fn)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(1, -12, 0, 26)
+        b.Position = UDim2.new(0, 6, 0, y)
+        b.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+        b.TextColor3 = Color3.fromRGB(235, 235, 235)
+        b.Font = Enum.Font.Gotham
+        b.TextSize = 12
+        b.Text = txt
+        b.Parent = f
+        b.MouseButton1Click:Connect(fn)
+        y += 30
+    end
+
+    btn("Ligar grind de Elf", function() toggle("Elf", true) end)
+    btn("Parar grind", function() toggle("Elf", false) end)
+    btn("Ligar caixas", function() toggle("Box", true) end)
+    btn("Parar caixas", function() toggle("Box", false) end)
+    btn("Ligar entregas", function() toggle("Deliver", true) end)
+    btn("Parar entregas", function() toggle("Deliver", false) end)
+    btn("Marcar zona aqui", function()
+        local r = hrp(); if r then ZONE = r.Position end
+    end)
+    btn("PARAR TUDO", function() stopAll() end)
+    btn("Fechar", function() pcall(function() gui:Destroy() end) end)
+
+    local info = Instance.new("TextLabel")
+    info.Size = UDim2.new(1, -12, 0, 40)
+    info.Position = UDim2.new(0, 6, 0, y + 4)
+    info.BackgroundTransparency = 1
+    info.TextColor3 = Color3.fromRGB(180, 180, 180)
+    info.Font = Enum.Font.Code
+    info.TextSize = 11
+    info.TextWrapped = true
+    info.Text = "Sem Rayfield. Para a UI completa, reexecute."
+    info.Parent = f
+else
+    step("Rayfield ok")
+    Window = Rayfield:CreateWindow({
+        Name = "Venice | Natal v" .. VER,
+        Icon = 4483362458,
+        LoadingTitle = "Evento de Natal 2026",
+        LoadingSubtitle = "perfil: " .. FOLDER,
+        Theme = "Default",
+        DisableRayfieldPrompts = true,
+        ConfigurationSaving = { Enabled = false },
+        KeySystem = false,
+    })
+    Flags = Rayfield.Flags
+    getgenv().VeniceFlags = Flags
+    notify = function(t, c)
+        pcall(function()
+            Rayfield:Notify({ Title = t, Content = c, Duration = 4, Image = 4483362458 })
+        end)
+    end
+end
+
+--==================== ABAS ====================
+local TabI = Window:CreateTab("Início", 4483362458)
+local TabFA = Window:CreateTab("Fast Attack", 4483362458)
+local TabA = Window:CreateTab("Arma", 4483362458)
+local TabG = Window:CreateTab("Elf grind", 4483362458)
+local TabR = Window:CreateTab("Rotação", 4483362458)
+local TabQ = Window:CreateTab("Quests", 4483362458)
+local TabC = Window:CreateTab("Caixas", 4483362458)
+local TabE = Window:CreateTab("Entregas", 4483362458)
+local TabK = Window:CreateTab("Krampus", 4483362458)
+local TabF = Window:CreateTab("Fruta", 4483362458)
+local TabL = Window:CreateTab("Loja", 4483362458)
+local TabH = Window:CreateTab("Haki", 4483362458)
+local TabP = Window:CreateTab("Proteção", 4483362458)
+local TabS = Window:CreateTab("Config", 4483362458)
+
+local LEnd = TabI:CreateLabel("Fim do evento: --")
+local LC = TabI:CreateLabel("Candy: 0")
+local LRate = TabI:CreateLabel("Candy/hora: --")
+local LFA = TabI:CreateLabel("CPS: -- · golpes: 0 · acertos: 0")
+local LD = TabI:CreateLabel("Entregas: 0 · Krampus: 0")
+local LM = TabI:CreateLabel("Meias: 0 · Enfeites: 0")
+local LH = TabI:CreateLabel("Vida: --%")
+local LS = TabI:CreateLabel("Status: parado")
+
+local rateStart, rateCandy = os.time(), 0
+
+local function refresh()
+    local left = math.max(EVENT_END - os.time(), 0)
+    LEnd:Set(string.format("Fim do evento: %dd %02dh", left // 86400, (left % 86400) // 3600))
+    LC:Set("Candy: " .. stats.candy .. (stats.real and " (real)" or " (est)"))
+    local dt = os.time() - rateStart
+    if dt >= 30 then
+        LRate:Set("Candy/hora: " .. math.floor((stats.candy - rateCandy) * 3600 / dt))
+        rateStart, rateCandy = os.time(), stats.candy
+    end
+    LFA:Set(string.format("CPS: %d · golpes: %d · acertos: %d", math.floor(FA.cps), stats.swings, stats.hits))
+    LD:Set("Entregas: " .. stats.deliv .. " · Krampus: " .. stats.krampus)
+    LM:Set("Meias: " .. stockings() .. " · Enfeites: " .. ornaments())
+    LH:Set("Vida: " .. math.floor(hpPct()) .. "%")
+end
+
+task.spawn(function() while true do pcall(refreshWorld); task.wait(3.5) end end)
+task.spawn(function() while true do pcall(refreshHostiles); task.wait(0.35) end end)
+task.spawn(function() while true do pcall(refresh); task.wait(2) end end)
+task.spawn(function() while true do pcall(syncCandy); task.wait(8) end end)
+
+--==================== FAST ATTACK ====================
+TabFA:CreateParagraph({ Title = "Canais",
+    Content = "Alterna remote, Activate e clique real. Se o HP não cair, sobe a taxa até o teto." })
+TabFA:CreateSlider({ Name = "CPS base", Range = { 5, 40 }, Increment = 1, Suffix = " cps",
+    CurrentValue = 22, Flag = "Cps", Callback = function(v) CONFIG.FACps = v; if not FA.boosted then FA.cps = v end end })
+TabFA:CreateSlider({ Name = "Teto de escalada", Range = { 20, 80 }, Increment = 5, Suffix = " cps",
+    CurrentValue = 60, Flag = "Ceil", Callback = function(v) CONFIG.FACeiling = v end })
+TabFA:CreateSlider({ Name = "Sem dano por (s)", Range = { 0.4, 3 }, Increment = 0.2, Suffix = "s",
+    CurrentValue = 1.2, Flag = "HitT", Callback = function(v) CONFIG.FAHitTimeout = v end })
+TabFA:CreateToggle({ Name = "Ancorar no golpe", CurrentValue = true, Flag = "FAAnchor",
+    Callback = function(v) CONFIG.FAAnchor = v end })
+TabFA:CreateToggle({ Name = "Canal remote", CurrentValue = true, Flag = "ChR",
+    Callback = function(v) FA.chR = v end })
+TabFA:CreateToggle({ Name = "Canal Activate", CurrentValue = true, Flag = "ChA",
+    Callback = function(v) FA.chA = v end })
+TabFA:CreateToggle({ Name = "Canal clique", CurrentValue = true, Flag = "ChC",
+    Callback = function(v) FA.chC = v end })
+TabFA:CreateButton({ Name = "Testar 3s no alvo mais próximo", Callback = function()
+    local m = nearestHostile(60)
+    if not m then notify("FA", "Nenhum alvo perto."); return end
+    local b = stats.swings
+    fastAttack(m, true); task.wait(3); fastAttack(nil, false)
+    notify("FA", (stats.swings - b) .. " golpes em 3s.")
+end })
+
+--==================== ARMA ====================
+TabA:CreateButton({ Name = "Modo: Espada", Callback = function() CONFIG.WeaponMode = "sword"; equipBest() end })
+TabA:CreateButton({ Name = "Modo: Estilo de luta", Callback = function() CONFIG.WeaponMode = "melee"; equipBest() end })
+TabA:CreateButton({ Name = "Modo: Auto", Callback = function() CONFIG.WeaponMode = "auto"; equipBest() end })
+TabA:CreateSlider({ Name = "Alcance espada", Range = { 8, 30 }, Increment = 1, Suffix = " studs",
+    CurrentValue = 17, Flag = "ReachS", Callback = function(v) CONFIG.ReachSword = v end })
+TabA:CreateSlider({ Name = "Alcance estilo", Range = { 6, 22 }, Increment = 1, Suffix = " studs",
+    CurrentValue = 13, Flag = "ReachM", Callback = function(v) CONFIG.ReachMelee = v end })
+TabA:CreateSlider({ Name = "Duração do golpe", Range = { 0.25, 1.5 }, Increment = 0.05, Suffix = "s",
+    CurrentValue = 0.55, Flag = "Burst", Callback = function(v) CONFIG.BurstTime = v end })
+TabA:CreateSlider({ Name = "Altura de mira", Range = { -2, 8 }, Increment = 1, Suffix = " studs",
+    CurrentValue = 2, Flag = "StandH", Callback = function(v) CONFIG.StandHeight = v end })
+TabA:CreateToggle({ Name = "Prever movimento", CurrentValue = true, Flag = "Predict",
+    Callback = function(v) CONFIG.Predict = v end })
+TabA:CreateToggle({ Name = "Checar visão", CurrentValue = true, Flag = "LOS",
+    Callback = function(v) CONFIG.LOS = v end })
+TabA:CreateToggle({ Name = "Skills no combo", CurrentValue = true, Flag = "Skills",
+    Callback = function(v) CONFIG.UseSkills = v end })
+TabA:CreateToggle({ Name = "Filtrar por nível", CurrentValue = true, Flag = "LvlF",
+    Callback = function(v) CONFIG.LevelFilter = v end })
+TabA:CreateSlider({ Name = "Margem de nível", Range = { 20, 300 }, Increment = 10,
+    CurrentValue = 100, Flag = "LvlM", Callback = function(v) CONFIG.LevelMargin = v end })
+
+--==================== GRIND ====================
+TabG:CreateButton({ Name = "Marcar zona aqui", Callback = function()
+    local r = hrp(); if r then ZONE = r.Position; notify("Grind", "Zona marcada.") end
+end })
+TabG:CreateButton({ Name = "Ir pra zona", Callback = function() if ZONE then tp(ZONE) end end })
+TabG:CreateToggle({ Name = "Grind de Elf", CurrentValue = false, Flag = "Elf",
+    Callback = function(v) toggle("Elf", v) end })
+TabG:CreateToggle({ Name = "Bring mobs", CurrentValue = true, Flag = "Bring",
+    Callback = function(v) CONFIG.BringMobs = v end })
+TabG:CreateSlider({ Name = "Raio da zona", Range = { 60, 500 }, Increment = 10, Suffix = " studs",
+    CurrentValue = 180, Flag = "ElfR", Callback = function(v) CONFIG.ElfRadius = v end })
+TabG:CreateToggle({ Name = "Hop se secar", CurrentValue = true, Flag = "ElfHop", Callback = function() end })
+TabG:CreateSlider({ Name = "Secar por (min)", Range = { 2, 20 }, Increment = 1, Suffix = " min",
+    CurrentValue = 6, Flag = "DryMin", Callback = function(v) CONFIG.DryHopMin = v end })
+
+task.spawn(function()
+    while true do
+        task.wait(30)
+        if elfRun and Flags.ElfHop and not rejoining and os.time() - lastKillT > CONFIG.DryHopMin * 60 then
+            lastKillT = os.time(); hop()
+        end
+    end
+end)
+
+--==================== QUESTS / CAIXAS ====================
+TabQ:CreateButton({ Name = "Pegar quest", Callback = function() talkTo(findModel(CONFIG.QuestGiver)) end })
+TabQ:CreateToggle({ Name = "Auto Quest", CurrentValue = false, Flag = "Quest",
+    Callback = function(v) toggle("Quest", v) end })
+
+TabC:CreateToggle({ Name = "Auto Caixas", CurrentValue = false, Flag = "Box",
+    Callback = function(v) toggle("Box", v) end })
+TabC:CreateSlider({ Name = "Raio", Range = { 100, 8000 }, Increment = 100, Suffix = " studs",
+    CurrentValue = 4000, Flag = "BoxR", Callback = function(v) CONFIG.BoxRadius = v end })
+
+--==================== ENTREGAS / KRAMPUS ====================
+TabE:CreateToggle({ Name = "Auto Entregar", CurrentValue = false, Flag = "Deliver",
+    Callback = function(v) toggle("Deliver", v) end })
+TabE:CreateToggle({ Name = "Guardar 10 meias", CurrentValue = true, Flag = "Reserve",
+    Callback = function(v) CONFIG.ReserveStock = v end })
+TabE:CreateToggle({ Name = "Gravar andando", CurrentValue = false, Flag = "WayRec",
+    Callback = function(v) toggle("WayRec", v) end })
+TabE:CreateButton({ Name = "Limpar waypoints", Callback = function() WAY.list = {}; WAY.idx = 1; saveWays() end })
+
+TabK:CreateToggle({ Name = "Auto Krampus", CurrentValue = false, Flag = "Kram",
+    Callback = function(v) toggle("Kram", v) end })
+
 TabR:CreateToggle({ Name = "Rotação ligada", CurrentValue = false, Flag = "Rotate",
-    Callback = function(v)
-        if v == rotRun then return end
-        rotRun = v
-        if v then task.spawn(rotLoop) end
-    end })
+    Callback = function(v) toggle("Rotate", v) end })
 TabR:CreateSlider({ Name = "Meias antes do Krampus", Range = { 10, 60 }, Increment = 1,
     CurrentValue = 12, Flag = "RotStock", Callback = function(v) CONFIG.RotStock = v end })
 
---==================== FRUTA ====================
-local fruitRun = false
+--==================== FRUTA / LOJA ====================
 local LF = TabF:CreateLabel("Próxima fruta: --:--")
 task.spawn(function()
     while true do
@@ -1510,123 +1602,39 @@ task.spawn(function()
         task.wait(1)
     end
 end)
-
-local function fruitLoop()
-    local s = bumpSession()
-    local per = math.max(CONFIG.FruitHours, 1) * 3600
-    while SESSION == s and fruitRun do
-        local left = per - (os.time() % per)
-        if left <= 25 then
-            local sq = nearestIn(CACHE.boxes, 6000)
-            if sq then tp(sq.Position + Vector3.new(0, 6, 0)) end
-            task.wait(left + 2)
-            if SESSION ~= s then break end
-            local seen, t = {}, 0
-            while t < 18 and fruitRun do
-                local r = hrp()
-                if r then
-                    for _, d in ipairs(CACHE.boxes) do
-                        if d.Parent and not seen[d] and (d.Position - r.Position).Magnitude < 130 then
-                            seen[d] = true; touch(d); stats.fruits += 1
-                        end
-                    end
-                end
-                task.wait(0.3); t += 0.3
-            end
-        end
-        task.wait(1)
-    end
-end
-
 TabF:CreateToggle({ Name = "Auto pegar presente", CurrentValue = false, Flag = "Fruit",
-    Callback = function(v)
-        if v == fruitRun then return end
-        fruitRun = v
-        if v then task.spawn(fruitLoop) end
-    end })
+    Callback = function(v) toggle("Fruit", v) end })
 TabF:CreateSlider({ Name = "Intervalo (h)", Range = { 1, 2 }, Increment = 1,
     CurrentValue = 1, Flag = "FruitH", Callback = function(v) CONFIG.FruitHours = v end })
 
---==================== LOJA ====================
-local function gachaLoop()
-    local s = bumpSession()
-    local n = 0
-    while SESSION == s and gachaRun do
-        syncCandy()
-        if n >= CONFIG.GachaMax or (stats.real and stats.candy < CONFIG.GachaCost) then break end
-        if not rollOnce() then break end
-        stats.candy = math.max(stats.candy - CONFIG.GachaCost, 0)
-        n += 1; task.wait(1.2)
-    end
-    gachaRun = false; Flags.Gacha = false
-end
-
-local function queueLoop()
-    local s = bumpSession()
-    for _, item in ipairs(CONFIG.BuyQueue) do
-        if SESSION ~= s or not queueRun then break end
-        syncCandy()
-        if countInv({ item.n }) == 0 and stats.real and stats.candy >= item.p + CONFIG.BuyFloor then
-            if openShop("santa claws") and clickText(item.n) then
-                task.wait(0.6); clickText("buy"); clickText("yes")
-            end
-        end
-        task.wait(1)
-    end
-    queueRun = false
-end
-
 TabL:CreateButton({ Name = "Girar 1x", Callback = function() rollOnce() end })
 TabL:CreateToggle({ Name = "Auto gacha", CurrentValue = false, Flag = "Gacha",
-    Callback = function(v)
-        if v == gachaRun then return end
-        gachaRun = v
-        if v then task.spawn(gachaLoop) end
-    end })
-TabL:CreateSlider({ Name = "Custo por giro", Range = { 100, 500 }, Increment = 50,
-    CurrentValue = 250, Flag = "GachaCost", Callback = function(v) CONFIG.GachaCost = v end })
-TabL:CreateButton({ Name = "Fila de compras", Callback = function() queueRun = true; task.spawn(queueLoop) end })
+    Callback = function(v) toggle("Gacha", v) end })
 TabL:CreateButton({ Name = "Listar botões", Callback = function() dumpButtons("loja") end })
 TabL:CreateButton({ Name = "Abrir Santa Claws", Callback = function() openShop("santa claws") end })
 
---==================== HAKI ====================
-local function busoLoop()
-    local s = bumpSession()
-    while SESSION == s and Flags.Buso do
+--==================== HAKI / PROTEÇÃO ====================
+TabH:CreateToggle({ Name = "Auto Buso", CurrentValue = true, Flag = "Buso", Callback = function(v)
+    if not v then return end
+    task.spawn(function() while Flags.Buso do
         if alive() then pcall(function() CommF_:InvokeServer("Buso") end) end
         task.wait(CONFIG.BusoInterval + math.random() * 0.4)
-    end
-end
-
-local function kenLoop()
-    local s = bumpSession()
-    while SESSION == s and Flags.Ken do
+    end end)
+end })
+TabH:CreateToggle({ Name = "Auto Ken", CurrentValue = true, Flag = "Ken", Callback = function(v)
+    if not v then return end
+    task.spawn(function() while Flags.Ken do
         if alive() then pcall(function() CommF_:InvokeServer("Ken") end) end
         task.wait(CONFIG.KenInterval + math.random() * 0.6)
-    end
-end
+    end end)
+end })
 
-TabH:CreateToggle({ Name = "Auto Buso", CurrentValue = true, Flag = "Buso",
-    Callback = function(v) if v then task.spawn(busoLoop) end end })
-TabH:CreateToggle({ Name = "Auto Ken", CurrentValue = true, Flag = "Ken",
-    Callback = function(v) if v then task.spawn(kenLoop) end end })
-
---==================== PROTEÇÃO ====================
 TabP:CreateToggle({ Name = "Proteção de vida baixa", CurrentValue = true, Flag = "Protect", Callback = function() end })
 TabP:CreateToggle({ Name = "Comer fruta ao recuar", CurrentValue = true, Flag = "EatFruit", Callback = function() end })
 TabP:CreateSlider({ Name = "Disparar em (%)", Range = { 10, 60 }, Increment = 5, Suffix = "%",
     CurrentValue = 35, Flag = "LowHP", Callback = function(v) CONFIG.LowHP = v end })
 TabP:CreateSlider({ Name = "Voltar em (%)", Range = { 40, 100 }, Increment = 5, Suffix = "%",
     CurrentValue = 70, Flag = "RecHP", Callback = function(v) CONFIG.RecoverHP = v end })
-TabP:CreateToggle({ Name = "Modo AFK (só entrega)", CurrentValue = false, Flag = "AfkMode",
-    Callback = function(v)
-        if not v then return end
-        elfRun, boxRun, rotRun, questRun = false, false, false, false
-        Flags.Elf, Flags.Box, Flags.Rotate, Flags.Quest = false, false, false, false
-        if not deliv then deliv = true; stats.deliv = 0; task.spawn(delivLoop) end
-        Flags.AutoRejoin = true
-    end })
-TabP:CreateToggle({ Name = "Reconectar sozinho", CurrentValue = false, Flag = "AutoRejoin", Callback = function() end })
 
 task.spawn(function()
     while true do
@@ -1642,98 +1650,38 @@ task.spawn(function()
     end
 end)
 
-task.spawn(function()
-    local lastDeliv, t = stats.deliv, os.time()
-    while true do
-        task.wait(20)
-        if Flags.AfkMode and deliv then
-            if stats.deliv ~= lastDeliv then lastDeliv, t = stats.deliv, os.time()
-            elseif os.time() - t > 600 then t = os.time(); rejoin() end
-        else lastDeliv, t = stats.deliv, os.time() end
-    end
-end)
-
 --==================== CONFIG ====================
-TabS:CreateToggle({ Name = "Autosave", CurrentValue = true, Flag = "Autosave", Callback = function(v) CONFIG.AutoSave = v end })
-TabS:CreateToggle({ Name = "Travar no teto", CurrentValue = true, Flag = "CapGuard", Callback = function(v) CONFIG.CapGuard = v end })
-TabS:CreateSlider({ Name = "Teto de candy", Range = { 500, 10000 }, Increment = 100,
-    CurrentValue = 5000, Flag = "Cap", Callback = function(v) CONFIG.CandyCap = v end })
-TabS:CreateToggle({ Name = "Gastar no teto", CurrentValue = true, Flag = "SpendCap", Callback = function(v) CONFIG.SpendAtCap = v end })
 TabS:CreateButton({ Name = "Calibrar candy", Callback = function() calibrateCandy(false) end })
-TabS:CreateButton({ Name = "Testar leitura de candy", Callback = function()
-    local ok = syncCandy(); notify("Candy", ok and ("Lido " .. stats.candy) or "Falhou.") end })
 TabS:CreateButton({ Name = "Server hop", Callback = function() hop() end })
-TabS:CreateButton({ Name = "Salvar tudo", Callback = function() saveConfig(); saveStats(); notify("Perfil", "Salvo.") end })
-
-local espFolder
-pcall(function() espFolder = Instance.new("Folder"); espFolder.Parent = game:GetService("CoreGui") end)
-local espCache = {}
-
-local function clearEsp()
-    for _, h in pairs(espCache) do pcall(function() h:Destroy() end) end
-    espCache = {}
-end
-
-task.spawn(function()
-    while true do
-        if Flags.EspBox or Flags.EspChim then
-            local want = {}
-            if Flags.EspBox then for _, p in ipairs(CACHE.boxes) do want[p] = Color3.fromRGB(255, 210, 60) end end
-            if Flags.EspChim then for _, p in ipairs(CACHE.chim) do want[p] = Color3.fromRGB(80, 200, 255) end end
-            for p, c in pairs(want) do
-                if not espCache[p] or not espCache[p].Parent then
-                    local h = Instance.new("Highlight")
-                    h.FillColor = c; h.FillTransparency = 0.55
-                    h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-                    h.Adornee = p; h.Parent = espFolder
-                    espCache[p] = h
-                end
-            end
-            for p, h in pairs(espCache) do
-                if not want[p] or not p.Parent then pcall(function() h:Destroy() end); espCache[p] = nil end
-            end
-        elseif next(espCache) then clearEsp() end
-        task.wait(2.5)
-    end
-end)
-
-TabS:CreateToggle({ Name = "ESP caixas", CurrentValue = false, Flag = "EspBox", Callback = function() end })
-TabS:CreateToggle({ Name = "ESP chaminés", CurrentValue = false, Flag = "EspChim", Callback = function() end })
-TabS:CreateToggle({ Name = "Anti-AFK", CurrentValue = true, Flag = "Afk", Callback = function() end })
-
-LP.Idled:Connect(function()
-    if Flags.Afk then
-        pcall(function() VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new()) end)
-    end
-end)
-
---==================== SHUTDOWN ====================
-local function stopAll(closeUI)
-    bumpSession()
-    deliv, boxRun, kram, fruitRun, elfRun, rotRun, questRun, paused =
-        false, false, false, false, false, false, false, false
-    buyRun, sellRun, gachaRun, wayRun, queueRun = false, false, false, false, false
-    fastAttack(nil, false)
-    for _, f in ipairs({ "Deliver", "Box", "Kram", "Fruit", "Elf", "Rotate", "Quest", "Gacha",
-                         "Buso", "Ken", "AfkMode", "Protect", "WayRec" }) do
-        Flags[f] = false
-    end
-    clearEsp()
-    if closeUI then
-        saveConfig(); saveStats(); snapshot(); saveWays()
-        pcall(function() Rayfield:Destroy() end)
-    end
-end
-
-getgenv().VeniceShutdown = function() pcall(stopAll, true) end
-
-TabS:CreateButton({ Name = "Parar tudo", Callback = function() stopAll(false); notify("Venice", "Parado.") end })
+TabS:CreateButton({ Name = "Diagnóstico (console)", Callback = function()
+    print("=== DIAGNOSTICO ===")
+    print("versao", VER)
+    print("placeId", game.PlaceId)
+    print("loadstring", tostring(loadstring ~= nil))
+    print("writefile", tostring(writefile ~= nil))
+    print("screenshot", tostring(screenshot ~= nil))
+    print("CommE", tostring(CommE ~= nil))
+    print("Rayfield", tostring(Rayfield ~= nil))
+    print("vida", tostring(hpPct()))
+    print("candy real", tostring(stats.real))
+    print("===================")
+    notify("Diag", "Veja o console.")
+end })
+TabS:CreateButton({ Name = "PARAR TUDO", Callback = function() stopAll(); notify("Venice", "Parado.") end })
 TabS:CreateButton({ Name = "Salvar e fechar", Callback = function()
-    stopAll(true); getgenv().VeniceXmasLoaded = nil end })
+    stopAll(); saveConfig(); saveStats()
+    pcall(function() if Window then Rayfield:Destroy() end end)
+    getgenv().VeniceXmasLoaded = nil
+end })
 
 --==================== BOOT ====================
+loadConfig()
+loadWays()
+syncCandy()
+FA.cps = CONFIG.FACps
+
 if LP.Character then
-    local h = LP.Character:WaitForChild("Humanoid", 10)
+    local h = LP.Character:FindFirstChildOfClass("Humanoid")
     if h then h.Died:Connect(function() stats.deaths += 1; saveStats() end) end
 end
 LP.CharacterAdded:Connect(function(ch)
@@ -1741,12 +1689,15 @@ LP.CharacterAdded:Connect(function(ch)
     if h then h.Died:Connect(function() stats.deaths += 1; saveStats() end) end
 end)
 
-loadConfig()
-loadStats()
-loadWays()
-syncCandy()
-refresh()
+logLine("v" .. VER .. " iniciado")
+step("pronto")
+if notify then notify("Natal v" .. VER, "UI carregada.") end
 
-FA.cps = CONFIG.FACps
-logLine("v11 iniciado")
-notify("Natal v11", "Fast attack em 3 canais ativo. Veja o aproveitamento no topo.")
+end, debug.traceback)
+
+--==================== TRATAMENTO DE ERRO ====================
+if not okBody then
+    warn("[Venice] ERRO: " .. tostring(errBody))
+    showError(errBody)
+    getgenv().VeniceXmasLoaded = nil
+end
