@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (evento horário + abre o gift quando a raridade enche)
+-- Auto Natal 2026 Ultimate (arco-iris preservado + estoque sincronizado + 15s)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -111,9 +111,9 @@ local MINUTO_EVENTO_FIM = 2
 local ANTECEDENCIA_EVENTO = 300
 local RAIO_EVENTO = 800
 local TEMPO_SEGURAR = 2.5
-local TEMPO_MAX_COLETA = 22
+local TEMPO_MAX_COLETA = 15
 local MAX_TENTATIVAS_GUARDAR = 6
-local MAX_TENTATIVAS_PEGAR = 6
+local MAX_TENTATIVAS_PEGAR = 5
 local MAX_TENTATIVAS_ABRIR = 3
 local DIST_APROXIMAR = 7
 local DIST_STORAGE = 8
@@ -408,12 +408,30 @@ pcall(function()
 end)
 
 -- =========================================================
--- OTIMIZAÇÃO ATIVA
+-- OTIMIZAÇÃO (não apaga o arco-íris do presente)
 -- =========================================================
 local otimizacaoAtiva = false
 local guardado = setmetatable({}, {__mode = "k"})
 local conexaoOtimizacao = nil
 local luzGuardada = nil
+
+local function EhGiftTool(o)
+    if not o or not o:IsA("Tool") then return false end
+    local tipo = o:GetAttribute("ToolType")
+    if tipo == "HolidayGift" then return true end
+    return string.find(string.lower(o.Name), "holiday gift") ~= nil
+end
+
+local function DentroDeGift(inst)
+    local atual = inst
+    local nivel = 0
+    while atual and nivel < 4 do
+        if EhGiftTool(atual) then return true end
+        atual = atual.Parent
+        nivel = nivel + 1
+    end
+    return false
+end
 
 local function Guardar(inst, prop, valor)
     local t = guardado[inst]
@@ -429,6 +447,12 @@ end
 local function OtimizarObjeto(v)
     if not otimizacaoAtiva then return end
     pcall(function()
+        if v:IsA("Highlight") then
+            if DentroDeGift(v) then return end
+            Guardar(v, "Enabled", v.Enabled)
+            v.Enabled = false
+            return
+        end
         if v:IsA("BasePart") then
             Guardar(v, "Material", v.Material)
             Guardar(v, "Reflectance", v.Reflectance)
@@ -448,9 +472,6 @@ local function OtimizarObjeto(v)
             v.BlastPressure = 1
             v.BlastRadius = 1
         elseif v:IsA("Light") then
-            Guardar(v, "Enabled", v.Enabled)
-            v.Enabled = false
-        elseif v:IsA("Highlight") then
             Guardar(v, "Enabled", v.Enabled)
             v.Enabled = false
         elseif v:IsA("Sky") then
@@ -735,18 +756,32 @@ cAbr.CornerRadius = UDim.new(0, 6)
 cAbr.Parent = btnAbrirCheio
 
 local btnAnalisar = Instance.new("TextButton")
-btnAnalisar.Size = UDim2.new(0.90, 0, 0, 20)
+btnAnalisar.Size = UDim2.new(0.43, 0, 0, 20)
 btnAnalisar.Position = UDim2.new(0.05, 0, 0, 171)
 btnAnalisar.BackgroundColor3 = Color3.fromRGB(120, 90, 20)
 btnAnalisar.TextColor3 = Color3.fromRGB(255, 240, 200)
 btnAnalisar.Font = Enum.Font.GothamBold
 btnAnalisar.TextSize = 8
-btnAnalisar.Text = "ANALISAR presente na mao (gera arquivo)"
+btnAnalisar.Text = "ANALISAR"
 btnAnalisar.Parent = frame
 
 local cAn = Instance.new("UICorner")
 cAn.CornerRadius = UDim.new(0, 6)
 cAn.Parent = btnAnalisar
+
+local btnSync = Instance.new("TextButton")
+btnSync.Size = UDim2.new(0.43, 0, 0, 20)
+btnSync.Position = UDim2.new(0.52, 0, 0, 171)
+btnSync.BackgroundColor3 = Color3.fromRGB(60, 120, 90)
+btnSync.TextColor3 = Color3.fromRGB(230, 255, 240)
+btnSync.Font = Enum.Font.GothamBold
+btnSync.TextSize = 8
+btnSync.Text = "SYNC ESTOQUE"
+btnSync.Parent = frame
+
+local cSync = Instance.new("UICorner")
+cSync.CornerRadius = UDim.new(0, 6)
+cSync.Parent = btnSync
 
 local statusLbl = Instance.new("TextLabel")
 statusLbl.Size = UDim2.new(0.92, 0, 0, 18)
@@ -781,7 +816,7 @@ contLbl.Parent = frame
 local function atualizarContadorUI()
     local partes = {}
     for _, r in ipairs(RARIDADES) do
-        table.insert(partes, string.sub(r, 1, 1) .. ":" .. (Config.GiftsPorRaridade[r] or 0))
+        table.insert(partes, string.sub(r, 1, 1) .. ":" .. (Config.GiftsPorRaridade[r] or 0) .. "/" .. CAPACIDADE_POR_RARIDADE)
     end
     contLbl.Text = table.concat(partes, " ") .. " | Frutas: " .. Config.FrutasGuardadas
 end
@@ -1073,13 +1108,6 @@ end
 -- =========================================================
 -- IDENTIFICAÇÃO
 -- =========================================================
-local function EhGiftTool(o)
-    if not o or not o:IsA("Tool") then return false end
-    local tipo = o:GetAttribute("ToolType")
-    if tipo == "HolidayGift" then return true end
-    return string.find(string.lower(o.Name), "holiday gift") ~= nil
-end
-
 local function GiftEquipadoPorAlguem(o)
     local pai = o.Parent
     if not pai then return true end
@@ -1088,15 +1116,25 @@ local function GiftEquipadoPorAlguem(o)
     return false
 end
 
+-- rainbow = Highlight criado pelo Instinct só no MEU presente
+local function GiftTemArcoIris(o)
+    if not o then return false end
+    for _, d in ipairs(o:GetDescendants()) do
+        if d:IsA("Highlight") then return true end
+    end
+    return false
+end
+
 local function GiftEhMeu(o)
     if not o then return false end
     local ok, attrs = pcall(function() return o:GetAttributes() end)
-    if not ok or not attrs then return false end
-    for _, v in pairs(attrs) do
-        if type(v) == "number" and v == lp.UserId then return true end
-        if type(v) == "string" and v == tostring(lp.UserId) then return true end
+    if ok and attrs then
+        for _, v in pairs(attrs) do
+            if type(v) == "number" and v == lp.UserId then return true end
+            if type(v) == "string" and v == tostring(lp.UserId) then return true end
+        end
     end
-    return false
+    return GiftTemArcoIris(o)
 end
 
 local function RaridadeDoGift(nome)
@@ -1131,9 +1169,10 @@ end
 -- =========================================================
 -- INVENTÁRIO
 -- =========================================================
-local function AcharSlotGiftNaUI()
+local function SlotsGiftNaUI()
+    local achados = {}
     local pg = lp:FindFirstChild("PlayerGui")
-    if not pg then return nil end
+    if not pg then return achados end
 
     local main = pg:FindFirstChild("Main")
     local raiz = main or pg
@@ -1155,17 +1194,19 @@ local function AcharSlotGiftNaUI()
                     if d:IsA("TextLabel") and d.Text ~= "" then
                         texto = texto .. " " .. string.lower(d.Text)
                     end
-                    if d:IsA("ImageLabel") and d.Name ~= "" then
-                        texto = texto .. " " .. string.lower(d.Name)
-                    end
                 end
-                if string.find(texto, "gift") or string.find(texto, "holiday") then
-                    return obj
+                if string.find(texto, "holiday gift") then
+                    table.insert(achados, obj)
                 end
             end
         end
     end
-    return nil
+    return achados
+end
+
+local function AcharSlotGiftNaUI()
+    local lista = SlotsGiftNaUI()
+    return lista[1]
 end
 
 local function AbrirInventario()
@@ -1189,6 +1230,58 @@ local function AbrirInventario()
     end)
     task.wait(0.45)
     return true
+end
+
+local function FecharInventario()
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Backquote, false, game)
+        task.wait(0.06)
+        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Backquote, false, game)
+    end)
+    task.wait(0.2)
+end
+
+-- conta os presentes reais na aba Premium, por raridade
+local function ContarGiftsNoInventario()
+    local contagem = {}
+    for _, r in ipairs(RARIDADES) do contagem[r] = 0 end
+
+    for _, slot in ipairs(SlotsGiftNaUI()) do
+        local texto = string.lower(slot.Name)
+        for _, d in ipairs(slot:GetDescendants()) do
+            if d:IsA("TextLabel") and d.Text ~= "" then
+                texto = texto .. " " .. string.lower(d.Text)
+            end
+        end
+        for _, r in ipairs(RARIDADES) do
+            if string.find(texto, string.lower(r)) then
+                contagem[r] = contagem[r] + 1
+                break
+            end
+        end
+    end
+
+    return contagem
+end
+
+local function SincronizarContagens(fecharDepois)
+    local ok = pcall(function()
+        AbrirInventario()
+        task.wait(0.6)
+        local c = ContarGiftsNoInventario()
+        local total = 0
+        for _, r in ipairs(RARIDADES) do
+            Config.GiftsPorRaridade[r] = c[r]
+            total = total + c[r]
+        end
+        Config.GiftsGuardados = total
+        atualizarContadorUI()
+        SalvarConfiguracaoDelta()
+    end)
+    if fecharDepois then
+        FecharInventario()
+    end
+    return ok
 end
 
 local function EquiparPresente()
@@ -1292,29 +1385,11 @@ local function AnalisarTudo()
     table.insert(linhas, "")
     table.insert(linhas, "--- NA MAO ---")
     if tool then
+        table.insert(linhas, "arco-iris: " .. tostring(GiftTemArcoIris(tool)))
         for _, l in ipairs(DescreverObjeto(tool, 0)) do table.insert(linhas, l) end
     else
         table.insert(linhas, "(nada)")
     end
-
-    table.insert(linhas, "")
-    table.insert(linhas, "--- NO BACKPACK ---")
-    local bp = lp:FindFirstChild("Backpack")
-    local achouBp = false
-    if bp then
-        for _, o in ipairs(bp:GetChildren()) do
-            if EhGiftTool(o) then
-                achouBp = true
-                for _, l in ipairs(DescreverObjeto(o, 0)) do table.insert(linhas, l) end
-            end
-        end
-    end
-    if not achouBp then table.insert(linhas, "(nenhum)") end
-
-    table.insert(linhas, "")
-    table.insert(linhas, "--- SLOT DE GIFT NA UI ---")
-    local slot = AcharSlotGiftNaUI()
-    table.insert(linhas, slot and (slot:GetFullName() .. "  size=" .. tostring(slot.AbsoluteSize)) or "(nenhum)")
 
     table.insert(linhas, "")
     table.insert(linhas, "--- GIFTS NO CHAO ---")
@@ -1339,35 +1414,17 @@ local function AnalisarTudo()
     if #lista == 0 then table.insert(linhas, "(nenhum)") end
     for i, item in ipairs(lista) do
         table.insert(linhas, "")
-        table.insert(linhas, "### #" .. i .. "  dist=" .. math.floor(item.dist))
+        table.insert(linhas, "### #" .. i .. "  dist=" .. math.floor(item.dist) .. "  arco-iris=" .. tostring(GiftTemArcoIris(item.obj)))
         for _, l in ipairs(DescreverObjeto(item.obj, 0)) do table.insert(linhas, l) end
     end
 
     table.insert(linhas, "")
-    table.insert(linhas, "--- CANDIDATOS A PONTO DE GUARDAR ---")
-    local basePad = pad and pad.Position
-    local achouCandidato = false
-    local function varrer(pai, nivel)
-        if nivel > 5 or not pai then return end
-        for _, o in ipairs(pai:GetChildren()) do
-            if o:IsA("Model") or o:IsA("Part") then
-                local temPrompt = false
-                for _, d in ipairs(o:GetDescendants()) do
-                    if d:IsA("ProximityPrompt") then temPrompt = true break end
-                end
-                if temPrompt then
-                    local base = o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart")
-                    if base and (not basePad or (base.Position - basePad).Magnitude <= 300) then
-                        achouCandidato = true
-                        table.insert(linhas, "- " .. o.Name .. " [" .. o.ClassName .. "]")
-                    end
-                end
-            end
-            varrer(o, nivel + 1)
-        end
+    table.insert(linhas, "--- SLOTS DE GIFT NA UI ---")
+    local slots = SlotsGiftNaUI()
+    table.insert(linhas, #slots .. " slot(s)")
+    for _, s in ipairs(slots) do
+        table.insert(linhas, "- " .. s:GetFullName())
     end
-    varrer(Workspace, 1)
-    if not achouCandidato then table.insert(linhas, "(nenhum)") end
 
     local texto = table.concat(linhas, "\n")
     pcall(function()
@@ -1382,6 +1439,12 @@ end
 
 btnAnalisar.MouseButton1Click:Connect(function()
     AnalisarTudo()
+end)
+
+btnSync.MouseButton1Click:Connect(function()
+    btnSync.Text = "..."
+    SincronizarContagens(true)
+    btnSync.Text = "SYNC ESTOQUE"
 end)
 
 -- =========================================================
@@ -1504,7 +1567,7 @@ local function ContabilizarGuardado(raridade)
     Config.PresentesNoServerAtual = Config.PresentesNoServerAtual + 1
     Config.TotalPresentesGeral = Config.TotalPresentesGeral + 1
     if raridade and Config.GiftsPorRaridade[raridade] then
-        Config.GiftsPorRaridade[raridade] = Config.GiftsPorRaridade[raridade] + 1
+        Config.GiftsPorRaridade[raridade] = math.min(Config.GiftsPorRaridade[raridade] + 1, CAPACIDADE_POR_RARIDADE)
     end
     atualizarContadorUI()
     SalvarConfiguracaoDelta()
@@ -1604,7 +1667,6 @@ local function GuardarPresente(etapa, raridade)
     return false
 end
 
--- abre o presente e devolve a fruta que saiu
 local function AbrirPresente(raridade)
     local gift = EquiparPresente()
     if not gift then return nil end
@@ -1647,7 +1709,6 @@ local function AbrirPresente(raridade)
     end
 
     if not idx then
-        -- fallback pela remote
         pcall(function()
             local commF = CommF()
             if commF then commF:InvokeServer("OpenGift", gift.Name) end
@@ -1707,7 +1768,6 @@ local function GuardarFruta(fruta)
         return true
     end
 
-    -- já tem essa fruta: dropa pra não travar
     pcall(function()
         local commF = CommF()
         if commF then commF:InvokeServer("DropFruit", fruta.Name) end
@@ -2635,6 +2695,7 @@ local function GiftsNaArea(centro, hrp)
                             obj = o,
                             part = base,
                             meu = GiftEhMeu(o),
+                            arcoIris = GiftTemArcoIris(o),
                             brilho = (marcadosDestaque[o] == true) or (marcadosDestaque[base] == true),
                             distQueda = posQueda and (base.Position - posQueda).Magnitude or 9999,
                             distEu = hrp and (base.Position - hrp.Position).Magnitude or 9999
@@ -2651,6 +2712,7 @@ local function GiftsNaArea(centro, hrp)
 
     table.sort(achados, function(a, b)
         if a.meu ~= b.meu then return a.meu end
+        if a.arcoIris ~= b.arcoIris then return a.arcoIris end
         if a.brilho ~= b.brilho then return a.brilho end
         if math.abs(a.distQueda - b.distQueda) > 3 then return a.distQueda < b.distQueda end
         return a.distEu < b.distEu
@@ -2682,6 +2744,9 @@ local function EntrarEvento()
         tweenAtual:Cancel()
         tweenAtual = nil
     end
+    task.spawn(function()
+        SincronizarContagens(true)
+    end)
 end
 
 local function SairEvento(motivo)
@@ -2811,7 +2876,7 @@ task.spawn(function()
                     estadoEvento = "coleta"
                     horaInicioColeta = tick()
                     tentativasPegar = 0
-                    statusLbl.Text = "Status: " .. #gifts .. " presentes - indo no meu"
+                    statusLbl.Text = "Status: " .. #gifts .. " presentes - indo no MEU"
                 else
                     statusLbl.Text = "Status: Presente grande caindo, aguardando abrir..."
                     if (tick() - horaEstado) > 45 then
@@ -2837,7 +2902,7 @@ task.spawn(function()
                 if (tick() - horaInicioColeta) > TEMPO_MAX_COLETA then
                     estadoEvento = "fim"
                     horaEstado = tick()
-                    statusLbl.Text = "Status: Tempo de coleta esgotado"
+                    statusLbl.Text = "Status: Janela de 15s fechou"
                     return
                 end
 
@@ -2858,7 +2923,7 @@ task.spawn(function()
                 if tentativasPegar >= MAX_TENTATIVAS_PEGAR then
                     estadoEvento = "fim"
                     horaEstado = tick()
-                    statusLbl.Text = "Status: Nao consegui pegar - presentes alheios"
+                    statusLbl.Text = "Status: Nao consegui pegar (1 gift por evento)"
                     return
                 end
 
@@ -2883,12 +2948,14 @@ task.spawn(function()
                 hrp.CFrame = paradoGift
                 hrp.AssemblyLinearVelocity = Vector3.zero
 
-                if alvo.meu then
-                    statusLbl.Text = "Status: MEU presente (dono) - segurando"
+                if alvo.meu and alvo.arcoIris then
+                    statusLbl.Text = "Status: MEU (arco-iris) - segurando"
+                elseif alvo.meu then
+                    statusLbl.Text = "Status: MEU (dono) - segurando"
                 elseif alvo.brilho then
-                    statusLbl.Text = "Status: MEU presente (brilho) - segurando"
+                    statusLbl.Text = "Status: MEU (brilho) - segurando"
                 else
-                    statusLbl.Text = "Status: Tentando (" .. (tentativasPegar + 1) .. "/" .. MAX_TENTATIVAS_PEGAR .. ") - segurando"
+                    statusLbl.Text = "Status: Tentando (" .. (tentativasPegar + 1) .. "/" .. MAX_TENTATIVAS_PEGAR .. ")"
                 end
 
                 tentativasPegar = tentativasPegar + 1
@@ -2901,7 +2968,7 @@ task.spawn(function()
                         task.spawn(AnalisarTudo)
                     end
                 else
-                    task.wait(0.2)
+                    task.wait(0.15)
                 end
                 return
             end
@@ -2917,12 +2984,11 @@ task.spawn(function()
 
                 raridadeAtual = RaridadeDoGift(gift.Name)
 
-                -- raridade cheia: abre em vez de guardar
                 if Config.AbrirSeCheio and (Config.GiftsPorRaridade[raridadeAtual] or 0) >= CAPACIDADE_POR_RARIDADE then
                     estadoEvento = "abrir"
                     horaEstado = tick()
                     tentativasAbrir = 0
-                    statusLbl.Text = "Status: " .. raridadeAtual .. " cheio (" .. CAPACIDADE_POR_RARIDADE .. ") - abrindo o presente"
+                    statusLbl.Text = "Status: " .. raridadeAtual .. " cheio - abrindo"
                     return
                 end
 
@@ -2936,14 +3002,14 @@ task.spawn(function()
                 if GuardarPresente(etapa, raridadeAtual) then
                     estadoEvento = "fim"
                     horaEstado = tick()
-                    statusLbl.Text = "Status: Guardado! (" .. Config.GiftsGuardados .. " total)"
+                    statusLbl.Text = "Status: Guardado! (" .. Config.GiftsGuardados .. ")"
                 elseif tentativasGuardar >= MAX_TENTATIVAS_GUARDAR then
                     FecharDialogo()
                     if Config.AbrirSeCheio then
                         estadoEvento = "abrir"
                         horaEstado = tick()
                         tentativasAbrir = 0
-                        statusLbl.Text = "Status: Nao coube guardar - abrindo"
+                        statusLbl.Text = "Status: Nao coube - abrindo"
                     else
                         estadoEvento = "fim"
                         horaEstado = tick()
@@ -2994,18 +3060,18 @@ task.spawn(function()
 
             if estadoEvento == "abrir" then
                 tentativasAbrir = tentativasAbrir + 1
-                statusLbl.Text = "Status: Abrindo presente (" .. tentativasAbrir .. "/" .. MAX_TENTATIVAS_ABRIR .. ")"
+                statusLbl.Text = "Status: Abrindo (" .. tentativasAbrir .. "/" .. MAX_TENTATIVAS_ABRIR .. ")"
 
                 local fruta = AbrirPresente(raridadeAtual)
                 if fruta then
                     frutaPendente = fruta
                     estadoEvento = "guardarFruta"
                     horaEstado = tick()
-                    statusLbl.Text = "Status: Saiu " .. fruta.Name .. " - guardando fruta"
+                    statusLbl.Text = "Status: Saiu " .. fruta.Name
                 elseif tentativasAbrir >= MAX_TENTATIVAS_ABRIR then
                     estadoEvento = "fim"
                     horaEstado = tick()
-                    statusLbl.Text = "Status: Nao consegui abrir - presente na mochila"
+                    statusLbl.Text = "Status: Nao abriu - ficou na mochila"
                 else
                     task.wait(0.5)
                 end
@@ -3020,21 +3086,22 @@ task.spawn(function()
                 end
 
                 if GuardarFruta(frutaPendente) then
-                    estadoEvento = "fim"
-                    horaEstado = tick()
                     statusLbl.Text = "Status: Fruta guardada! (" .. Config.FrutasGuardadas .. ")"
                 else
-                    estadoEvento = "fim"
-                    horaEstado = tick()
                     statusLbl.Text = "Status: Fruta repetida - dropada"
                 end
                 frutaPendente = nil
+                estadoEvento = "fim"
+                horaEstado = tick()
                 return
             end
 
             if estadoEvento == "fim" then
                 statusLbl.Text = "Status: Ciclo concluido - voltando ao farm"
                 if (tick() - horaEstado) > 2 then
+                    task.spawn(function()
+                        SincronizarContagens(true)
+                    end)
                     SairEvento("Status: Voltando ao farm")
                 end
                 return
