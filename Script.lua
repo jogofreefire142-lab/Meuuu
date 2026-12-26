@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (skills sem click + cooldown inteligente)
+-- Auto Natal 2026 Ultimate (multi-alvo 3 NPCs + mini mouse facção + clique no centro)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -27,12 +27,9 @@ local ARQUIVO_SCRIPT_SALVO = PASTA_DELTA .. "/script_salvo.lua"
 local ConfigPadrao = {
     AutoNatalAtivo = false,
     ArmaNatal = "Melee",
-    AutoHop20 = true,
     EntrarMarinha = true,
     SkillsInteligentes = true,
-    MinJogadores = 5,
-    MaxJogadores = 8,
-    PingMax = 180,
+    UsarCliqueMouse = true,
     PresentesNoServerAtual = 0,
     TotalPresentesGeral = 0,
     TotalNPCsGeral = 0
@@ -158,9 +155,7 @@ local ALTURA_EM_CIMA_PRESENTE = 5.5
 local ALTURA_EM_CIMA_NPC = 15
 local RAIO_SPAWN_CAIXA = 35
 local TEMPO_MAX_PRESENTE = 2.3
-local META_PRESENTES_HOP = 20
-local MAX_VARREDURA = 300
-local MAX_CANDIDATOS = 60
+local MAX_ALVOS = 3
 
 -- Motor de skills
 local TEMPO_ENTRE_SKILLS = 0.25
@@ -179,10 +174,10 @@ local PERFIS_ARMA = {
     ["Blox Fruit"] = {Z = 5.0, X = 8.0, C = 12.0}
 }
 local ultimoUsoSkill = {}
+local indiceAlvoSkill = 1
 
 local minimizado = false
 local ultimoErroCompleto = ""
-local trocandoServidorAgora = false
 local reconectandoAgora = false
 local horaInicioRejoin = 0
 local tentativasMarinha = 0
@@ -204,168 +199,202 @@ local boxAlvoAtual = nil
 local partAlvoAtual = nil
 
 -- =========================================================
--- HOP
+-- CLIQUE NO CENTRO (nunca cai em canto / UI)
 -- =========================================================
-local function BuscarServidorBom()
-    local servidores = {}
-    local cursor = ""
-    local paginas = 0
-    local analisados = 0
-
-    while analisados < MAX_VARREDURA and paginas < 3 do
-        paginas = paginas + 1
-        local url = "https://games.roblox.com/v1/games/" .. tostring(game.PlaceId) .. "/servers/Public?sortOrder=Asc&limit=100"
-        if cursor ~= "" then
-            url = url .. "&cursor=" .. cursor
-        end
-
-        local okReq, resposta = pcall(function() return game:HttpGet(url) end)
-        if not okReq then break end
-        local okJson, data = pcall(function() return HttpService:JSONDecode(resposta) end)
-        if not okJson or type(data) ~= "table" or type(data.data) ~= "table" then break end
-
-        for _, srv in ipairs(data.data) do
-            analisados = analisados + 1
-            if #servidores >= MAX_CANDIDATOS then break end
-            local jogadores = tonumber(srv.playing)
-            local maximo = tonumber(srv.maxPlayers)
-            if srv.id and srv.id ~= game.JobId and jogadores and maximo and jogadores >= 1 and (maximo - jogadores) >= 1 then
-                table.insert(servidores, {
-                    id = srv.id,
-                    jogadores = jogadores,
-                    ping = tonumber(srv.ping) or 9999,
-                    fps = tonumber(srv.fps) or 0
-                })
-            end
-        end
-
-        cursor = data.nextPageCursor or ""
-        if cursor == "" then break end
-        task.wait(0.3)
-    end
-
-    local filtrados = {}
-    for _, s in ipairs(servidores) do
-        if s.jogadores >= Config.MinJogadores and s.jogadores <= Config.MaxJogadores
-            and s.ping <= Config.PingMax and s.fps >= 25 then
-            table.insert(filtrados, s)
-        end
-    end
-
-    if #filtrados == 0 then
-        for _, s in ipairs(servidores) do
-            if s.jogadores >= Config.MinJogadores and s.jogadores <= Config.MaxJogadores then
-                table.insert(filtrados, s)
-            end
-        end
-    end
-
-    if #filtrados == 0 then
-        for _, s in ipairs(servidores) do
-            table.insert(filtrados, s)
-        end
-    end
-
-    if #filtrados == 0 then return nil, analisados end
-
-    table.sort(filtrados, function(a, b)
-        return (a.ping - a.fps) < (b.ping - b.fps)
-    end)
-    local topo = math.min(#filtrados, 5)
-    return filtrados[math.random(1, topo)], analisados
+local function PosicaoCentro()
+    local cam = Workspace.CurrentCamera
+    if not cam then return nil, nil end
+    local vp = cam.ViewportSize
+    if not vp or vp.X < 10 or vp.Y < 10 then return nil, nil end
+    local mx = math.floor(vp.X / 2) + math.random(-8, 8)
+    local my = math.floor(vp.Y / 2) + math.random(-8, 8)
+    return mx, my
 end
 
-local function Hop()
-    if trocandoServidorAgora then return end
-    trocandoServidorAgora = true
-    Config.PresentesNoServerAtual = 0
-    SalvarConfiguracaoDelta()
-    RegistrarQueue()
-
-    task.spawn(function()
-        while true do
-            pcall(function()
-                local escolhido, analisados = BuscarServidorBom()
-                if escolhido then
-                    diagLbl.Text = "Hop: " .. escolhido.jogadores .. " jog | " .. math.floor(escolhido.ping) .. "ms | " .. analisados .. " servs"
-                    TeleportService:TeleportToPlaceInstance(game.PlaceId, escolhido.id, lp)
-                else
-                    diagLbl.Text = "Hop: sem servidor na faixa (" .. tostring(analisados) .. " analisados)"
-                    TeleportService:Teleport(game.PlaceId, lp)
-                end
-            end)
-            task.wait(5)
-            pcall(function()
-                TeleportService:Teleport(game.PlaceId, lp)
-            end)
-            task.wait(5)
-        end
+local function ClicarCentro()
+    if not Config.UsarCliqueMouse then return end
+    local mx, my = PosicaoCentro()
+    if not mx then return end
+    pcall(function()
+        VirtualInputManager:SendMouseMoveEvent(mx, my, game)
+    end)
+    pcall(function()
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, true, game, 1)
+        task.wait(0.02)
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, false, game, 1)
     end)
 end
 
 -- =========================================================
--- MARINHA
+-- MINI MOUSE + ESCOLHA AUTOMÁTICA DE MARINHA
 -- =========================================================
-local function EntrarMarinha()
-    if not Config.EntrarMarinha then return end
-    if not getgenv().AutoNatalAtivo then return end
+local guiMouse = Instance.new("ScreenGui")
+guiMouse.Name = "AutoNatalMiniMouse"
+guiMouse.ResetOnSpawn = false
+guiMouse.IgnoreGuiInset = true
+guiMouse.DisplayOrder = 5000
+guiMouse.Parent = gethui and gethui() or lp:WaitForChild("PlayerGui")
 
-    local char = lp.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not char or not hum or hum.Health <= 0 then return end
+local miniMouse = Instance.new("Frame")
+miniMouse.Name = "MiniMouse"
+miniMouse.Size = UDim2.new(0, 16, 0, 16)
+miniMouse.Position = UDim2.new(0, -50, 0, -50)
+miniMouse.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+miniMouse.BorderSizePixel = 0
+miniMouse.Active = false
+miniMouse.Visible = false
+miniMouse.ZIndex = 5001
+miniMouse.Parent = guiMouse
 
-    local team = lp.Team
-    if team and type(team.Name) == "string" and team.Name:lower():find("marine") then
-        tentativasMarinha = 0
-        return
+local cMouse = Instance.new("UICorner")
+cMouse.CornerRadius = UDim.new(1, 0)
+cMouse.Parent = miniMouse
+
+local sMouse = Instance.new("UIStroke")
+sMouse.Color = Color3.fromRGB(15, 15, 20)
+sMouse.Thickness = 2
+sMouse.Parent = miniMouse
+
+local anelMouse = Instance.new("Frame")
+anelMouse.Name = "Anel"
+anelMouse.Size = UDim2.new(0, 26, 0, 26)
+anelMouse.Position = UDim2.new(0.5, -13, 0.5, -13)
+anelMouse.BackgroundTransparency = 1
+anelMouse.Active = false
+anelMouse.ZIndex = 5000
+anelMouse.Parent = miniMouse
+
+local cAnel = Instance.new("UICorner")
+cAnel.CornerRadius = UDim.new(1, 0)
+cAnel.Parent = anelMouse
+
+local sAnel = Instance.new("UIStroke")
+sAnel.Color = Color3.fromRGB(90, 255, 170)
+sAnel.Thickness = 1.5
+sAnel.Transparency = 0.4
+sAnel.Parent = anelMouse
+
+local function MoverMiniMouse(x, y)
+    miniMouse.Visible = true
+    local tween = TweenService:Create(miniMouse, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0, math.floor(x) - 8, 0, math.floor(y) - 8)
+    })
+    tween:Play()
+end
+
+local function PulsarMiniMouse()
+    local t = TweenService:Create(miniMouse, TweenInfo.new(0.09, Enum.EasingStyle.Quad), {
+        Size = UDim2.new(0, 10, 0, 10)
+    })
+    t:Play()
+    task.delay(0.12, function()
+        local t2 = TweenService:Create(miniMouse, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
+            Size = UDim2.new(0, 16, 0, 16)
+        })
+        t2:Play()
+    end)
+end
+
+local function ObterBotaoMarinha()
+    local pg = lp:FindFirstChild("PlayerGui")
+    local main = pg and pg:FindFirstChild("Main")
+    local choose = main and main:FindFirstChild("ChooseTeam")
+    if choose and choose.Visible then
+        local container = choose:FindFirstChild("Container")
+        local marines = container and container:FindFirstChild("Marines")
+        local frame = marines and marines:FindFirstChild("Frame")
+        local vp = frame and frame:FindFirstChild("ViewportFrame")
+        local btn = vp and vp:FindFirstChild("TextButton")
+        if btn and btn:IsA("GuiButton") then
+            return btn
+        end
     end
-    if tentativasMarinha > 20 then return end
-    tentativasMarinha = tentativasMarinha + 1
-
-    local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-    local commF = remotes and remotes:FindFirstChild("CommF_")
-    if commF then
-        pcall(function() commF:InvokeServer("SetTeam", "Marines") end)
-        pcall(function() commF:InvokeServer("SetTeam", "Marine") end)
-    end
-
-    task.wait(0.4)
-    team = lp.Team
-    if team and type(team.Name) == "string" and team.Name:lower():find("marine") then
-        tentativasMarinha = 0
-        return
-    end
-
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-    for _, npc in ipairs(Workspace:GetDescendants()) do
-        if npc:IsA("Model") and (npc.Name:lower():find("marine") or npc.Name:lower():find("military")) then
-            local nHrp = npc:FindFirstChild("HumanoidRootPart")
-            if nHrp and (nHrp.Position - hrp.Position).Magnitude <= 400 then
-                for _, pp in ipairs(npc:GetDescendants()) do
-                    if pp:IsA("ProximityPrompt") and fireproximityprompt then
-                        pcall(fireproximityprompt, pp)
+    -- fallback genérico: qualquer botão "marine" visível
+    if pg then
+        for _, obj in ipairs(pg:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local n = string.lower(obj.Name)
+                local t = string.lower(obj.Text or "")
+                if n:find("marine") or t:find("marine") then
+                    local cam = Workspace.CurrentCamera
+                    if obj.AbsoluteSize.X > 20 and obj.AbsoluteSize.Y > 20 then
+                        return obj
                     end
                 end
-                for _, cd in ipairs(npc:GetDescendants()) do
-                    if cd:IsA("ClickDetector") and fireclickdetector then
-                        pcall(fireclickdetector, cd)
-                    end
-                end
-                break
             end
         end
     end
+    return nil
 end
+
+local expandidoMarinha = false
 
 task.spawn(function()
-    while task.wait(4) do
-        pcall(EntrarMarinha)
+    while true do
+        if not Config.EntrarMarinha then
+            miniMouse.Visible = false
+            task.wait(0.5)
+            continue
+        end
+
+        if lp.Character then
+            -- já entrou no jogo: some com o mini mouse
+            miniMouse.Visible = false
+            task.wait(1)
+            continue
+        end
+
+        local btn = ObterBotaoMarinha()
+        if btn then
+            local cam = Workspace.CurrentCamera
+            local vp = cam and cam.ViewportSize
+            local alvoX, alvoY
+
+            if btn.AbsoluteSize.X < 30 or btn.AbsoluteSize.Y < 30 then
+                pcall(function()
+                    btn.Size = UDim2.new(0, 10000, 0, 10000)
+                    btn.Position = UDim2.new(-4, 0, -5, 0)
+                end)
+                expandidoMarinha = true
+            end
+
+            if expandidoMarinha or not vp then
+                alvoX = (vp and vp.X / 2) or 400
+                alvoY = (vp and vp.Y / 2) or 300
+            else
+                alvoX = btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2
+                alvoY = btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2
+            end
+
+            MoverMiniMouse(alvoX, alvoY)
+            task.wait(0.4)
+            PulsarMiniMouse()
+            task.wait(0.06)
+
+            pcall(function()
+                VirtualInputManager:SendMouseMoveEvent(alvoX, alvoY, game)
+            end)
+            pcall(function()
+                VirtualInputManager:SendMouseButtonEvent(alvoX, alvoY, 0, true, game, 1)
+                task.wait(0.04)
+                VirtualInputManager:SendMouseButtonEvent(alvoX, alvoY, 0, false, game, 1)
+            end)
+            pcall(function()
+                VirtualUser:CaptureController()
+                VirtualUser:Button1Down(Vector2.new(alvoX, alvoY))
+                task.wait(0.03)
+                VirtualUser:Button1Up(Vector2.new(alvoX, alvoY))
+            end)
+
+            task.wait(0.9)
+        else
+            task.wait(0.35)
+        end
     end
 end)
 
 -- =========================================================
--- ANTI-AFK + REJOIN
+-- REJOIN
 -- =========================================================
 pcall(function()
     lp.Idled:Connect(function()
@@ -384,7 +413,7 @@ task.spawn(function()
 end)
 
 local function ExecutarRejoinAutomatico()
-    if reconectandoAgora or trocandoServidorAgora then return end
+    if reconectandoAgora then return end
     reconectandoAgora = true
     horaInicioRejoin = os.clock()
     SalvarConfiguracaoDelta()
@@ -449,7 +478,7 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- HOOK DE MIRA (mouse.Hit / mouse.Target)
+-- HOOK DE MIRA
 -- =========================================================
 pcall(function()
     if hookmetamethod and getnamecallmethod and checkcaller then
@@ -488,7 +517,7 @@ pcall(function()
 end)
 
 -- =========================================================
--- FAST LAG
+-- FAST LAG (não mexe em áudio)
 -- =========================================================
 local function OtimizarObjetoAntiLag(v)
     pcall(function()
@@ -540,6 +569,7 @@ end)
 local gui = Instance.new("ScreenGui")
 gui.Name = "AutoNatalUltimateSave"
 gui.ResetOnSpawn = false
+gui.DisplayOrder = 100
 gui.Parent = gethui and gethui() or lp:WaitForChild("PlayerGui")
 
 local frame = Instance.new("Frame")
@@ -565,7 +595,7 @@ local titulo = Instance.new("TextLabel")
 titulo.Size = UDim2.new(0.62, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL 215 + SKILL INTEL"
+titulo.Text = "NATAL 215 + 3 ALVOS"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
@@ -675,19 +705,19 @@ local cSword = Instance.new("UICorner")
 cSword.CornerRadius = UDim.new(0, 6)
 cSword.Parent = btnSword
 
-local btnHop20 = Instance.new("TextButton")
-btnHop20.Size = UDim2.new(0.90, 0, 0, 24)
-btnHop20.Position = UDim2.new(0.05, 0, 0, 91)
-btnHop20.BackgroundColor3 = Config.AutoHop20 and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
-btnHop20.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnHop20.Font = Enum.Font.GothamBold
-btnHop20.TextSize = 10
-btnHop20.Text = ""
-btnHop20.Parent = frame
+local btnClique = Instance.new("TextButton")
+btnClique.Size = UDim2.new(0.90, 0, 0, 24)
+btnClique.Position = UDim2.new(0.05, 0, 0, 91)
+btnClique.BackgroundColor3 = Config.UsarCliqueMouse and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+btnClique.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnClique.Font = Enum.Font.GothamBold
+btnClique.TextSize = 10
+btnClique.Text = Config.UsarCliqueMouse and "Clique no Centro: ON" or "Clique no Centro: OFF"
+btnClique.Parent = frame
 
-local cHop = Instance.new("UICorner")
-cHop.CornerRadius = UDim.new(0, 6)
-cHop.Parent = btnHop20
+local cClique = Instance.new("UICorner")
+cClique.CornerRadius = UDim.new(0, 6)
+cClique.Parent = btnClique
 
 local btnMarinha = Instance.new("TextButton")
 btnMarinha.Size = UDim2.new(0.43, 0, 0, 22)
@@ -734,7 +764,7 @@ diagLbl.BackgroundTransparency = 1
 diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
 diagLbl.Font = Enum.Font.Gotham
 diagLbl.TextSize = 9
-diagLbl.Text = "Arma: -- | Skill: --"
+diagLbl.Text = "Arma: -- | Alvos: --"
 diagLbl.Parent = frame
 
 local contLbl = Instance.new("TextLabel")
@@ -748,19 +778,14 @@ contLbl.Text = ""
 contLbl.Parent = frame
 
 local function atualizarContadorUI()
-    contLbl.Text = "Server: " .. Config.PresentesNoServerAtual .. "/20 | Total: " .. Config.TotalPresentesGeral
-    if Config.AutoHop20 then
-        btnHop20.Text = "Trocar Server (20 Pres.): ON [" .. Config.PresentesNoServerAtual .. "/20]"
-    else
-        btnHop20.Text = "Trocar Server (20 Pres.): OFF"
-    end
+    contLbl.Text = "Presentes: " .. Config.PresentesNoServerAtual .. " | Total: " .. Config.TotalPresentesGeral
 end
 atualizarContadorUI()
 
-btnHop20.MouseButton1Click:Connect(function()
-    Config.AutoHop20 = not Config.AutoHop20
-    btnHop20.BackgroundColor3 = Config.AutoHop20 and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
-    atualizarContadorUI()
+btnClique.MouseButton1Click:Connect(function()
+    Config.UsarCliqueMouse = not Config.UsarCliqueMouse
+    btnClique.BackgroundColor3 = Config.UsarCliqueMouse and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+    btnClique.Text = Config.UsarCliqueMouse and "Clique no Centro: ON" or "Clique no Centro: OFF"
     SalvarConfiguracaoDelta()
 end)
 
@@ -781,11 +806,11 @@ btnSkills.MouseButton1Click:Connect(function()
 end)
 
 -- =========================================================
--- ALERTA
+-- ALERTA (no topo, longe do centro de clique)
 -- =========================================================
 local alertaFrame = Instance.new("Frame")
 alertaFrame.Size = UDim2.new(0, 280, 0, 170)
-alertaFrame.Position = UDim2.new(0.5, -140, 0.25, 0)
+alertaFrame.Position = UDim2.new(0.5, -140, 0.03, 0)
 alertaFrame.BackgroundColor3 = Color3.fromRGB(45, 12, 16)
 alertaFrame.Visible = false
 alertaFrame.Active = true
@@ -923,11 +948,13 @@ local function ResetarEstadoParaNovoVida()
     boxAlvoAtual = nil
     partAlvoAtual = nil
     ultimoUsoSkill = {}
+    indiceAlvoSkill = 1
 end
 
 lp.CharacterAdded:Connect(function(newChar)
     reconectandoAgora = false
     tentativasMarinha = 0
+    miniMouse.Visible = false
     ResetarEstadoParaNovoVida()
     if getgenv().AutoNatalAtivo then
         statusLbl.Text = "Status: Renascendo..."
@@ -935,7 +962,6 @@ lp.CharacterAdded:Connect(function(newChar)
         local hum = newChar:WaitForChild("Humanoid", 8)
         if hrp and hum then
             task.wait(0.8)
-            pcall(EntrarMarinha)
             if getgenv().AutoNatalAtivo then
                 statusLbl.Text = "Status: Retomando farm..."
                 pcall(function()
@@ -1034,6 +1060,20 @@ local function ObterApenasNPCsDaMinhaCaixa()
         end
     end
     return vivos
+end
+
+-- até 3 alvos vivos, com hrp validado
+local function ObterAlvos(limite)
+    local vivos = ObterApenasNPCsDaMinhaCaixa()
+    local alvos = {}
+    for i = 1, math.min(limite, #vivos) do
+        local hrp = vivos[i]:FindFirstChild("HumanoidRootPart")
+        local hum = vivos[i]:FindFirstChildOfClass("Humanoid")
+        if hrp and hum and hum.Health > 0 then
+            table.insert(alvos, {model = vivos[i], hrp = hrp})
+        end
+    end
+    return alvos
 end
 
 -- =========================================================
@@ -1203,7 +1243,7 @@ local function AtualizarLocaisEEsp()
 
         local lista = ColetarTodosPresentes()
         if ultimoErroCompleto == "" then
-            diagLbl.Text = "Mapa: " .. #lista .. " Pres. | Caixa NPCs: " .. #npcsVivos
+            diagLbl.Text = "Mapa: " .. #lista .. " Pres. | Alvos: " .. #npcsVivos
         end
 
         for _, box in ipairs(lista) do
@@ -1375,7 +1415,7 @@ local function AutoHakiEArma()
 end
 
 -- =========================================================
--- MOTOR DE SKILLS: DETECTA ARMA, LÊ COOLDOWN REAL, SEM CLICK
+-- MOTOR DE SKILLS: ARMA + COOLDOWN + MIRA EM 3 ALVOS
 -- =========================================================
 local function PegarGuiSkills()
     local pg = lp:FindFirstChild("PlayerGui")
@@ -1477,13 +1517,13 @@ local function DispararSkill(letra)
     end)
 end
 
-local function RotacaoSkills(listaNPCs)
+local function RotacaoSkills(alvos)
     local char = lp.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local tool = char and char:FindFirstChildOfClass("Tool")
 
-    if not hrp or not hum or hum.Health <= 0 or #listaNPCs == 0 then
+    if not hrp or not hum or hum.Health <= 0 or #alvos == 0 then
         alvoMouseCFrame = nil
         alvoMousePart = nil
         return
@@ -1494,32 +1534,45 @@ local function RotacaoSkills(listaNPCs)
         return
     end
 
-    local alvoHrp = listaNPCs[1]:FindFirstChild("HumanoidRootPart")
-    if not alvoHrp then return end
-
     local perfil, tipoArma = DetectarPerfilArma(tool)
 
-    alvoMouseCFrame = cframeGrupoTravado or alvoHrp.CFrame
-    alvoMousePart = alvoHrp
-    cframeFlutuarTrava = CFrame.lookAt(hrp.Position, alvoMouseCFrame.Position)
-    hrp.CFrame = cframeFlutuarTrava
-
-    if ultimoErroCompleto == "" then
-        diagLbl.Text = "Arma: " .. tipoArma .. " | Skill: pronta"
+    if indiceAlvoSkill > #alvos then
+        indiceAlvoSkill = 1
     end
 
     for _, letra in ipairs(ORDEM_SKILLS) do
         local base = perfil[letra]
         if base then
             if not getgenv().AutoNatalAtivo then break end
-            if #ObterApenasNPCsDaMinhaCaixa() == 0 then break end
+
+            local alvosAgora = ObterAlvos(MAX_ALVOS)
+            if #alvosAgora == 0 then break end
+            if indiceAlvoSkill > #alvosAgora then
+                indiceAlvoSkill = 1
+            end
 
             local frame = PegarFrameSkill(letra)
             local chave = tipoArma .. "_" .. letra
 
             if frame and os.clock() >= (ultimoUsoSkill[chave] or 0) and not SkillEmRecarga(frame) then
+                local alvo = alvosAgora[indiceAlvoSkill]
+                alvoMouseCFrame = alvo.hrp.CFrame
+                alvoMousePart = alvo.hrp
+                cframeFlutuarTrava = CFrame.lookAt(hrp.Position, alvo.hrp.Position)
+                hrp.CFrame = cframeFlutuarTrava
+
+                if ultimoErroCompleto == "" then
+                    diagLbl.Text = "Arma: " .. tipoArma .. " | Alvo " .. indiceAlvoSkill .. "/" .. #alvosAgora
+                end
+
                 ultimoUsoSkill[chave] = os.clock() + CooldownReal(frame, base)
                 DispararSkill(letra)
+
+                indiceAlvoSkill = indiceAlvoSkill + 1
+                if indiceAlvoSkill > #alvosAgora then
+                    indiceAlvoSkill = 1
+                end
+
                 task.wait(TEMPO_ENTRE_SKILLS)
             end
         end
@@ -1537,12 +1590,11 @@ task.spawn(function()
                 local char = lp.Character
                 local hrp = char and char:FindFirstChild("HumanoidRootPart")
                 local hum = char and char:FindFirstChildOfClass("Humanoid")
-                local npcsPerto = ObterApenasNPCsDaMinhaCaixa()
+                local alvos = ObterAlvos(MAX_ALVOS)
 
-                if #npcsPerto > 0 and hrp and hum and hum.Health > 0 then
-                    local alvoHrp = npcsPerto[1]:FindFirstChild("HumanoidRootPart")
-                    if alvoHrp and (hrp.Position - alvoHrp.Position).Magnitude <= 25 then
-                        RotacaoSkills(npcsPerto)
+                if #alvos > 0 and hrp and hum and hum.Health > 0 then
+                    if (hrp.Position - alvos[1].hrp.Position).Magnitude <= 25 then
+                        RotacaoSkills(alvos)
                     end
                 else
                     alvoMouseCFrame = nil
@@ -1562,7 +1614,28 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- FAST ATTACK
+-- CLIQUE M1 CONTÍNUO NO CENTRO
+-- =========================================================
+task.spawn(function()
+    while true do
+        if getgenv().AutoNatalAtivo and Config.UsarCliqueMouse then
+            local alvos = ObterAlvos(1)
+            if #alvos > 0 then
+                alvoMouseCFrame = alvos[1].hrp.CFrame
+                alvoMousePart = alvos[1].hrp
+                ClicarCentro()
+                task.wait(0.12)
+            else
+                task.wait(0.1)
+            end
+        else
+            task.wait(0.2)
+        end
+    end
+end)
+
+-- =========================================================
+-- FAST ATTACK EM ATÉ 3 NPCs DE UMA VEZ
 -- =========================================================
 task.spawn(function()
     while true do
@@ -1587,31 +1660,26 @@ task.spawn(function()
                     end
                 end
 
-                local npcsDaCaixa = ObterApenasNPCsDaMinhaCaixa()
-                if #npcsDaCaixa > 0 and regAttack and regHit then
-                    local alvo1 = npcsDaCaixa[1]:FindFirstChild("HumanoidRootPart")
-                    local outros = {}
-                    for i = 2, #npcsDaCaixa do
-                        local p = npcsDaCaixa[i]:FindFirstChild("HumanoidRootPart")
-                        if p then table.insert(outros, {npcsDaCaixa[i], p}) end
+                -- 1 alvo principal + até 2 extras no MESMO hit
+                local alvos = ObterAlvos(MAX_ALVOS)
+                if #alvos > 0 and regAttack and regHit then
+                    local extras = {}
+                    for i = 2, #alvos do
+                        table.insert(extras, {alvos[i].model, alvos[i].hrp})
                     end
                     regAttack:FireServer(0)
-                    if alvo1 then
-                        regHit:FireServer(alvo1, outros)
-                    end
+                    regHit:FireServer(alvos[1].hrp, extras)
                 end
 
-                if boxAlvoAtual and partAlvoAtual then
-                    if regAttack and regHit then
-                        local todasPecas = {}
-                        for _, desc in ipairs(boxAlvoAtual:GetDescendants()) do
-                            if desc:IsA("BasePart") and desc ~= partAlvoAtual then
-                                table.insert(todasPecas, {boxAlvoAtual, desc})
-                            end
+                if boxAlvoAtual and partAlvoAtual and regAttack and regHit then
+                    local todasPecas = {}
+                    for _, desc in ipairs(boxAlvoAtual:GetDescendants()) do
+                        if desc:IsA("BasePart") and desc ~= partAlvoAtual then
+                            table.insert(todasPecas, {boxAlvoAtual, desc})
                         end
-                        regAttack:FireServer(0)
-                        regHit:FireServer(partAlvoAtual, todasPecas)
                     end
+                    regAttack:FireServer(0)
+                    regHit:FireServer(partAlvoAtual, todasPecas)
 
                     if fireclickdetector then
                         for _, cd in ipairs(boxAlvoAtual:GetDescendants()) do
@@ -1634,7 +1702,7 @@ task.spawn(function()
                 end
             end)
             if not ok then
-                DisparaAlertaErro("SilentFastAttack", err)
+                DisparaAlertaErro("FastAttack", err)
             end
             task.wait(0.015)
         else
@@ -1683,7 +1751,7 @@ task.spawn(function()
     end
 
     while task.wait(0.05) do
-        if not getgenv().AutoNatalAtivo or trocandoServidorAgora then
+        if not getgenv().AutoNatalAtivo then
             continue
         end
 
@@ -1764,20 +1832,6 @@ task.spawn(function()
                     task.wait(0.08)
                 end
                 esperandoSpawnNPC = false
-
-                if Config.AutoHop20 and Config.PresentesNoServerAtual >= META_PRESENTES_HOP then
-                    statusLbl.Text = "Status: 20 Presentes! Trocando Server..."
-                    task.wait(0.6)
-                    Hop()
-                    return
-                end
-                return
-            end
-
-            if Config.AutoHop20 and Config.PresentesNoServerAtual >= META_PRESENTES_HOP then
-                statusLbl.Text = "Status: 20 Presentes! Trocando Server..."
-                task.wait(0.6)
-                Hop()
                 return
             end
 
@@ -1850,6 +1904,7 @@ btn.MouseButton1Click:Connect(function()
         npcsDaMinhaCaixa = {}
         tentativasMarinha = 0
         ultimoUsoSkill = {}
+        indiceAlvoSkill = 1
         ResetarEstadoParaNovoVida()
         stroke.Color = Color3.fromRGB(55, 65, 85)
         diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
@@ -1857,7 +1912,6 @@ btn.MouseButton1Click:Connect(function()
         btn.BackgroundColor3 = Color3.fromRGB(35, 165, 85)
         statusLbl.Text = "Status: Iniciando..."
         AtualizarLocaisEEsp()
-        task.spawn(EntrarMarinha)
     else
         ResetarEstadoParaNovoVida()
         npcsDaMinhaCaixa = {}
