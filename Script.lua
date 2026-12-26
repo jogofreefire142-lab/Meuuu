@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (skills originais + multi-alvo 3 NPCs + mini mouse facção + otimização ativa)
+-- Auto Natal 2026 Ultimate (skills originais + hit em TODOS os NPCs + mini mouse indicador + otimização ativa)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -26,7 +26,6 @@ local ARQUIVO_CONFIG = PASTA_DELTA .. "/config.json"
 local ConfigPadrao = {
     AutoNatalAtivo = false,
     ArmaNatal = "Melee",
-    EntrarMarinha = true,
     SkillsInteligentes = true,
     OtimizarJogo = true,
     PresentesNoServerAtual = 0,
@@ -81,15 +80,13 @@ local ALTURA_EM_CIMA_PRESENTE = 5.5
 local ALTURA_EM_CIMA_NPC = 15
 local RAIO_SPAWN_CAIXA = 35
 local TEMPO_MAX_PRESENTE = 2.3
-local MAX_ALVOS = 3
+local MAX_ALVOS = 30
 local LIMITE_ESP_OTIMIZADO = 45
 
 local minimizado = false
 local ultimoErroCompleto = ""
 local reconectandoAgora = false
 local horaInicioRejoin = 0
-local tentativasMarinha = 0
-local indiceAlvoSkill = 1
 
 local presentesAbertosCache = setmetatable({}, {__mode = "k"})
 local npcsDaMinhaCaixa = {}
@@ -108,7 +105,7 @@ local boxAlvoAtual = nil
 local partAlvoAtual = nil
 
 -- =========================================================
--- MINI MOUSE + ESCOLHA AUTOMÁTICA DE MARINHA
+-- MINI MOUSE (indicador visual de clique)
 -- =========================================================
 local guiMouse = Instance.new("ScreenGui")
 guiMouse.Name = "AutoNatalMiniMouse"
@@ -176,101 +173,6 @@ local function PulsarMiniMouse()
         t2:Play()
     end)
 end
-
-local function ObterBotaoMarinha()
-    local pg = lp:FindFirstChild("PlayerGui")
-    local main = pg and pg:FindFirstChild("Main")
-    local choose = main and main:FindFirstChild("ChooseTeam")
-    if choose and choose.Visible then
-        local container = choose:FindFirstChild("Container")
-        local marines = container and container:FindFirstChild("Marines")
-        local frame = marines and marines:FindFirstChild("Frame")
-        local vp = frame and frame:FindFirstChild("ViewportFrame")
-        local btn = vp and vp:FindFirstChild("TextButton")
-        if btn and btn:IsA("GuiButton") then
-            return btn
-        end
-    end
-    if pg then
-        for _, obj in ipairs(pg:GetDescendants()) do
-            if obj:IsA("GuiButton") and obj.Visible then
-                local n = string.lower(obj.Name)
-                local t = string.lower(obj.Text or "")
-                if n:find("marine") or t:find("marine") then
-                    if obj.AbsoluteSize.X > 20 and obj.AbsoluteSize.Y > 20 then
-                        return obj
-                    end
-                end
-            end
-        end
-    end
-    return nil
-end
-
-local expandidoMarinha = false
-
-task.spawn(function()
-    while true do
-        if not Config.EntrarMarinha then
-            miniMouse.Visible = false
-            task.wait(0.5)
-            continue
-        end
-
-        if lp.Character then
-            miniMouse.Visible = false
-            task.wait(1)
-            continue
-        end
-
-        local btn = ObterBotaoMarinha()
-        if btn then
-            local cam = Workspace.CurrentCamera
-            local vp = cam and cam.ViewportSize
-            local alvoX, alvoY
-
-            if btn.AbsoluteSize.X < 30 or btn.AbsoluteSize.Y < 30 then
-                pcall(function()
-                    btn.Size = UDim2.new(0, 10000, 0, 10000)
-                    btn.Position = UDim2.new(-4, 0, -5, 0)
-                end)
-                expandidoMarinha = true
-            end
-
-            if expandidoMarinha or not vp then
-                alvoX = (vp and vp.X / 2) or 400
-                alvoY = (vp and vp.Y / 2) or 300
-            else
-                alvoX = btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2
-                alvoY = btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2
-            end
-
-            MoverMiniMouse(alvoX, alvoY)
-            task.wait(0.4)
-            PulsarMiniMouse()
-            task.wait(0.06)
-
-            pcall(function()
-                VirtualInputManager:SendMouseMoveEvent(alvoX, alvoY, game)
-            end)
-            pcall(function()
-                VirtualInputManager:SendMouseButtonEvent(alvoX, alvoY, 0, true, game, 1)
-                task.wait(0.04)
-                VirtualInputManager:SendMouseButtonEvent(alvoX, alvoY, 0, false, game, 1)
-            end)
-            pcall(function()
-                VirtualUser:CaptureController()
-                VirtualUser:Button1Down(Vector2.new(alvoX, alvoY))
-                task.wait(0.03)
-                VirtualUser:Button1Up(Vector2.new(alvoX, alvoY))
-            end)
-
-            task.wait(0.9)
-        else
-            task.wait(0.35)
-        end
-    end
-end)
 
 -- =========================================================
 -- ANTI-AFK + REJOIN
@@ -574,7 +476,7 @@ gui.DisplayOrder = 100
 gui.Parent = gethui and gethui() or lp:WaitForChild("PlayerGui")
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 240, 0, 228)
+frame.Size = UDim2.new(0, 240, 0, 202)
 frame.Position = UDim2.new(0.04, 0, 0.18, 0)
 frame.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
 frame.BorderSizePixel = 0
@@ -593,34 +495,15 @@ stroke.Thickness = 1.5
 stroke.Parent = frame
 
 local titulo = Instance.new("TextLabel")
-titulo.Size = UDim2.new(0.68, 0, 0, 24)
+titulo.Size = UDim2.new(0.80, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL 215 + 3 ALVOS"
+titulo.Text = "NATAL 215 + TODOS ALVOS"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
 titulo.TextXAlignment = Enum.TextXAlignment.Left
 titulo.Parent = frame
-
-local btnRJ = Instance.new("TextButton")
-btnRJ.Size = UDim2.new(0, 26, 0, 20)
-btnRJ.Position = UDim2.new(1, -55, 0, 2)
-btnRJ.BackgroundColor3 = Color3.fromRGB(45, 95, 165)
-btnRJ.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnRJ.Font = Enum.Font.GothamBold
-btnRJ.TextSize = 9
-btnRJ.Text = "RJ"
-btnRJ.Parent = frame
-
-local cRJ = Instance.new("UICorner")
-cRJ.CornerRadius = UDim.new(0, 5)
-cRJ.Parent = btnRJ
-
-btnRJ.MouseButton1Click:Connect(function()
-    reconectandoAgora = false
-    ExecutarRejoinAutomatico()
-end)
 
 local btnMin = Instance.new("TextButton")
 btnMin.Size = UDim2.new(0, 22, 0, 20)
@@ -638,7 +521,7 @@ cMin.Parent = btnMin
 
 btnMin.MouseButton1Click:Connect(function()
     minimizado = not minimizado
-    frame.Size = minimizado and UDim2.new(0, 240, 0, 25) or UDim2.new(0, 240, 0, 228)
+    frame.Size = minimizado and UDim2.new(0, 240, 0, 25) or UDim2.new(0, 240, 0, 202)
     btnMin.Text = minimizado and "+" or "-"
 end)
 
@@ -684,23 +567,9 @@ local cSword = Instance.new("UICorner")
 cSword.CornerRadius = UDim.new(0, 6)
 cSword.Parent = btnSword
 
-local btnMarinha = Instance.new("TextButton")
-btnMarinha.Size = UDim2.new(0.43, 0, 0, 22)
-btnMarinha.Position = UDim2.new(0.05, 0, 0, 91)
-btnMarinha.BackgroundColor3 = Config.EntrarMarinha and Color3.fromRGB(35, 90, 175) or Color3.fromRGB(45, 48, 58)
-btnMarinha.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnMarinha.Font = Enum.Font.GothamBold
-btnMarinha.TextSize = 9
-btnMarinha.Text = Config.EntrarMarinha and "Marinha: ON" or "Marinha: OFF"
-btnMarinha.Parent = frame
-
-local cMar = Instance.new("UICorner")
-cMar.CornerRadius = UDim.new(0, 6)
-cMar.Parent = btnMarinha
-
 local btnSkills = Instance.new("TextButton")
-btnSkills.Size = UDim2.new(0.43, 0, 0, 22)
-btnSkills.Position = UDim2.new(0.52, 0, 0, 91)
+btnSkills.Size = UDim2.new(0.90, 0, 0, 22)
+btnSkills.Position = UDim2.new(0.05, 0, 0, 91)
 btnSkills.BackgroundColor3 = Config.SkillsInteligentes and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
 btnSkills.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnSkills.Font = Enum.Font.GothamBold
@@ -748,7 +617,7 @@ diagLbl.Parent = frame
 
 local contLbl = Instance.new("TextLabel")
 contLbl.Size = UDim2.new(0.92, 0, 0, 18)
-contLbl.Position = UDim2.new(0.04, 0, 0, 184)
+contLbl.Position = UDim2.new(0.04, 0, 0, 182)
 contLbl.BackgroundTransparency = 1
 contLbl.TextColor3 = Color3.fromRGB(190, 195, 210)
 contLbl.Font = Enum.Font.Gotham
@@ -761,17 +630,8 @@ local function atualizarContadorUI()
 end
 atualizarContadorUI()
 
-btnMarinha.MouseButton1Click:Connect(function()
-    Config.EntrarMarinha = not Config.EntrarMarinha
-    tentativasMarinha = 0
-    btnMarinha.BackgroundColor3 = Config.EntrarMarinha and Color3.fromRGB(35, 90, 175) or Color3.fromRGB(45, 48, 58)
-    btnMarinha.Text = Config.EntrarMarinha and "Marinha: ON" or "Marinha: OFF"
-    SalvarConfiguracaoDelta()
-end)
-
 btnSkills.MouseButton1Click:Connect(function()
     Config.SkillsInteligentes = not Config.SkillsInteligentes
-    indiceAlvoSkill = 1
     btnSkills.BackgroundColor3 = Config.SkillsInteligentes and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
     btnSkills.Text = Config.SkillsInteligentes and "Skills: ON" or "Skills: OFF"
     SalvarConfiguracaoDelta()
@@ -905,7 +765,6 @@ end)
 btnMelee.MouseButton1Click:Connect(function()
     getgenv().ArmaNatal = "Melee"
     Config.ArmaNatal = "Melee"
-    indiceAlvoSkill = 1
     btnMelee.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
     btnMelee.TextColor3 = Color3.fromRGB(255, 255, 255)
     btnSword.BackgroundColor3 = Color3.fromRGB(35, 38, 48)
@@ -916,7 +775,6 @@ end)
 btnSword.MouseButton1Click:Connect(function()
     getgenv().ArmaNatal = "Sword"
     Config.ArmaNatal = "Sword"
-    indiceAlvoSkill = 1
     btnSword.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
     btnSword.TextColor3 = Color3.fromRGB(255, 255, 255)
     btnMelee.BackgroundColor3 = Color3.fromRGB(35, 38, 48)
@@ -940,13 +798,10 @@ local function ResetarEstadoParaNovoVida()
     esperandoCaixaQuebrar = false
     boxAlvoAtual = nil
     partAlvoAtual = nil
-    indiceAlvoSkill = 1
 end
 
 lp.CharacterAdded:Connect(function(newChar)
     reconectandoAgora = false
-    tentativasMarinha = 0
-    miniMouse.Visible = false
     ResetarEstadoParaNovoVida()
     if getgenv().AutoNatalAtivo then
         statusLbl.Text = "Status: Renascendo..."
@@ -1057,7 +912,7 @@ end
 local function ObterAlvos(limite)
     local vivos = ObterApenasNPCsDaMinhaCaixa()
     local alvos = {}
-    for i = 1, math.min(limite, #vivos) do
+    for i = 1, math.min(limite or #vivos, #vivos) do
         local hrp = vivos[i]:FindFirstChild("HumanoidRootPart")
         local hum = vivos[i]:FindFirstChildOfClass("Humanoid")
         if hrp and hum and hum.Health > 0 then
@@ -1067,22 +922,36 @@ local function ObterAlvos(limite)
     return alvos
 end
 
--- escolhe o próximo alvo da rotação (1 -> 2 -> 3 -> 1)
-local function EscolherAlvo(lista)
-    if #lista == 0 then return nil end
-    if indiceAlvoSkill > #lista then
-        indiceAlvoSkill = 1
+-- =========================================================
+-- HIT EM TODOS OS NPCs DE UMA VEZ
+-- =========================================================
+local function DispararHitEmTodos()
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum or hum.Health <= 0 then return end
+
+    local modules = ReplicatedStorage:FindFirstChild("Modules")
+    local net = modules and modules:FindFirstChild("Net")
+    local regAttack = net and net:FindFirstChild("RE/RegisterAttack")
+    local regHit = net and net:FindFirstChild("RE/RegisterHit")
+    if not regAttack or not regHit then return end
+
+    local alvos = ObterAlvos(MAX_ALVOS)
+    if #alvos == 0 then return end
+
+    -- todos os NPCs vão como "extras" do MESMO hit
+    local extras = {}
+    for i = 2, #alvos do
+        table.insert(extras, {alvos[i].model, alvos[i].hrp})
     end
-    local alvo = lista[indiceAlvoSkill]
-    indiceAlvoSkill = indiceAlvoSkill + 1
-    if indiceAlvoSkill > #lista then
-        indiceAlvoSkill = 1
-    end
-    return alvo
+
+    regAttack:FireServer(0)
+    regHit:FireServer(alvos[1].hrp, extras)
 end
 
 -- =========================================================
--- BRING MOB + FREEZE
+-- BRING MOB + FREEZE (todos empilhados no mesmo ponto)
 -- =========================================================
 local function AplicarBringMobEStunReal(listaNPCs)
     if #listaNPCs == 0 then
@@ -1442,13 +1311,18 @@ local function AutoHakiEArma()
 end
 
 -- =========================================================
--- SKILLS (código original, mira rotacionando entre até 3 NPCs)
+-- SKILLS (mirando no grupo + hit em todos)
 -- =========================================================
 local function AcionarSkillCompleta(letra, keyCode, posAlvo)
     local cam = Workspace.CurrentCamera
     local screenPos = cam and cam:WorldToViewportPoint(posAlvo)
     local mx = (screenPos and screenPos.X) or 400
     local my = (screenPos and screenPos.Y) or 300
+
+    if screenPos then
+        MoverMiniMouse(mx, my)
+        PulsarMiniMouse()
+    end
 
     pcall(function()
         VirtualInputManager:SendMouseMoveEvent(mx, my, game)
@@ -1515,14 +1389,10 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
         return
     end
 
-    local primeiroAlvo = EscolherAlvo(listaNPCs)
-    local alvoHrp = primeiroAlvo and primeiroAlvo:FindFirstChild("HumanoidRootPart")
-    if not alvoHrp then return end
+    local refHrp = listaNPCs[1]:FindFirstChild("HumanoidRootPart")
+    if not refHrp then return end
 
-    alvoMouseCFrame = cframeGrupoTravado or alvoHrp.CFrame
-    alvoMousePart = alvoHrp
-    cframeFlutuarTrava = CFrame.lookAt(hrp.Position, alvoMouseCFrame.Position)
-    hrp.CFrame = cframeFlutuarTrava
+    local centro = cframeGrupoTravado or refHrp.CFrame
 
     local listaSkills = {
         {letra = "Z", code = Enum.KeyCode.Z},
@@ -1532,24 +1402,23 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
 
     for _, sk in ipairs(listaSkills) do
         if not getgenv().AutoNatalAtivo or hum.Health <= 0 then break end
+
         local vivosAgora = ObterApenasNPCsDaMinhaCaixa()
         if #vivosAgora == 0 then break end
 
         local tAtual = char:FindFirstChildOfClass("Tool")
         if not tAtual or tAtual.ToolTip ~= getgenv().ArmaNatal then break end
 
-        local alvoRodada = EscolherAlvo(vivosAgora)
-        local nHrp = alvoRodada and alvoRodada:FindFirstChild("HumanoidRootPart")
-        if nHrp then
-            alvoMouseCFrame = cframeGrupoTravado or nHrp.CFrame
-            alvoMousePart = nHrp
-            cframeFlutuarTrava = CFrame.lookAt(hrp.Position, alvoMouseCFrame.Position)
-            hrp.CFrame = cframeFlutuarTrava
+        -- mira no grupo inteiro (todos empilhados) -> a skill pega todos
+        local baseAlvo = cframeGrupoTravado or centro
+        alvoMouseCFrame = baseAlvo
+        alvoMousePart = refHrp
+        cframeFlutuarTrava = CFrame.lookAt(hrp.Position, baseAlvo.Position)
+        hrp.CFrame = cframeFlutuarTrava
 
-            AcionarSkillCompleta(sk.letra, sk.code, alvoMouseCFrame.Position)
-        end
-
-        task.wait(0.20)
+        AcionarSkillCompleta(sk.letra, sk.code, baseAlvo.Position)
+        DispararHitEmTodos()
+        task.wait(0.18)
     end
 
     alvoMouseCFrame = nil
@@ -1588,7 +1457,7 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- FAST ATTACK EM ATÉ 3 NPCs DE UMA VEZ
+-- FAST ATTACK EM TODOS OS NPCs DO PRESENTE
 -- =========================================================
 task.spawn(function()
     while true do
@@ -1600,38 +1469,37 @@ task.spawn(function()
                 local tool = char and char:FindFirstChildOfClass("Tool")
                 if not hrp or not hum or hum.Health <= 0 then return end
 
-                local modules = ReplicatedStorage:FindFirstChild("Modules")
-                local net = modules and modules:FindFirstChild("Net")
-                local regAttack = net and net:FindFirstChild("RE/RegisterAttack")
-                local regHit = net and net:FindFirstChild("RE/RegisterHit")
-
+                -- M1 no grupo (direção apontando pro meio da pilha)
                 if tool then
                     local remote = tool:FindFirstChild("LeftClickRemote")
                     if remote and remote:IsA("RemoteEvent") then
-                        local dir = (partAlvoAtual and (partAlvoAtual.Position - hrp.Position).Unit) or Vector3.new(0, -1, 0)
+                        local alvoPos = partAlvoAtual and partAlvoAtual.Position
+                            or (cframeGrupoTravado and cframeGrupoTravado.Position)
+                        local dir = alvoPos and (alvoPos - hrp.Position).Unit or Vector3.new(0, -1, 0)
                         remote:FireServer(dir, 1)
                     end
                 end
 
-                local alvos = ObterAlvos(MAX_ALVOS)
-                if #alvos > 0 and regAttack and regHit then
-                    local extras = {}
-                    for i = 2, #alvos do
-                        table.insert(extras, {alvos[i].model, alvos[i].hrp})
-                    end
-                    regAttack:FireServer(0)
-                    regHit:FireServer(alvos[1].hrp, extras)
-                end
+                -- hit em TODOS os NPCs vivos da caixa de uma vez
+                DispararHitEmTodos()
 
-                if boxAlvoAtual and partAlvoAtual and regAttack and regHit then
-                    local todasPecas = {}
-                    for _, desc in ipairs(boxAlvoAtual:GetDescendants()) do
-                        if desc:IsA("BasePart") and desc ~= partAlvoAtual then
-                            table.insert(todasPecas, {boxAlvoAtual, desc})
+                -- hit em todas as peças do presente de uma vez
+                if boxAlvoAtual and partAlvoAtual then
+                    local modules = ReplicatedStorage:FindFirstChild("Modules")
+                    local net = modules and modules:FindFirstChild("Net")
+                    local regAttack = net and net:FindFirstChild("RE/RegisterAttack")
+                    local regHit = net and net:FindFirstChild("RE/RegisterHit")
+
+                    if regAttack and regHit then
+                        local todasPecas = {}
+                        for _, desc in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if desc:IsA("BasePart") and desc ~= partAlvoAtual then
+                                table.insert(todasPecas, {boxAlvoAtual, desc})
+                            end
                         end
+                        regAttack:FireServer(0)
+                        regHit:FireServer(partAlvoAtual, todasPecas)
                     end
-                    regAttack:FireServer(0)
-                    regHit:FireServer(partAlvoAtual, todasPecas)
 
                     if fireclickdetector then
                         for _, cd in ipairs(boxAlvoAtual:GetDescendants()) do
@@ -1758,7 +1626,7 @@ task.spawn(function()
 
                 local distNPC = (hrp.Position - posFlutuarNPC).Magnitude
                 if distNPC <= 14 then
-                    statusLbl.Text = "Status: " .. #listaNPCs .. " NPCs Parados (Batendo)"
+                    statusLbl.Text = "Status: " .. #listaNPCs .. " NPCs Parados (Batendo em TODOS)"
                 else
                     statusLbl.Text = "Status: Indo aos NPCs (" .. math.floor(distNPC) .. "m)"
                 end
@@ -1854,8 +1722,6 @@ btn.MouseButton1Click:Connect(function()
     if getgenv().AutoNatalAtivo then
         ultimoErroCompleto = ""
         npcsDaMinhaCaixa = {}
-        tentativasMarinha = 0
-        indiceAlvoSkill = 1
         ResetarEstadoParaNovoVida()
         stroke.Color = Color3.fromRGB(55, 65, 85)
         diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
@@ -1866,6 +1732,7 @@ btn.MouseButton1Click:Connect(function()
     else
         ResetarEstadoParaNovoVida()
         npcsDaMinhaCaixa = {}
+        miniMouse.Visible = false
         btn.Text = "LIGAR FARM"
         btn.BackgroundColor3 = Color3.fromRGB(185, 45, 55)
         statusLbl.Text = "Status: Parado (Salvo no Delta)"
