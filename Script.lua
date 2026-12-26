@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (farm + fast attack nos membros + fly OMG + auto boss)
+-- Auto Natal 2026 Ultimate (farm de presentes + fast attack de longe + voo suave)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -90,7 +90,7 @@ end
 local PASTA_GUI = PastaGui()
 
 -- =========================================================
--- INSTÂNCIA ÚNICA + GERAÇÃO
+-- INSTÂNCIA ÚNICA + GERAÇÃO (mata loops antigos)
 -- =========================================================
 getgenv().AutoNatalGeracao = (getgenv().AutoNatalGeracao or 0) + 1
 local MINHA_GERACAO = getgenv().AutoNatalGeracao
@@ -120,11 +120,11 @@ local MODOS_CLICK = {
     LENTO  = {delay = 0.30, hits = 1, nome = "LENTO"},
     NORMAL = {delay = 0.12, hits = 1, nome = "NORMAL"},
     RAPIDO = {delay = 0.05, hits = 2, nome = "RÁPIDO"},
-    MAXIMO = {delay = 0.00, hits = 4, nome = "MÁXIMO"}
+    MAXIMO = {delay = 0.00, hits = 5, nome = "MÁXIMO"}
 }
 local ORDEM_CLICK = {"LENTO", "NORMAL", "RAPIDO", "MAXIMO"}
 
-local CAMPOS_SALVAR = {"ArmaNatal", "SkillModo", "OtimizarJogo", "ModoLeve", "FaceClick", "ModoClick", "FaceClickRaio", "VelocidadeTween", "AutoBoss"}
+local CAMPOS_SALVAR = {"ArmaNatal", "SkillModo", "OtimizarJogo", "ModoLeve", "FaceClick", "ModoClick", "FaceClickRaio", "VelocidadeTween"}
 
 local ConfigPadrao = {
     AutoNatalAtivo = false,
@@ -136,7 +136,6 @@ local ConfigPadrao = {
     ModoClick = "NORMAL",
     FaceClickRaio = 400,
     VelocidadeTween = VELOCIDADE_PADRAO,
-    AutoBoss = true,
     PresentesNoServerAtual = 0,
     TotalPresentesGeral = 0,
     TotalNPCsGeral = 0
@@ -208,20 +207,11 @@ local DIST_CHEGADA_NATAL = 8
 local SIM_RADIUS = 800
 local DIST_MAX_CLIQUE = 400
 local MAX_ALVOS_CLIQUE = 30
+local TAMANHO_HITBOX = Vector3.new(25, 25, 25)
 local VALIDADE_CACHE_ALVOS = 0.25
 local INCLINACAO_MAX = math.rad(72)
-local VOO_ACELERACAO = 3.2
+local VOO_VEL_ACELERACAO = 3.2
 local VOO_CURVA = 6.0
-
--- membros usados como hitbox (padrão dos hubs)
-local MEMBROS_HIT = {
-    "RightLowerArm", "RightUpperArm", "LeftLowerArm", "LeftUpperArm",
-    "RightHand", "LeftHand", "RightLowerLeg", "LeftLowerLeg",
-    "RightFoot", "LeftFoot", "UpperTorso", "LowerTorso", "Torso"
-}
-
-local PALAVRAS_BOSS = {"boss", "krampus", "grinch", "santa", "yeti", "frost", "snowman", "natal", "xmas", "omega"}
-local PALAVRAS_DOCE = {"candy", "doce", "sweet", "drop", "loot", "token", "coin", "presente"}
 
 local minimizado = false
 local ultimoErroCompleto = ""
@@ -235,37 +225,28 @@ local posCaixaQuebrada = nil
 local horaCaixaQuebrada = 0
 local espMap = {}
 
+local cframeFlutuarTrava = nil
 local alvoMouseCFrame = nil
 local alvoMousePart = nil
 local boxAlvoAtual = nil
 local partAlvoAtual = nil
+local tamanhoHrpOriginal = nil
 
 local cacheAlvos = {}
 local cacheHoraAlvos = 0
 
--- voo
-local vooBV = nil
-local vooBG = nil
-local vooManual = false
 local vooDestino = nil
-local vooOlharAlvo = nil
+local vooOlhar = nil
+local vooDirecao = Vector3.zero
+local vooDirecaoAnt = Vector3.new(0, 0, -1)
 local vooVel = 0
 local vooRoll = 0
-local vooDirecaoAnt = Vector3.new(0, 0, -1)
-local teclasVoo = {f = 0, b = 0, l = 0, r = 0, u = 0, d = 0}
-
--- boss
-local estado = "FARM"
-local bossAlvo = nil
-local alvoForcado = nil
-local posMorteBoss = nil
-local horaInicioBoss = 0
-local horaPortal = 0
-local docesIgnorados = setmetatable({}, {__mode = "k"})
+local vooBob = 0
 
 local horaUltimoHaki = 0
 local contadorFrames = 0
 
+-- remotes em cache
 local RegAttack = nil
 local RegHit = nil
 local CommRemote = nil
@@ -382,7 +363,7 @@ end)
 task.spawn(function()
     while task.wait(5) do
         if not Vivo() then return end
-        if getgenv().AutoNatalAtivo or getgenv().ModoViagem or Config.FaceClick or vooManual then
+        if getgenv().AutoNatalAtivo or getgenv().ModoViagem or Config.FaceClick then
             DefinirRadius(SIM_RADIUS)
         end
     end
@@ -412,7 +393,7 @@ task.spawn(function()
             local hrp = char and char:FindFirstChild("HumanoidRootPart")
             local hum = char and char:FindFirstChildOfClass("Humanoid")
             if hrp and hrp.Parent and hum and hum.Health > 0 then
-                if hrp.AssemblyLinearVelocity.Magnitude > 900 then
+                if hrp.AssemblyLinearVelocity.Magnitude > 600 then
                     hrp.AssemblyLinearVelocity = Vector3.zero
                 end
                 if hum.WalkSpeed ~= 16 then
@@ -424,7 +405,7 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- HOOK DE MIRA
+-- HOOK DE MIRA (protocolo puro, sem cursor)
 -- =========================================================
 pcall(function()
     if hookmetamethod and getnamecallmethod and checkcaller then
@@ -614,9 +595,9 @@ local function RemoverOtimizacao()
             Lighting.GlobalShadows = luzGuardada.Sombras
             Lighting.FogEnd = luzGuardada.FogEnd
             Lighting.Brightness = luzGuardada.Brilho
-            for eff, estadoEfeito in pairs(luzGuardada.Efeitos) do
+            for eff, estado in pairs(luzGuardada.Efeitos) do
                 if eff and eff.Parent then
-                    eff.Enabled = estadoEfeito
+                    eff.Enabled = estado
                 end
             end
             local terreno = Workspace:FindFirstChildOfClass("Terrain")
@@ -645,11 +626,11 @@ gui.DisplayOrder = 100
 gui.Parent = PASTA_GUI
 
 local LARGURA = EH_MOBILE and 268 or 240
-local ALTURA_BASE = 380
+local ALTURA_BASE = 336
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, LARGURA, 0, ALTURA_BASE)
-frame.Position = UDim2.new(0.03, 0, 0.06, 0)
+frame.Position = UDim2.new(0.03, 0, 0.08, 0)
 frame.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
 frame.BorderSizePixel = 0
 frame.Active = true
@@ -932,37 +913,9 @@ local cIr = Instance.new("UICorner")
 cIr.CornerRadius = UDim.new(0, 6)
 cIr.Parent = btnIrNatal
 
-local btnVoar = Instance.new("TextButton")
-btnVoar.Size = UDim2.new(0.90, 0, 0, 18)
-btnVoar.Position = UDim2.new(0.05, 0, 0, 282)
-btnVoar.BackgroundColor3 = Color3.fromRGB(45, 48, 58)
-btnVoar.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnVoar.Font = Enum.Font.GothamBold
-btnVoar.TextSize = 9
-btnVoar.Text = "VOAR LIVRE: OFF (WASD + Espaço)"
-btnVoar.Parent = frame
-
-local cVoa = Instance.new("UICorner")
-cVoa.CornerRadius = UDim.new(0, 6)
-cVoa.Parent = btnVoar
-
-local btnBoss = Instance.new("TextButton")
-btnBoss.Size = UDim2.new(0.90, 0, 0, 18)
-btnBoss.Position = UDim2.new(0.05, 0, 0, 304)
-btnBoss.BackgroundColor3 = Config.AutoBoss and Color3.fromRGB(175, 55, 130) or Color3.fromRGB(45, 48, 58)
-btnBoss.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnBoss.Font = Enum.Font.GothamBold
-btnBoss.TextSize = 9
-btnBoss.Text = Config.AutoBoss and "AUTO BOSS DO EVENTO: ON" or "AUTO BOSS DO EVENTO: OFF"
-btnBoss.Parent = frame
-
-local cBoss = Instance.new("UICorner")
-cBoss.CornerRadius = UDim.new(0, 6)
-cBoss.Parent = btnBoss
-
 local statusLbl = Instance.new("TextLabel")
 statusLbl.Size = UDim2.new(0.92, 0, 0, 16)
-statusLbl.Position = UDim2.new(0.04, 0, 0, 326)
+statusLbl.Position = UDim2.new(0.04, 0, 0, 282)
 statusLbl.BackgroundTransparency = 1
 statusLbl.TextColor3 = Color3.fromRGB(130, 235, 255)
 statusLbl.Font = Enum.Font.GothamSemibold
@@ -972,7 +925,7 @@ statusLbl.Parent = frame
 
 local diagLbl = Instance.new("TextLabel")
 diagLbl.Size = UDim2.new(0.92, 0, 0, 14)
-diagLbl.Position = UDim2.new(0.04, 0, 0, 344)
+diagLbl.Position = UDim2.new(0.04, 0, 0, 300)
 diagLbl.BackgroundTransparency = 1
 diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
 diagLbl.Font = Enum.Font.Gotham
@@ -982,7 +935,7 @@ diagLbl.Parent = frame
 
 local contLbl = Instance.new("TextLabel")
 contLbl.Size = UDim2.new(0.92, 0, 0, 14)
-contLbl.Position = UDim2.new(0.04, 0, 0, 360)
+contLbl.Position = UDim2.new(0.04, 0, 0, 316)
 contLbl.BackgroundTransparency = 1
 contLbl.TextColor3 = Color3.fromRGB(190, 195, 210)
 contLbl.Font = Enum.Font.Gotham
@@ -1067,7 +1020,7 @@ end
 -- =========================================================
 local alertaFrame = Instance.new("Frame")
 alertaFrame.Size = UDim2.new(0, 300, 0, 220)
-alertaFrame.Position = UDim2.new(0.5, -150, 0.02, 0)
+alertaFrame.Position = UDim2.new(0.5, -150, 0.03, 0)
 alertaFrame.BackgroundColor3 = Color3.fromRGB(45, 12, 16)
 alertaFrame.Visible = false
 alertaFrame.Active = true
@@ -1186,130 +1139,64 @@ btnSword.MouseButton1Click:Connect(function()
 end)
 
 -- =========================================================
--- MOTOR DE VOO (BodyGyro + BodyVelocity)
+-- HITBOX (alcance do fast attack) — seguro contra morte
 -- =========================================================
-local function GarantirCorpoVoo(hrp)
-    if not vooBV or not vooBV.Parent then
-        vooBV = Instance.new("BodyVelocity")
-        vooBV.Name = "NatalVooBV"
-        vooBV.MaxForce = Vector3.new(9e9, 9e9, 9e9)
-        vooBV.Velocity = Vector3.zero
-        vooBV.Parent = hrp
+local function AplicarHitboxGrande()
+    local char = lp.Character
+    if not char or not char.Parent then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp or not hrp.Parent then return end
+
+    if not tamanhoHrpOriginal then
+        tamanhoHrpOriginal = hrp.Size
     end
-    if not vooBG or not vooBG.Parent then
-        vooBG = Instance.new("BodyGyro")
-        vooBG.Name = "NatalVooBG"
-        vooBG.P = 9e4
-        vooBG.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
-        vooBG.CFrame = hrp.CFrame
-        vooBG.Parent = hrp
+    if hrp.Size ~= TAMANHO_HITBOX then
+        pcall(function()
+            hrp.Size = TAMANHO_HITBOX
+        end)
     end
 end
 
-local function DestruirCorpoVoo()
-    if vooBV then
-        pcall(function() vooBV:Destroy() end)
-        vooBV = nil
+local function RestaurarHitbox()
+    local char = lp.Character
+    local hrp = char and char.Parent and char:FindFirstChild("HumanoidRootPart")
+
+    if hrp and hrp.Parent then
+        if tamanhoHrpOriginal then
+            pcall(function()
+                hrp.Size = tamanhoHrpOriginal
+            end)
+        end
+        pcall(function()
+            hrp.CanCollide = true
+        end)
     end
-    if vooBG then
-        pcall(function() vooBG:Destroy() end)
-        vooBG = nil
-    end
+    tamanhoHrpOriginal = nil
 end
-
-local function PararVoo()
-    vooDestino = nil
-    vooOlharAlvo = nil
-    vooVel = 0
-    vooRoll = 0
-end
-
-local function AplicarDirecaoVoo(hrp, dir, velocidade, suavidade)
-    if not vooBV or not vooBG then return end
-
-    vooVel = vooVel + (velocidade - vooVel) * math.clamp(suavidade, 0, 1)
-    vooBV.Velocity = dir * vooVel
-
-    local cruz = vooDirecaoAnt:Cross(dir)
-    local rollAlvo = math.clamp(cruz.Y * 12, -0.5, 0.5)
-    vooRoll = vooRoll + (rollAlvo - vooRoll) * 0.15
-    vooDirecaoAnt = dir
-
-    local velMax = Config.VelocidadeTween or VELOCIDADE_PADRAO
-    local forca = math.clamp(vooVel / math.max(velMax, 1), 0, 1)
-
-    vooBG.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + dir) * CFrame.Angles(-INCLINACAO_MAX * forca, 0, vooRoll)
-end
-
-local function VoarPara(destino, olhar)
-    if not destino then return end
-    vooDestino = destino
-    vooOlharAlvo = olhar
-end
-
-UserInputService.InputBegan:Connect(function(input, processado)
-    if processado or not vooManual then return end
-    local k = input.KeyCode
-    if k == Enum.KeyCode.W then teclasVoo.f = 1
-    elseif k == Enum.KeyCode.S then teclasVoo.b = -1
-    elseif k == Enum.KeyCode.A then teclasVoo.l = -1
-    elseif k == Enum.KeyCode.D then teclasVoo.r = 1
-    elseif k == Enum.KeyCode.Space then teclasVoo.u = 1
-    elseif k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.LeftShift then teclasVoo.d = -1
-    end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-    local k = input.KeyCode
-    if k == Enum.KeyCode.W then teclasVoo.f = 0
-    elseif k == Enum.KeyCode.S then teclasVoo.b = 0
-    elseif k == Enum.KeyCode.A then teclasVoo.l = 0
-    elseif k == Enum.KeyCode.D then teclasVoo.r = 0
-    elseif k == Enum.KeyCode.Space then teclasVoo.u = 0
-    elseif k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.LeftShift then teclasVoo.d = 0
-    end
-end)
-
-btnVoar.MouseButton1Click:Connect(function()
-    vooManual = not vooManual
-    teclasVoo = {f = 0, b = 0, l = 0, r = 0, u = 0, d = 0}
-    btnVoar.BackgroundColor3 = vooManual and Color3.fromRGB(35, 165, 85) or Color3.fromRGB(45, 48, 58)
-    btnVoar.Text = vooManual and "VOAR LIVRE: ON (WASD + Espaço)" or "VOAR LIVRE: OFF (WASD + Espaço)"
-    if vooManual then
-        PararVoo()
-        DefinirRadius(SIM_RADIUS)
-    end
-end)
-
-btnBoss.MouseButton1Click:Connect(function()
-    Config.AutoBoss = not Config.AutoBoss
-    btnBoss.BackgroundColor3 = Config.AutoBoss and Color3.fromRGB(175, 55, 130) or Color3.fromRGB(45, 48, 58)
-    btnBoss.Text = Config.AutoBoss and "AUTO BOSS DO EVENTO: ON" or "AUTO BOSS DO EVENTO: OFF"
-    if not Config.AutoBoss then
-        estado = "FARM"
-        bossAlvo = nil
-        alvoForcado = nil
-    end
-    SalvarConfiguracaoDelta()
-end)
 
 -- =========================================================
 -- ESTADO SEGURO
 -- =========================================================
+local function PararVoo()
+    vooDestino = nil
+    vooOlhar = nil
+    vooVel = 0
+    vooRoll = 0
+    vooDirecao = Vector3.zero
+end
+
 local function LimparEstadoCombate()
     PararVoo()
+    cframeFlutuarTrava = nil
     alvoMouseCFrame = nil
     alvoMousePart = nil
     boxAlvoAtual = nil
     partAlvoAtual = nil
     esperandoCaixaQuebrar = false
+    tamanhoHrpOriginal = nil
     cacheAlvos = {}
     cacheHoraAlvos = 0
     horaUltimoHaki = 0
-    estado = "FARM"
-    bossAlvo = nil
-    alvoForcado = nil
-    posMorteBoss = nil
 end
 
 local function AoMorrer()
@@ -1351,10 +1238,18 @@ lp.CharacterAdded:Connect(function(newChar)
     if not Vivo() then return end
     reconectandoAgora = false
     LimparEstadoCombate()
-    DestruirCorpoVoo()
 
     local hum = newChar:WaitForChild("Humanoid", 8)
     LigarAntiMorte(newChar, hum)
+
+    if Config.FaceClick then
+        task.spawn(function()
+            task.wait(1.2)
+            if not Vivo() or not Config.FaceClick then return end
+            DefinirRadius(SIM_RADIUS)
+            AplicarHitboxGrande()
+        end)
+    end
 
     if getgenv().AutoNatalAtivo then
         statusLbl.Text = "Status: Renascendo..."
@@ -1598,7 +1493,6 @@ end
 RunService.Stepped:Connect(function()
     if not Vivo() then return end
     if not getgenv().AutoNatalAtivo then return end
-    if estado ~= "FARM" then return end
     contadorFrames = contadorFrames + 1
     if contadorFrames % 3 ~= 0 then return end
     local lista = ObterApenasNPCsDaMinhaCaixa()
@@ -1779,7 +1673,78 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- FLUTUAÇÃO + MOTOR DE VOO
+-- VOO SUAVE
+-- =========================================================
+local function VoarPara(destino, olhar)
+    if not destino then return end
+    if not vooDestino then
+        vooDirecao = Vector3.zero
+        vooVel = 0
+        vooRoll = 0
+    end
+    vooDestino = destino
+    vooOlhar = olhar
+end
+
+local function CFrameUpright(pos, dir)
+    local plano = Vector3.new(dir.X, 0, dir.Z)
+    if plano.Magnitude < 0.01 then
+        plano = Vector3.new(0, 0, -1)
+    end
+    return CFrame.lookAt(pos, pos + plano.Unit, Vector3.yAxis)
+end
+
+local function ProcessarVoo(hrp, dt)
+    local paraAlvo = vooDestino - hrp.Position
+    local dist = paraAlvo.Magnitude
+
+    if dist <= 3 then
+        local ultimaDir = vooDirecao
+        PararVoo()
+        if vooOlhar then
+            cframeFlutuarTrava = CFrame.lookAt(hrp.Position, vooOlhar)
+        else
+            cframeFlutuarTrava = CFrameUpright(hrp.Position, ultimaDir)
+        end
+        return
+    end
+
+    local dir = paraAlvo.Unit
+
+    if vooDirecao.Magnitude < 0.05 then
+        vooDirecao = dir
+    else
+        vooDirecao = vooDirecao:Lerp(dir, math.clamp(dt * VOO_CURVA, 0, 1)).Unit
+    end
+
+    local cruz = vooDirecaoAnt:Cross(dir)
+    local rollAlvo = math.clamp(cruz.Y * 14, -0.5, 0.5)
+    vooRoll = vooRoll + (rollAlvo - vooRoll) * math.clamp(dt * 5, 0, 1)
+    vooDirecaoAnt = vooDirecao
+
+    local velMax = Config.VelocidadeTween or VELOCIDADE_PADRAO
+    vooVel = vooVel + (velMax - vooVel) * math.clamp(dt * VOO_VEL_ACELERACAO, 0, 1)
+
+    vooBob = vooBob + dt * 4.5
+
+    local passo = math.min(vooVel * dt, dist)
+    local novaPos = hrp.Position + vooDirecao * passo + Vector3.new(0, math.sin(vooBob) * 0.22, 0)
+
+    local frente = novaPos + vooDirecao
+    if math.abs(vooDirecao.Y) > 0.995 then
+        frente = novaPos + vooDirecao
+    end
+
+    local base = CFrame.lookAt(novaPos, frente, Vector3.yAxis)
+    local forca = math.clamp(vooVel / math.max(velMax, 1), 0, 1)
+    local inclinacao = INCLINACAO_MAX * forca
+
+    hrp.CFrame = base * CFrame.Angles(-inclinacao, 0, 0) * CFrame.Angles(0, 0, vooRoll)
+    cframeFlutuarTrava = nil
+end
+
+-- =========================================================
+-- FLUTUAÇÃO
 -- =========================================================
 RunService.Heartbeat:Connect(function(dt)
     if not Vivo() then return end
@@ -1788,14 +1753,26 @@ RunService.Heartbeat:Connect(function(dt)
         local hrp = char and char:FindFirstChild("HumanoidRootPart")
         local hum = char and char:FindFirstChildOfClass("Humanoid")
 
-        local precisaVoar = getgenv().AutoNatalAtivo or getgenv().ModoViagem or vooManual
-
-        if precisaVoar and hrp and hum and hum.Health > 0 then
-            GarantirCorpoVoo(hrp)
-
-            hum.PlatformStand = true
+        if (getgenv().AutoNatalAtivo or getgenv().ModoViagem) and hrp and hum and hum.Health > 0 then
             hrp.AssemblyLinearVelocity = Vector3.zero
             hrp.AssemblyAngularVelocity = Vector3.zero
+            hrp.Velocity = Vector3.zero
+            hrp.RotVelocity = Vector3.zero
+            hum.PlatformStand = true
+
+            if not hrp:FindFirstChild("NatalFlutuarBV") then
+                local bv = Instance.new("BodyVelocity")
+                bv.Name = "NatalFlutuarBV"
+                bv.MaxForce = Vector3.new(100000, 100000, 100000)
+                bv.Velocity = Vector3.zero
+                bv.Parent = hrp
+            end
+
+            if vooDestino then
+                ProcessarVoo(hrp, math.min(dt, 0.1))
+            elseif cframeFlutuarTrava then
+                hrp.CFrame = cframeFlutuarTrava
+            end
 
             if contadorFrames % 4 == 0 then
                 for _, v in ipairs(char:GetDescendants()) do
@@ -1804,77 +1781,29 @@ RunService.Heartbeat:Connect(function(dt)
                     end
                 end
             end
-
-            local dtSeguro = math.min(dt, 0.1)
-            local manualAtivo = false
-
-            if vooManual then
-                local cam = Workspace.CurrentCamera
-                if cam then
-                    local frente = cam.CFrame.LookVector
-                    local direita = cam.CFrame.RightVector
-                    local dir = frente * teclasVoo.f
-                        + frente * teclasVoo.b
-                        + direita * teclasVoo.r
-                        + direita * teclasVoo.l
-                        + Vector3.new(0, teclasVoo.u + teclasVoo.d, 0)
-
-                    if dir.Magnitude > 0.05 then
-                        manualAtivo = true
-                        AplicarDirecaoVoo(hrp, dir.Unit, Config.VelocidadeTween or VELOCIDADE_PADRAO, dtSeguro * 6)
-                    end
-                end
-            end
-
-            if not manualAtivo then
-                if vooDestino then
-                    local paraAlvo = vooDestino - hrp.Position
-                    local dist = paraAlvo.Magnitude
-                    if dist <= 4 then
-                        vooBV.Velocity = Vector3.zero
-                        vooVel = 0
-                        vooDestino = nil
-                        if vooOlharAlvo then
-                            vooBG.CFrame = CFrame.lookAt(hrp.Position, vooOlharAlvo)
-                            vooOlharAlvo = nil
-                        end
-                    else
-                        AplicarDirecaoVoo(hrp, paraAlvo.Unit, Config.VelocidadeTween or VELOCIDADE_PADRAO, dtSeguro * VOO_ACELERACAO)
-                    end
-                else
-                    vooBV.Velocity = Vector3.zero
-                    vooVel = 0
-                    vooRoll = vooRoll * 0.9
-                    if vooOlharAlvo then
-                        vooBG.CFrame = CFrame.lookAt(hrp.Position, vooOlharAlvo)
-                    else
-                        vooBG.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + vooDirecaoAnt) * CFrame.Angles(0, 0, vooRoll)
-                    end
-                end
-            end
         else
-            vooDestino = nil
-            vooVel = 0
+            cframeFlutuarTrava = nil
+            PararVoo()
             if hum and hum.PlatformStand then
                 hum.PlatformStand = false
             end
             if hrp and hrp.Parent then
+                if hrp:FindFirstChild("NatalFlutuarBV") then
+                    hrp.NatalFlutuarBV:Destroy()
+                end
                 if not hrp.CanCollide then
                     hrp.CanCollide = true
                 end
             end
-            if not precisaVoar then
-                DestruirCorpoVoo()
-            end
         end
     end)
     if not ok then
-        DisparaAlertaErro("VooHeartbeat", err)
+        DisparaAlertaErro("FlutuarHeartbeat", err)
     end
 end)
 
 -- =========================================================
--- HAKI + ARMA
+-- HAKI + ARMA (limitado a cada 0,5s)
 -- =========================================================
 local function AutoHakiEArma()
     if (tick() - horaUltimoHaki) < 0.5 then return end
@@ -1912,23 +1841,8 @@ local function AutoHakiEArma()
 end
 
 -- =========================================================
--- FAST ATTACK NOS MEMBROS
+-- FAST ATTACK (protocolo puro, de longe, sem cursor)
 -- =========================================================
-local function PartesDoAlvo(modelo)
-    local partes = {}
-    for _, nome in ipairs(MEMBROS_HIT) do
-        local p = modelo:FindFirstChild(nome)
-        if p and p:IsA("BasePart") then
-            partes[#partes + 1] = p
-        end
-    end
-    if #partes == 0 then
-        local h = modelo:FindFirstChild("HumanoidRootPart")
-        if h then partes[#partes + 1] = h end
-    end
-    return partes
-end
-
 local function ColetarAlvosClick(hrp)
     local raio = Config.FaceClickRaio or 400
     local alvos = {}
@@ -1950,10 +1864,6 @@ local function ColetarAlvosClick(hrp)
         if dist > raio then return end
 
         adicionar(modelo, h, dist)
-    end
-
-    if alvoForcado and alvoForcado.Parent then
-        adicionarMob(alvoForcado)
     end
 
     local enemies = Workspace:FindFirstChild("Enemies")
@@ -2026,34 +1936,34 @@ local function FastAttackBater(completo)
     local tool = char:FindFirstChildOfClass("Tool")
     local alvos = ObterAlvosRapido(hrp)
 
-    if #alvos == 0 then
-        alvoMouseCFrame = hrp.CFrame * CFrame.new(0, 0, -20)
-        alvoMousePart = nil
+    local cfAr, partAr
+    if #alvos > 0 then
+        cfAr = CFrame.lookAt(hrp.Position, alvos[1][2].Position)
+        partAr = alvos[1][2]
     else
-        local primeiroParte = alvos[1][2]
-        alvoMouseCFrame = CFrame.lookAt(hrp.Position, primeiroParte.Position)
-        alvoMousePart = primeiroParte
+        cfAr = hrp.CFrame * CFrame.new(0, 0, -20)
+        partAr = nil
     end
+
+    alvoMouseCFrame = cfAr
+    alvoMousePart = partAr
 
     local regAttack, regHit = ObterRemotes()
 
-    if regAttack and regHit and #alvos > 0 then
+    if regAttack and regHit then
         local sessao = ObterSessaoID()
         regAttack:FireServer(0.5)
 
-        local todasAsPartes = {}
-        for i = 1, #alvos do
-            local modelo = alvos[i][1]
-            for _, parte in ipairs(PartesDoAlvo(modelo)) do
-                todasAsPartes[#todasAsPartes + 1] = {modelo, parte}
-            end
+        local extras = {}
+        for i = 2, #alvos do
+            extras[#extras + 1] = {alvos[i][1], alvos[i][2]}
         end
 
-        local primeiraParte = alvos[1][2]
+        local alvoHit = partAr or cfAr
         if sessao then
-            regHit:FireServer(primeiraParte, todasAsPartes, nil, sessao)
+            regHit:FireServer(alvoHit, extras, nil, sessao)
         else
-            regHit:FireServer(primeiraParte, todasAsPartes)
+            regHit:FireServer(alvoHit, extras)
         end
     end
 
@@ -2066,7 +1976,7 @@ local function FastAttackBater(completo)
                 end)
             else
                 pcall(function()
-                    remote:FireServer(hrp.CFrame.LookVector, 1)
+                    remote:FireServer((cfAr.Position - hrp.Position).Unit, 1)
                 end)
             end
         end
@@ -2104,7 +2014,7 @@ task.spawn(function()
         if Config.FaceClick then
             local cfgModo = MODOS_CLICK[Config.ModoClick or "NORMAL"] or MODOS_CLICK.NORMAL
             local hits = cfgModo.hits
-            if Config.ModoLeve and hits > 2 then hits = 2 end
+            if Config.ModoLeve and hits > 3 then hits = 3 end
 
             local ok, err = pcall(function()
                 local char = lp.Character
@@ -2115,6 +2025,7 @@ task.spawn(function()
                     return
                 end
 
+                AplicarHitboxGrande()
                 AutoHakiEArma()
 
                 local total = 0
@@ -2267,6 +2178,9 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
     for _, letra in ipairs(listaLetras) do
         if not getgenv().AutoNatalAtivo or hum.Health <= 0 or not Vivo() then break end
 
+        local vivosAgora = ObterApenasNPCsDaMinhaCaixa()
+        if #vivosAgora == 0 then break end
+
         local tAtual = char:FindFirstChildOfClass("Tool")
         if not tAtual then break end
         if tAtual.ToolTip ~= tipo then break end
@@ -2276,6 +2190,8 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
         local baseAlvo = cframeGrupoTravado or centro
         alvoMouseCFrame = baseAlvo
         alvoMousePart = refHrp
+        cframeFlutuarTrava = CFrame.lookAt(hrp.Position, baseAlvo.Position)
+        hrp.CFrame = cframeFlutuarTrava
 
         AcionarSkillCompleta(letra, KEYCODE_SKILL[letra], baseAlvo.Position)
         DispararHitEmTodos()
@@ -2292,8 +2208,7 @@ task.spawn(function()
     while Vivo() do
         if getgenv().AutoNatalAtivo
             and (Config.SkillModo or "NORMAL") ~= "OFF"
-            and not getgenv().ModoViagem
-            and estado ~= "IR_BOSS" then
+            and not getgenv().ModoViagem then
             local ok, err = pcall(function()
                 local char = lp.Character
                 local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -2323,7 +2238,7 @@ end)
 task.spawn(function()
     local ciclo = 0
     while Vivo() do
-        if getgenv().AutoNatalAtivo and not getgenv().ModoViagem and estado == "FARM" then
+        if getgenv().AutoNatalAtivo and not getgenv().ModoViagem then
             ciclo = ciclo + 1
             local ok, err = pcall(function()
                 local char = lp.Character
@@ -2411,207 +2326,6 @@ local function PegarPresenteMaisProximo()
 end
 
 -- =========================================================
--- BOSS DO EVENTO
--- =========================================================
-local function BossVivo()
-    local pastas = {}
-    local pastaBoss = Workspace:FindFirstChild("Bosses")
-    if pastaBoss then table.insert(pastas, pastaBoss) end
-    local enemies = Workspace:FindFirstChild("Enemies")
-    if enemies then table.insert(pastas, enemies) end
-
-    for _, pasta in ipairs(pastas) do
-        for _, obj in ipairs(pasta:GetChildren()) do
-            if obj:IsA("Model") and obj ~= lp.Character then
-                local hum = obj:FindFirstChildOfClass("Humanoid")
-                local h = obj:FindFirstChild("HumanoidRootPart")
-                if hum and h and hum.Health > 0 then
-                    local n = string.lower(obj.Name)
-                    local ehBoss = hum.MaxHealth >= 1200
-                    if not ehBoss then
-                        for _, p in ipairs(PALAVRAS_BOSS) do
-                            if n:find(p) then
-                                ehBoss = true
-                                break
-                            end
-                        end
-                    end
-                    if ehBoss then return obj end
-                end
-            end
-        end
-    end
-    return nil
-end
-
-local function AcharPortal()
-    for _, obj in ipairs(Workspace:GetChildren()) do
-        if obj.Name:lower():find("portal") then
-            if obj:IsA("BasePart") then return obj end
-            local p = obj:FindFirstChildWhichIsA("BasePart", true)
-            if p then return p end
-        end
-    end
-    return nil
-end
-
-local function AcharDoces(origem)
-    local achados = {}
-    if not origem then return achados end
-
-    local function considerar(obj)
-        if not obj or docesIgnorados[obj] then return end
-        local part = ObterBasePartReal(obj)
-        if not part or not part.Parent then return end
-        if (part.Position - origem).Magnitude > 40 then return end
-
-        local n = string.lower(obj.Name)
-        local ehDoce = false
-        for _, p in ipairs(PALAVRAS_DOCE) do
-            if n:find(p) then
-                ehDoce = true
-                break
-            end
-        end
-
-        if not ehDoce then
-            for _, d in ipairs(obj:GetDescendants()) do
-                if d:IsA("ClickDetector") or d:IsA("ProximityPrompt") then
-                    ehDoce = true
-                    break
-                end
-            end
-        end
-
-        if ehDoce then
-            achados[#achados + 1] = {obj, part}
-        end
-    end
-
-    for _, obj in ipairs(Workspace:GetChildren()) do
-        if obj:IsA("Model") or obj:IsA("BasePart") then
-            considerar(obj)
-        end
-    end
-
-    local enemies = Workspace:FindFirstChild("Enemies")
-    if enemies then
-        for _, obj in ipairs(enemies:GetChildren()) do
-            considerar(obj)
-        end
-    end
-
-    return achados
-end
-
-local function ProcessarBoss(hrp, hum)
-    if estado == "IR_BOSS" then
-        if (tick() - horaInicioBoss) > 30 then
-            estado = "VOLTAR"
-            return
-        end
-
-        local boss = bossAlvo
-        if boss and boss.Parent then
-            local bhrp = boss:FindFirstChild("HumanoidRootPart")
-            local bhum = boss:FindFirstChildOfClass("Humanoid")
-            if bhrp and bhum and bhum.Health > 0 then
-                local portal = AcharPortal()
-                if portal and horaPortal == 0 then
-                    VoarPara(portal + Vector3.new(0, 2, 0), portal)
-                    if (hrp.Position - portal).Magnitude <= 7 then
-                        horaPortal = tick()
-                    end
-                else
-                    if horaPortal ~= 0 then
-                        local portal2 = portal
-                        if portal2 and (hrp.Position - portal2).Magnitude <= 9 then
-                            FireTouch(portal2, hrp)
-                            for _, d in ipairs(portal2:GetDescendants()) do
-                                if d:IsA("ClickDetector") then FireClick(d) end
-                                if d:IsA("ProximityPrompt") then FirePrompt(d) end
-                            end
-                        end
-                        if (tick() - horaPortal) > 2.5 then
-                            estado = "MATAR"
-                            horaPortal = 0
-                        end
-                    else
-                        VoarPara(bhrp.Position + Vector3.new(0, 6, 0), bhrp.Position)
-                    end
-                end
-                statusLbl.Text = "Status: BOSS - indo (" .. math.floor((hrp.Position - bhrp.Position).Magnitude) .. "m)"
-            end
-        else
-            estado = "VOLTAR"
-        end
-    elseif estado == "MATAR" then
-        local boss = bossAlvo
-        local bhrp = boss and boss.Parent and boss:FindFirstChild("HumanoidRootPart")
-        local bhum = boss and boss.Parent and boss:FindFirstChildOfClass("Humanoid")
-
-        if not boss or not boss.Parent or not bhrp or not bhum or bhum.Health <= 0 then
-            posMorteBoss = bhrp and bhrp.Position or hrp.Position
-            bossAlvo = nil
-            alvoForcado = nil
-            estado = "COLETAR"
-            horaInicioBoss = tick()
-            return
-        end
-
-        alvoForcado = boss
-        VoarPara(bhrp.Position + Vector3.new(0, 6, 0), bhrp.Position)
-        statusLbl.Text = "Status: MATANDO BOSS (" .. math.floor(bhum.Health) .. " HP)"
-
-        if (hrp.Position - bhrp.Position).Magnitude <= 30 then
-            pcall(function()
-                UsarSkillsComMouseNosNPCs({boss})
-            end)
-        end
-
-        if (tick() - horaInicioBoss) > 180 then
-            estado = "COLETAR"
-            horaInicioBoss = tick()
-        end
-    elseif estado == "COLETAR" then
-        local doces = AcharDoces(posMorteBoss)
-
-        if #doces == 0 or (tick() - horaInicioBoss) > 25 then
-            estado = "VOLTAR"
-            horaInicioBoss = tick()
-            statusLbl.Text = "Status: Doces coletados - voltando"
-            return
-        end
-
-        local alvoDoce = doces[1]
-        VoarPara(alvoDoce[2].Position, alvoDoce[2].Position)
-
-        if (hrp.Position - alvoDoce[2].Position).Magnitude <= 8 then
-            FireTouch(alvoDoce[2], hrp)
-            for _, d in ipairs(alvoDoce[1]:GetDescendants()) do
-                if d:IsA("ClickDetector") then FireClick(d) end
-                if d:IsA("ProximityPrompt") then FirePrompt(d) end
-            end
-            docesIgnorados[alvoDoce[1]] = true
-        end
-
-        statusLbl.Text = "Status: Coletando doces (" .. #doces .. " restantes)"
-    elseif estado == "VOLTAR" then
-        local destino = posUltimoPresente
-        if destino then
-            VoarPara(destino + Vector3.new(0, ALTURA_EM_CIMA_PRESENTE, 0), destino)
-        end
-        statusLbl.Text = "Status: Voltando pro farm"
-
-        if not destino or (hrp.Position - destino).Magnitude <= 12 or (tick() - horaInicioBoss) > 20 then
-            estado = "FARM"
-            posMorteBoss = nil
-            horaInicioBoss = 0
-        end
-    end
-end
-
--- =========================================================
 -- PONTO DO NATAL
 -- =========================================================
 local function AcharPorNome(nome)
@@ -2696,9 +2410,6 @@ btnIrNatal.MouseButton1Click:Connect(function()
     end
 
     getgenv().ModoViagem = true
-    estado = "FARM"
-    bossAlvo = nil
-    alvoForcado = nil
     btnIrNatal.Text = "INDO... (clique p/ parar)"
     btnIrNatal.BackgroundColor3 = Color3.fromRGB(20, 95, 125)
 
@@ -2726,6 +2437,7 @@ btnIrNatal.MouseButton1Click:Connect(function()
                 local dist = (hrp.Position - destino).Magnitude
                 if dist <= DIST_CHEGADA_NATAL then
                     PararVoo()
+                    cframeFlutuarTrava = CFrameUpright(hrp.Position, vooDirecaoAnt)
                     statusLbl.Text = "Status: Chegou no evento de Natal"
                     getgenv().ModoViagem = false
                 else
@@ -2747,12 +2459,10 @@ end)
 -- =========================================================
 -- LOOP PRINCIPAL
 -- =========================================================
-local posUltimoPresente = nil
-
 task.spawn(function()
     local esperandoSpawnNPC = false
     local tempoInicioPresente = 0
-    local horaScanBoss = 0
+    local posUltimoPresente = nil
 
     if getgenv().AutoNatalAtivo then
         task.wait(1.5)
@@ -2777,26 +2487,6 @@ task.spawn(function()
                 AutoHakiEArma()
 
                 if getgenv().ModoViagem then
-                    return
-                end
-
-                if Config.AutoBoss and estado == "FARM" and (tick() - horaScanBoss) > 1 then
-                    horaScanBoss = tick()
-                    local boss = BossVivo()
-                    if boss then
-                        estado = "IR_BOSS"
-                        bossAlvo = boss
-                        horaInicioBoss = tick()
-                        horaPortal = 0
-                        alvoForcado = boss
-                        esperandoCaixaQuebrar = false
-                        statusLbl.Text = "Status: BOSS detectado - indo ate ele"
-                        return
-                    end
-                end
-
-                if estado ~= "FARM" then
-                    ProcessarBoss(hrp, hum)
                     return
                 end
 
@@ -2836,6 +2526,7 @@ task.spawn(function()
 
                 if esperandoSpawnNPC then
                     PararVoo()
+                    cframeFlutuarTrava = CFrameUpright(hrp.Position, vooDirecaoAnt)
                     local inicioEspera = tick()
                     while (tick() - inicioEspera) < 1.5 and getgenv().AutoNatalAtivo and Vivo() do
                         local cAtual = lp.Character
@@ -2896,6 +2587,7 @@ task.spawn(function()
                     end
                 else
                     esperandoCaixaQuebrar = false
+                    cframeFlutuarTrava = CFrameUpright(hrp.Position, vooDirecaoAnt)
                     statusLbl.Text = "Status: Nenhum presente fechado!"
                     AtualizarLocaisEEsp()
                 end
@@ -2938,7 +2630,17 @@ btn.MouseButton1Click:Connect(function()
         btn.Text = "LIGAR FARM"
         btn.BackgroundColor3 = Color3.fromRGB(185, 45, 55)
         LimparESP()
-        statusLbl.Text = "Status: Parado (config salva)"
+
+        if Config.FaceClick then
+            statusLbl.Text = "Status: Farm off - FAST ATTACK segue ligado"
+            task.spawn(function()
+                task.wait(0.3)
+                AplicarHitboxGrande()
+            end)
+        else
+            RestaurarHitbox()
+            statusLbl.Text = "Status: Parado (config salva)"
+        end
     end
 
     SalvarConfiguracaoDelta()
@@ -2954,10 +2656,12 @@ btnFaceClick.MouseButton1Click:Connect(function()
 
     if Config.FaceClick then
         DefinirRadius(SIM_RADIUS)
-        statusLbl.Text = "Status: FAST ATTACK ligado"
+        AplicarHitboxGrande()
+        statusLbl.Text = "Status: FAST ATTACK ligado (de longe)"
     else
         alvoMouseCFrame = nil
         alvoMousePart = nil
+        RestaurarHitbox()
         statusLbl.Text = "Status: FAST ATTACK desligado"
     end
 
