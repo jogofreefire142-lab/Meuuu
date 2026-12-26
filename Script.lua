@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (skills originais + hit em TODOS os NPCs + mini mouse indicador + otimização ativa)
+-- Auto Natal 2026 Ultimate (hit em toda a pilha estilo script famoso + skills + mini mouse + otimização)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -80,7 +80,7 @@ local ALTURA_EM_CIMA_PRESENTE = 5.5
 local ALTURA_EM_CIMA_NPC = 15
 local RAIO_SPAWN_CAIXA = 35
 local TEMPO_MAX_PRESENTE = 2.3
-local MAX_ALVOS = 30
+local MAX_ALVOS = 40
 local LIMITE_ESP_OTIMIZADO = 45
 
 local minimizado = false
@@ -498,7 +498,7 @@ local titulo = Instance.new("TextLabel")
 titulo.Size = UDim2.new(0.80, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL 215 + TODOS ALVOS"
+titulo.Text = "NATAL 215 + PILHA TODA"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
@@ -653,7 +653,6 @@ btnOtimizar.MouseButton1Click:Connect(function()
     SalvarConfiguracaoDelta()
 end)
 
--- aplica otimização salva ao carregar o script
 if Config.OtimizarJogo then
     AplicarOtimizacao()
 end
@@ -909,22 +908,37 @@ local function ObterApenasNPCsDaMinhaCaixa()
     return vivos
 end
 
-local function ObterAlvos(limite)
-    local vivos = ObterApenasNPCsDaMinhaCaixa()
-    local alvos = {}
-    for i = 1, math.min(limite or #vivos, #vivos) do
-        local hrp = vivos[i]:FindFirstChild("HumanoidRootPart")
-        local hum = vivos[i]:FindFirstChildOfClass("Humanoid")
-        if hrp and hum and hum.Health > 0 then
-            table.insert(alvos, {model = vivos[i], hrp = hrp})
-        end
-    end
-    return alvos
+-- =========================================================
+-- SESSÃO DE COMBATE (o servidor só valida com ela)
+-- =========================================================
+local SessaoID = nil
+
+local function ObterSessaoID()
+    if SessaoID then return SessaoID end
+    pcall(function()
+        if not getrenv or not getupvalues then return end
+        local sendHits = getrenv()._G and getrenv()._G.SendHitsToServer
+        if not sendHits then return end
+        local thread = getupvalues(sendHits)[1]
+        if not thread then return end
+        SessaoID = tostring(lp.UserId):sub(2, 4) .. tostring(thread):sub(11, 15)
+    end)
+    return SessaoID
 end
 
+task.spawn(function()
+    while true do
+        task.wait(25)
+        SessaoID = nil
+        ObterSessaoID()
+    end
+end)
+
 -- =========================================================
--- HIT EM TODOS OS NPCs DE UMA VEZ
+-- HIT NA PILHA INTEIRA (primeiro nome girando)
 -- =========================================================
+local indiceRotacaoHit = 1
+
 local function DispararHitEmTodos()
     local char = lp.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -937,21 +951,39 @@ local function DispararHitEmTodos()
     local regHit = net and net:FindFirstChild("RE/RegisterHit")
     if not regAttack or not regHit then return end
 
-    local alvos = ObterAlvos(MAX_ALVOS)
-    if #alvos == 0 then return end
+    local lista = ObterApenasNPCsDaMinhaCaixa()
+    if #lista == 0 then return end
 
-    -- todos os NPCs vão como "extras" do MESMO hit
+    -- o primeiro nome gira: ninguém no fundo da pilha fica sem dano
+    if indiceRotacaoHit > #lista then indiceRotacaoHit = 1 end
+    local primeiro = lista[indiceRotacaoHit]
+    indiceRotacaoHit = indiceRotacaoHit + 1
+    if indiceRotacaoHit > #lista then indiceRotacaoHit = 1 end
+
+    local primeiroHrp = primeiro and primeiro:FindFirstChild("HumanoidRootPart")
+    if not primeiroHrp then return end
+
     local extras = {}
-    for i = 2, #alvos do
-        table.insert(extras, {alvos[i].model, alvos[i].hrp})
+    for _, npc in ipairs(lista) do
+        if npc ~= primeiro then
+            local h = npc:FindFirstChild("HumanoidRootPart")
+            if h then
+                extras[#extras + 1] = {npc, h}
+            end
+        end
     end
 
-    regAttack:FireServer(0)
-    regHit:FireServer(alvos[1].hrp, extras)
+    local sessao = ObterSessaoID()
+    regAttack:FireServer(0.5)
+    if sessao then
+        regHit:FireServer(primeiroHrp, extras, nil, sessao)
+    else
+        regHit:FireServer(primeiroHrp, extras)
+    end
 end
 
 -- =========================================================
--- BRING MOB + FREEZE (todos empilhados no mesmo ponto)
+-- BRING MOB + FREEZE (pilha no mesmo ponto)
 -- =========================================================
 local function AplicarBringMobEStunReal(listaNPCs)
     if #listaNPCs == 0 then
@@ -1126,7 +1158,6 @@ local function AtualizarLocaisEEsp()
             end
         end
 
-        -- modo farm leve: só marca os presentes mais próximos
         if Config.OtimizarJogo and #itens > LIMITE_ESP_OTIMIZADO then
             table.sort(itens, function(a, b) return a.dist < b.dist end)
             for i = #itens, LIMITE_ESP_OTIMIZADO + 1, -1 do
@@ -1311,7 +1342,7 @@ local function AutoHakiEArma()
 end
 
 -- =========================================================
--- SKILLS (mirando no grupo + hit em todos)
+-- SKILLS (mira na pilha + hit em todos)
 -- =========================================================
 local function AcionarSkillCompleta(letra, keyCode, posAlvo)
     local cam = Workspace.CurrentCamera
@@ -1409,7 +1440,6 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
         local tAtual = char:FindFirstChildOfClass("Tool")
         if not tAtual or tAtual.ToolTip ~= getgenv().ArmaNatal then break end
 
-        -- mira no grupo inteiro (todos empilhados) -> a skill pega todos
         local baseAlvo = cframeGrupoTravado or centro
         alvoMouseCFrame = baseAlvo
         alvoMousePart = refHrp
@@ -1457,7 +1487,7 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- FAST ATTACK EM TODOS OS NPCs DO PRESENTE
+-- FAST CLICK NA PILHA (por frame, igual os famosos)
 -- =========================================================
 task.spawn(function()
     while true do
@@ -1469,7 +1499,7 @@ task.spawn(function()
                 local tool = char and char:FindFirstChildOfClass("Tool")
                 if not hrp or not hum or hum.Health <= 0 then return end
 
-                -- M1 no grupo (direção apontando pro meio da pilha)
+                -- 1) clique real da arma (animação + hitbox do jogo)
                 if tool then
                     local remote = tool:FindFirstChild("LeftClickRemote")
                     if remote and remote:IsA("RemoteEvent") then
@@ -1480,10 +1510,10 @@ task.spawn(function()
                     end
                 end
 
-                -- hit em TODOS os NPCs vivos da caixa de uma vez
+                -- 2) remote hit na pilha inteira, com sessão
                 DispararHitEmTodos()
 
-                -- hit em todas as peças do presente de uma vez
+                -- 3) presente: todas as peças de uma vez
                 if boxAlvoAtual and partAlvoAtual then
                     local modules = ReplicatedStorage:FindFirstChild("Modules")
                     local net = modules and modules:FindFirstChild("Net")
@@ -1497,8 +1527,13 @@ task.spawn(function()
                                 table.insert(todasPecas, {boxAlvoAtual, desc})
                             end
                         end
-                        regAttack:FireServer(0)
-                        regHit:FireServer(partAlvoAtual, todasPecas)
+                        local sessao = ObterSessaoID()
+                        regAttack:FireServer(0.5)
+                        if sessao then
+                            regHit:FireServer(partAlvoAtual, todasPecas, nil, sessao)
+                        else
+                            regHit:FireServer(partAlvoAtual, todasPecas)
+                        end
                     end
 
                     if fireclickdetector then
@@ -1522,9 +1557,9 @@ task.spawn(function()
                 end
             end)
             if not ok then
-                DisparaAlertaErro("FastAttack", err)
+                DisparaAlertaErro("FastClick", err)
             end
-            task.wait(0.015)
+            task.wait(0.01)
         else
             task.wait(0.08)
         end
@@ -1626,7 +1661,7 @@ task.spawn(function()
 
                 local distNPC = (hrp.Position - posFlutuarNPC).Magnitude
                 if distNPC <= 14 then
-                    statusLbl.Text = "Status: " .. #listaNPCs .. " NPCs Parados (Batendo em TODOS)"
+                    statusLbl.Text = "Status: Batendo em " .. #listaNPCs .. " NPCs (pilha toda)"
                 else
                     statusLbl.Text = "Status: Indo aos NPCs (" .. math.floor(distNPC) .. "m)"
                 end
@@ -1722,6 +1757,9 @@ btn.MouseButton1Click:Connect(function()
     if getgenv().AutoNatalAtivo then
         ultimoErroCompleto = ""
         npcsDaMinhaCaixa = {}
+        indiceRotacaoHit = 1
+        SessaoID = nil
+        ObterSessaoID()
         ResetarEstadoParaNovoVida()
         stroke.Color = Color3.fromRGB(55, 65, 85)
         diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
