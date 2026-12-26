@@ -200,7 +200,6 @@ getgenv().ModoViagem = false
 
 local ALTURA_EM_CIMA_PRESENTE = 5.5
 local ALTURA_EM_CIMA_NPC = 15
-local ALTURA_EM_CIMA_BOSS = 8
 local RAIO_SPAWN_CAIXA = 35
 local TEMPO_MAX_PRESENTE = 2.2
 local LIMITE_ESP_OTIMIZADO = 45
@@ -213,22 +212,15 @@ local VALIDADE_CACHE_ALVOS = 0.25
 local INCLINACAO_MAX = math.rad(72)
 local VOO_ACELERACAO = 3.2
 local VOO_CURVA = 6.0
-local INTERVALO_SCAN_BOSS = 0.5
-local PAUSA_ENTRE_DOCES = 1.5
-local TEMPO_MAX_COLETA = 40
-local TEMPO_MAX_LUTA = 200
-local TEMPO_MAX_DESLOCAMENTO = 30
-local ESPERA_QUEDA_DOCE = 1.2
-local COOLDOWN_MESMO_BOSS = 10
 
+-- membros usados como hitbox (padrão dos hubs)
 local MEMBROS_HIT = {
     "RightLowerArm", "RightUpperArm", "LeftLowerArm", "LeftUpperArm",
     "RightHand", "LeftHand", "RightLowerLeg", "LeftLowerLeg",
     "RightFoot", "LeftFoot", "UpperTorso", "LowerTorso", "Torso"
 }
 
-local PALAVRAS_BOSS_FORTE = {"boss", "krampus", "grinch", "omega", "yeti", "raid"}
-local PALAVRAS_BOSS_FRACA = {"santa", "frost", "snow", "natal", "xmas", "event", "king", "rei", "chefe"}
+local PALAVRAS_BOSS = {"boss", "krampus", "grinch", "santa", "yeti", "frost", "snowman", "natal", "xmas", "omega"}
 local PALAVRAS_DOCE = {"candy", "doce", "sweet", "drop", "loot", "token", "coin", "presente"}
 
 local minimizado = false
@@ -251,6 +243,7 @@ local partAlvoAtual = nil
 local cacheAlvos = {}
 local cacheHoraAlvos = 0
 
+-- voo
 local vooBV = nil
 local vooBG = nil
 local vooManual = false
@@ -261,18 +254,13 @@ local vooRoll = 0
 local vooDirecaoAnt = Vector3.new(0, 0, -1)
 local teclasVoo = {f = 0, b = 0, l = 0, r = 0, u = 0, d = 0}
 
+-- boss
 local estado = "FARM"
 local bossAlvo = nil
 local alvoForcado = nil
 local posMorteBoss = nil
 local horaInicioBoss = 0
 local horaPortal = 0
-local horaMorteBoss = 0
-local nomeUltimoBossMorto = ""
-local horaUltimoBossMorto = 0
-local doceAtual = nil
-local horaUltimoDoce = 0
-local tentativasDoce = 0
 local docesIgnorados = setmetatable({}, {__mode = "k"})
 
 local horaUltimoHaki = 0
@@ -1198,7 +1186,7 @@ btnSword.MouseButton1Click:Connect(function()
 end)
 
 -- =========================================================
--- MOTOR DE VOO
+-- MOTOR DE VOO (BodyGyro + BodyVelocity)
 -- =========================================================
 local function GarantirCorpoVoo(hrp)
     if not vooBV or not vooBV.Parent then
@@ -1301,7 +1289,6 @@ btnBoss.MouseButton1Click:Connect(function()
         estado = "FARM"
         bossAlvo = nil
         alvoForcado = nil
-        doceAtual = nil
     end
     SalvarConfiguracaoDelta()
 end)
@@ -1323,8 +1310,6 @@ local function LimparEstadoCombate()
     bossAlvo = nil
     alvoForcado = nil
     posMorteBoss = nil
-    doceAtual = nil
-    tentativasDoce = 0
 end
 
 local function AoMorrer()
@@ -2308,33 +2293,17 @@ task.spawn(function()
         if getgenv().AutoNatalAtivo
             and (Config.SkillModo or "NORMAL") ~= "OFF"
             and not getgenv().ModoViagem
-            and estado ~= "IR_BOSS"
-            and estado ~= "COLETAR"
-            and estado ~= "VOLTAR" then
+            and estado ~= "IR_BOSS" then
             local ok, err = pcall(function()
                 local char = lp.Character
                 local hrp = char and char:FindFirstChild("HumanoidRootPart")
                 local hum = char and char:FindFirstChildOfClass("Humanoid")
-                if not hrp or not hum or hum.Health <= 0 then return end
+                local npcsPerto = ObterApenasNPCsDaMinhaCaixa()
 
-                local lista = {}
-                local limite = 25
-
-                if estado == "MATAR" then
-                    local b = bossAlvo
-                    local bhum = b and b.Parent and b:FindFirstChildOfClass("Humanoid")
-                    if b and bhum and bhum.Health > 0 then
-                        lista = {b}
-                        limite = 45
-                    end
-                else
-                    lista = ObterApenasNPCsDaMinhaCaixa()
-                end
-
-                if #lista > 0 then
-                    local alvoHrp = lista[1]:FindFirstChild("HumanoidRootPart")
-                    if alvoHrp and (hrp.Position - alvoHrp.Position).Magnitude <= limite then
-                        UsarSkillsComMouseNosNPCs(lista)
+                if #npcsPerto > 0 and hrp and hum and hum.Health > 0 then
+                    local alvoHrp = npcsPerto[1]:FindFirstChild("HumanoidRootPart")
+                    if alvoHrp and (hrp.Position - alvoHrp.Position).Magnitude <= 25 then
+                        UsarSkillsComMouseNosNPCs(npcsPerto)
                     end
                 end
             end)
@@ -2445,14 +2414,6 @@ end
 -- BOSS DO EVENTO
 -- =========================================================
 local function BossVivo()
-    if nomeUltimoBossMorto ~= "" and (tick() - horaUltimoBossMorto) < COOLDOWN_MESMO_BOSS then
-        local pastaC = Workspace:FindFirstChild("Bosses") or Workspace:FindFirstChild("Enemies")
-        local anterior = pastaC and pastaC:FindFirstChild(nomeUltimoBossMorto)
-        if not anterior then
-            -- deixa seguir; o cooldown só evita reentrada imediata do mesmo nome
-        end
-    end
-
     local pastas = {}
     local pastaBoss = Workspace:FindFirstChild("Bosses")
     if pastaBoss then table.insert(pastas, pastaBoss) end
@@ -2466,33 +2427,16 @@ local function BossVivo()
                 local h = obj:FindFirstChild("HumanoidRootPart")
                 if hum and h and hum.Health > 0 then
                     local n = string.lower(obj.Name)
-                    local ehBoss = false
-
-                    if hum.MaxHealth >= 1500 then
-                        ehBoss = true
-                    else
-                        for _, p in ipairs(PALAVRAS_BOSS_FORTE) do
-                            if n:find(p) and hum.MaxHealth >= 300 then
+                    local ehBoss = hum.MaxHealth >= 1200
+                    if not ehBoss then
+                        for _, p in ipairs(PALAVRAS_BOSS) do
+                            if n:find(p) then
                                 ehBoss = true
                                 break
                             end
                         end
-                        if not ehBoss then
-                            for _, p in ipairs(PALAVRAS_BOSS_FRACA) do
-                                if n:find(p) and hum.MaxHealth >= 700 then
-                                    ehBoss = true
-                                    break
-                                end
-                            end
-                        end
                     end
-
-                    if ehBoss then
-                        if obj.Name == nomeUltimoBossMorto and (tick() - horaUltimoBossMorto) < COOLDOWN_MESMO_BOSS then
-                            return nil
-                        end
-                        return obj
-                    end
+                    if ehBoss then return obj end
                 end
             end
         end
@@ -2562,47 +2506,44 @@ end
 
 local function ProcessarBoss(hrp, hum)
     if estado == "IR_BOSS" then
-        if (tick() - horaInicioBoss) > TEMPO_MAX_DESLOCAMENTO then
+        if (tick() - horaInicioBoss) > 30 then
             estado = "VOLTAR"
-            horaInicioBoss = tick()
             return
         end
 
         local boss = bossAlvo
-        local bhrp = boss and boss.Parent and boss:FindFirstChild("HumanoidRootPart")
-        local bhum = boss and boss.Parent and boss:FindFirstChildOfClass("Humanoid")
-
-        if not bhrp or not bhum or bhum.Health <= 0 then
-            estado = "VOLTAR"
-            horaInicioBoss = tick()
-            return
-        end
-
-        local portal = AcharPortal()
-        if portal and horaPortal == 0 then
-            VoarPara(portal + Vector3.new(0, 2, 0), portal)
-            if (hrp.Position - portal).Magnitude <= 7 then
-                horaPortal = tick()
-            end
-            statusLbl.Text = "Status: Indo ao portal do BOSS"
-        elseif horaPortal ~= 0 then
-            local portalPerto = AcharPortal()
-            if portalPerto and (hrp.Position - portalPerto).Magnitude <= 10 then
-                FireTouch(portalPerto, hrp)
-                for _, d in ipairs(portalPerto:GetDescendants()) do
-                    if d:IsA("ClickDetector") then FireClick(d) end
-                    if d:IsA("ProximityPrompt") then FirePrompt(d) end
+        if boss and boss.Parent then
+            local bhrp = boss:FindFirstChild("HumanoidRootPart")
+            local bhum = boss:FindFirstChildOfClass("Humanoid")
+            if bhrp and bhum and bhum.Health > 0 then
+                local portal = AcharPortal()
+                if portal and horaPortal == 0 then
+                    VoarPara(portal + Vector3.new(0, 2, 0), portal)
+                    if (hrp.Position - portal).Magnitude <= 7 then
+                        horaPortal = tick()
+                    end
+                else
+                    if horaPortal ~= 0 then
+                        local portal2 = portal
+                        if portal2 and (hrp.Position - portal2).Magnitude <= 9 then
+                            FireTouch(portal2, hrp)
+                            for _, d in ipairs(portal2:GetDescendants()) do
+                                if d:IsA("ClickDetector") then FireClick(d) end
+                                if d:IsA("ProximityPrompt") then FirePrompt(d) end
+                            end
+                        end
+                        if (tick() - horaPortal) > 2.5 then
+                            estado = "MATAR"
+                            horaPortal = 0
+                        end
+                    else
+                        VoarPara(bhrp.Position + Vector3.new(0, 6, 0), bhrp.Position)
+                    end
                 end
-            end
-            statusLbl.Text = "Status: Entrando no portal"
-            if (tick() - horaPortal) > 2.5 then
-                estado = "MATAR"
-                horaPortal = 0
-                horaInicioBoss = tick()
+                statusLbl.Text = "Status: BOSS - indo (" .. math.floor((hrp.Position - bhrp.Position).Magnitude) .. "m)"
             end
         else
-            VoarPara(bhrp.Position + Vector3.new(0, ALTURA_EM_CIMA_BOSS, 0), bhrp.Position)
-            statusLbl.Text = "Status: Indo ao BOSS (" .. math.floor((hrp.Position - bhrp.Position).Magnitude) .. "m)"
+            estado = "VOLTAR"
         end
     elseif estado == "MATAR" then
         local boss = bossAlvo
@@ -2611,89 +2552,50 @@ local function ProcessarBoss(hrp, hum)
 
         if not boss or not boss.Parent or not bhrp or not bhum or bhum.Health <= 0 then
             posMorteBoss = bhrp and bhrp.Position or hrp.Position
-            nomeUltimoBossMorto = boss and boss.Name or ""
-            horaUltimoBossMorto = tick()
             bossAlvo = nil
             alvoForcado = nil
-            doceAtual = nil
-            tentativasDoce = 0
             estado = "COLETAR"
             horaInicioBoss = tick()
-            horaMorteBoss = tick()
-            cacheHoraAlvos = 0
-            statusLbl.Text = "Status: BOSS morto - coletando doces"
             return
         end
 
         alvoForcado = boss
-        VoarPara(bhrp.Position + Vector3.new(0, ALTURA_EM_CIMA_BOSS, 0), bhrp.Position)
+        VoarPara(bhrp.Position + Vector3.new(0, 6, 0), bhrp.Position)
         statusLbl.Text = "Status: MATANDO BOSS (" .. math.floor(bhum.Health) .. " HP)"
 
-        if (tick() - horaInicioBoss) > TEMPO_MAX_LUTA then
-            estado = "VOLTAR"
+        if (hrp.Position - bhrp.Position).Magnitude <= 30 then
+            pcall(function()
+                UsarSkillsComMouseNosNPCs({boss})
+            end)
+        end
+
+        if (tick() - horaInicioBoss) > 180 then
+            estado = "COLETAR"
             horaInicioBoss = tick()
-            alvoForcado = nil
         end
     elseif estado == "COLETAR" then
-        if (tick() - horaInicioBoss) > TEMPO_MAX_COLETA then
+        local doces = AcharDoces(posMorteBoss)
+
+        if #doces == 0 or (tick() - horaInicioBoss) > 25 then
             estado = "VOLTAR"
             horaInicioBoss = tick()
+            statusLbl.Text = "Status: Doces coletados - voltando"
             return
         end
 
-        if doceAtual then
-            local parte = doceAtual[2]
-            if not doceAtual[1].Parent or not parte or not parte.Parent then
-                docesIgnorados[doceAtual[1]] = true
-                doceAtual = nil
-                horaUltimoDoce = tick()
-                return
+        local alvoDoce = doces[1]
+        VoarPara(alvoDoce[2].Position, alvoDoce[2].Position)
+
+        if (hrp.Position - alvoDoce[2].Position).Magnitude <= 8 then
+            FireTouch(alvoDoce[2], hrp)
+            for _, d in ipairs(alvoDoce[1]:GetDescendants()) do
+                if d:IsA("ClickDetector") then FireClick(d) end
+                if d:IsA("ProximityPrompt") then FirePrompt(d) end
             end
-
-            VoarPara(parte.Position, parte.Position)
-
-            if (hrp.Position - parte.Position).Magnitude <= 8 then
-                FireTouch(parte, hrp)
-                for _, d in ipairs(doceAtual[1]:GetDescendants()) do
-                    if d:IsA("ClickDetector") then FireClick(d) end
-                    if d:IsA("ProximityPrompt") then FirePrompt(d) end
-                end
-
-                if (tick() - horaUltimoDoce) >= PAUSA_ENTRE_DOCES then
-                    tentativasDoce = tentativasDoce + 1
-                    if tentativasDoce >= 2 or not parte.Parent then
-                        docesIgnorados[doceAtual[1]] = true
-                        doceAtual = nil
-                        tentativasDoce = 0
-                        horaUltimoDoce = tick()
-                    else
-                        horaUltimoDoce = tick()
-                    end
-                end
-            end
-
-            statusLbl.Text = "Status: Coletando doce"
-            return
+            docesIgnorados[alvoDoce[1]] = true
         end
 
-        if (tick() - horaMorteBoss) < ESPERA_QUEDA_DOCE then
-            statusLbl.Text = "Status: Aguardando os doces cairem"
-            return
-        end
-
-        local doces = AcharDoces(posMorteBoss)
-        if #doces == 0 then
-            if (tick() - horaInicioBoss) > 6 then
-                estado = "VOLTAR"
-                horaInicioBoss = tick()
-                statusLbl.Text = "Status: Doces coletados"
-            end
-            return
-        end
-
-        doceAtual = doces[1]
-        tentativasDoce = 0
-        horaUltimoDoce = tick()
+        statusLbl.Text = "Status: Coletando doces (" .. #doces .. " restantes)"
     elseif estado == "VOLTAR" then
         local destino = posUltimoPresente
         if destino then
@@ -2704,12 +2606,7 @@ local function ProcessarBoss(hrp, hum)
         if not destino or (hrp.Position - destino).Magnitude <= 12 or (tick() - horaInicioBoss) > 20 then
             estado = "FARM"
             posMorteBoss = nil
-            doceAtual = nil
-            alvoForcado = nil
-            bossAlvo = nil
             horaInicioBoss = 0
-            cacheHoraAlvos = 0
-            tentativasDoce = 0
         end
     end
 end
@@ -2802,7 +2699,6 @@ btnIrNatal.MouseButton1Click:Connect(function()
     estado = "FARM"
     bossAlvo = nil
     alvoForcado = nil
-    doceAtual = nil
     btnIrNatal.Text = "INDO... (clique p/ parar)"
     btnIrNatal.BackgroundColor3 = Color3.fromRGB(20, 95, 125)
 
@@ -2884,17 +2780,16 @@ task.spawn(function()
                     return
                 end
 
-                if Config.AutoBoss and estado == "FARM" and (tick() - horaScanBoss) > INTERVALO_SCAN_BOSS then
+                if Config.AutoBoss and estado == "FARM" and (tick() - horaScanBoss) > 1 then
                     horaScanBoss = tick()
                     local boss = BossVivo()
                     if boss then
                         estado = "IR_BOSS"
                         bossAlvo = boss
-                        alvoForcado = boss
                         horaInicioBoss = tick()
                         horaPortal = 0
+                        alvoForcado = boss
                         esperandoCaixaQuebrar = false
-                        cacheHoraAlvos = 0
                         statusLbl.Text = "Status: BOSS detectado - indo ate ele"
                         return
                     end
