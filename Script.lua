@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (multi-alvo 3 NPCs + mini mouse facção + clique no centro)
+-- Auto Natal 2026 Ultimate (skills originais + multi-alvo 3 NPCs + mini mouse facção + otimização ativa)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -18,18 +18,17 @@ local lp = Players.LocalPlayer or Players.PlayerAdded:Wait()
 local mouse = lp:GetMouse()
 
 -- =========================================================
--- PASTA / CONFIG
+-- CONFIG
 -- =========================================================
 local PASTA_DELTA = "AutoNatal2026_Config"
 local ARQUIVO_CONFIG = PASTA_DELTA .. "/config.json"
-local ARQUIVO_SCRIPT_SALVO = PASTA_DELTA .. "/script_salvo.lua"
 
 local ConfigPadrao = {
     AutoNatalAtivo = false,
     ArmaNatal = "Melee",
     EntrarMarinha = true,
     SkillsInteligentes = true,
-    UsarCliqueMouse = true,
+    OtimizarJogo = true,
     PresentesNoServerAtual = 0,
     TotalPresentesGeral = 0,
     TotalNPCsGeral = 0
@@ -71,80 +70,7 @@ local function CarregarConfiguracaoDelta()
     end)
 end
 
-local function SalvarProprioScript()
-    pcall(function()
-        if not writefile then return end
-        if makefolder and isfolder and not isfolder(PASTA_DELTA) then
-            makefolder(PASTA_DELTA)
-        end
-        local fonte
-        if getscriptbytecode then
-            local ok, bc = pcall(getscriptbytecode)
-            if ok and type(bc) == "string" and #bc > 100 then
-                fonte = bc
-            end
-        end
-        if not fonte and debug and debug.getinfo then
-            local ok, info = pcall(debug.getinfo, 1, "s")
-            if ok and info and type(info.source) == "string" and info.source:sub(1, 1) == "@" then
-                local caminho = info.source:sub(2)
-                if isfile and isfile(caminho) and readfile then
-                    fonte = readfile(caminho)
-                end
-            end
-        end
-        if fonte and #fonte > 100 then
-            writefile(ARQUIVO_SCRIPT_SALVO, fonte)
-        end
-    end)
-end
-
--- =========================================================
--- AUTO EXECUTE NO TELEPORTE
--- =========================================================
-local CODIGO_QUEUE = [[
-repeat task.wait() until game:IsLoaded()
-task.wait(2)
-local caminho = "AutoNatal2026_Config/script_salvo.lua"
-if not (isfile and isfile and isfile(caminho)) then return end
-local conteudo = readfile(caminho)
-local fn
-if loadstring then
-    local ok, res = pcall(loadstring, conteudo)
-    if ok and type(res) == "function" then fn = res end
-end
-if not fn and loadfile then
-    local ok, res = pcall(loadfile, caminho)
-    if ok and type(res) == "function" then fn = res end
-end
-if fn then pcall(fn) end
-]]
-
-local function RegistrarQueue()
-    pcall(function()
-        if queue_on_teleport then
-            queue_on_teleport(CODIGO_QUEUE)
-        elseif syn and syn.queue_on_teleport then
-            syn.queue_on_teleport(CODIGO_QUEUE)
-        end
-    end)
-end
-
-local function GarantirAutoExecDelta()
-    pcall(function()
-        if makefolder and isfolder and not isfolder("autoexec") then
-            makefolder("autoexec")
-        end
-        if writefile then
-            writefile("autoexec/AutoNatal2026_Loader.lua", CODIGO_QUEUE)
-        end
-    end)
-end
-
 CarregarConfiguracaoDelta()
-SalvarProprioScript()
-RegistrarQueue()
-GarantirAutoExecDelta()
 
 getgenv().AutoNatalAtivo = Config.AutoNatalAtivo
 getgenv().ArmaNatal = Config.ArmaNatal
@@ -156,31 +82,14 @@ local ALTURA_EM_CIMA_NPC = 15
 local RAIO_SPAWN_CAIXA = 35
 local TEMPO_MAX_PRESENTE = 2.3
 local MAX_ALVOS = 3
-
--- Motor de skills
-local TEMPO_ENTRE_SKILLS = 0.25
-local TEMPO_VOLTA = 0.5
-local ORDEM_SKILLS = {"Z", "X", "C", "F"}
-local TECLAS = {
-    Z = Enum.KeyCode.Z,
-    X = Enum.KeyCode.X,
-    C = Enum.KeyCode.C,
-    F = Enum.KeyCode.F
-}
-local PERFIS_ARMA = {
-    Melee = {Z = 6.5, X = 9.0, C = 13.0, F = 17.0},
-    Sword = {Z = 6.0, X = 9.0},
-    Gun = {Z = 3.0, X = 5.5},
-    ["Blox Fruit"] = {Z = 5.0, X = 8.0, C = 12.0}
-}
-local ultimoUsoSkill = {}
-local indiceAlvoSkill = 1
+local LIMITE_ESP_OTIMIZADO = 45
 
 local minimizado = false
 local ultimoErroCompleto = ""
 local reconectandoAgora = false
 local horaInicioRejoin = 0
 local tentativasMarinha = 0
+local indiceAlvoSkill = 1
 
 local presentesAbertosCache = setmetatable({}, {__mode = "k"})
 local npcsDaMinhaCaixa = {}
@@ -197,33 +106,6 @@ local alvoMouseCFrame = nil
 local alvoMousePart = nil
 local boxAlvoAtual = nil
 local partAlvoAtual = nil
-
--- =========================================================
--- CLIQUE NO CENTRO (nunca cai em canto / UI)
--- =========================================================
-local function PosicaoCentro()
-    local cam = Workspace.CurrentCamera
-    if not cam then return nil, nil end
-    local vp = cam.ViewportSize
-    if not vp or vp.X < 10 or vp.Y < 10 then return nil, nil end
-    local mx = math.floor(vp.X / 2) + math.random(-8, 8)
-    local my = math.floor(vp.Y / 2) + math.random(-8, 8)
-    return mx, my
-end
-
-local function ClicarCentro()
-    if not Config.UsarCliqueMouse then return end
-    local mx, my = PosicaoCentro()
-    if not mx then return end
-    pcall(function()
-        VirtualInputManager:SendMouseMoveEvent(mx, my, game)
-    end)
-    pcall(function()
-        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, true, game, 1)
-        task.wait(0.02)
-        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, false, game, 1)
-    end)
-end
 
 -- =========================================================
 -- MINI MOUSE + ESCOLHA AUTOMÁTICA DE MARINHA
@@ -309,14 +191,12 @@ local function ObterBotaoMarinha()
             return btn
         end
     end
-    -- fallback genérico: qualquer botão "marine" visível
     if pg then
         for _, obj in ipairs(pg:GetDescendants()) do
             if obj:IsA("GuiButton") and obj.Visible then
                 local n = string.lower(obj.Name)
                 local t = string.lower(obj.Text or "")
                 if n:find("marine") or t:find("marine") then
-                    local cam = Workspace.CurrentCamera
                     if obj.AbsoluteSize.X > 20 and obj.AbsoluteSize.Y > 20 then
                         return obj
                     end
@@ -338,7 +218,6 @@ task.spawn(function()
         end
 
         if lp.Character then
-            -- já entrou no jogo: some com o mini mouse
             miniMouse.Visible = false
             task.wait(1)
             continue
@@ -394,7 +273,7 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- REJOIN
+-- ANTI-AFK + REJOIN
 -- =========================================================
 pcall(function()
     lp.Idled:Connect(function()
@@ -417,7 +296,6 @@ local function ExecutarRejoinAutomatico()
     reconectandoAgora = true
     horaInicioRejoin = os.clock()
     SalvarConfiguracaoDelta()
-    RegistrarQueue()
 
     task.spawn(function()
         while true do
@@ -517,51 +395,174 @@ pcall(function()
 end)
 
 -- =========================================================
--- FAST LAG (não mexe em áudio)
+-- OTIMIZAÇÃO ATIVA (anti-lag reversível + modo farm leve)
 -- =========================================================
-local function OtimizarObjetoAntiLag(v)
+local otimizacaoAtiva = false
+local guardado = setmetatable({}, {__mode = "k"})
+local conexaoOtimizacao = nil
+local luzGuardada = nil
+
+local function Guardar(inst, prop, valor)
+    local t = guardado[inst]
+    if not t then
+        t = {}
+        guardado[inst] = t
+    end
+    if t[prop] == nil then
+        t[prop] = {valor = valor}
+    end
+end
+
+local function OtimizarObjeto(v)
+    if not otimizacaoAtiva then return end
     pcall(function()
-        if v:IsA("BasePart") or v:IsA("UnionOperation") or v:IsA("MeshPart") then
+        if v:IsA("BasePart") then
+            Guardar(v, "Material", v.Material)
+            Guardar(v, "Reflectance", v.Reflectance)
+            Guardar(v, "CastShadow", v.CastShadow)
             v.Material = Enum.Material.SmoothPlastic
             v.Reflectance = 0
             v.CastShadow = false
         elseif v:IsA("Decal") or v:IsA("Texture") then
+            Guardar(v, "Transparency", v.Transparency)
             v.Transparency = 1
-        elseif v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+        elseif v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") or v:IsA("Beam") then
+            Guardar(v, "Enabled", v.Enabled)
             v.Enabled = false
         elseif v:IsA("Explosion") then
+            Guardar(v, "BlastPressure", v.BlastPressure)
+            Guardar(v, "BlastRadius", v.BlastRadius)
             v.BlastPressure = 1
             v.BlastRadius = 1
+        elseif v:IsA("Light") then
+            Guardar(v, "Enabled", v.Enabled)
+            v.Enabled = false
+        elseif v:IsA("Highlight") then
+            Guardar(v, "Enabled", v.Enabled)
+            v.Enabled = false
+        elseif v:IsA("Sky") then
+            Guardar(v, "StarCount", v.StarCount)
+            Guardar(v, "CelestialBodiesShown", v.CelestialBodiesShown)
+            v.StarCount = 0
+            v.CelestialBodiesShown = false
+        elseif v:IsA("Clouds") then
+            Guardar(v, "Cover", v.Cover)
+            Guardar(v, "Density", v.Density)
+            v.Cover = 0
+            v.Density = 0
+        elseif v:IsA("Atmosphere") then
+            Guardar(v, "Density", v.Density)
+            Guardar(v, "Haze", v.Haze)
+            v.Density = 0.1
+            v.Haze = 0
         end
     end)
 end
 
-task.spawn(function()
+local function RestaurarTudo()
+    for inst, props in pairs(guardado) do
+        if inst then
+            for prop, dados in pairs(props) do
+                pcall(function()
+                    inst[prop] = dados.valor
+                end)
+            end
+        end
+    end
+    table.clear(guardado)
+end
+
+local function AplicarOtimizacao()
+    if otimizacaoAtiva then return end
+    otimizacaoAtiva = true
+
     pcall(function()
+        luzGuardada = {
+            Qualidade = settings().Rendering.QualityLevel,
+            Sombras = Lighting.GlobalShadows,
+            FogEnd = Lighting.FogEnd,
+            Brilho = Lighting.Brightness,
+            Efeitos = {},
+            Terreno = {}
+        }
+
+        for _, eff in ipairs(Lighting:GetChildren()) do
+            if eff:IsA("PostEffect") then
+                luzGuardada.Efeitos[eff] = eff.Enabled
+                eff.Enabled = false
+            end
+        end
+
         settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
         Lighting.GlobalShadows = false
         Lighting.FogEnd = 9e9
         Lighting.Brightness = 1
-        for _, eff in ipairs(Lighting:GetChildren()) do
-            if eff:IsA("BlurEffect") or eff:IsA("SunRaysEffect") or eff:IsA("ColorCorrectionEffect") or eff:IsA("BloomEffect") or eff:IsA("DepthOfFieldEffect") then
-                eff.Enabled = false
+
+        local terreno = Workspace:FindFirstChildOfClass("Terrain")
+        if terreno then
+            luzGuardada.Terreno = {
+                WaterWaveSize = terreno.WaterWaveSize,
+                WaterWaveSpeed = terreno.WaterWaveSpeed,
+                WaterReflectance = terreno.WaterReflectance,
+                Decoration = terreno.Decoration
+            }
+            terreno.WaterWaveSize = 0
+            terreno.WaterWaveSpeed = 0
+            terreno.WaterReflectance = 0
+            terreno.Decoration = false
+        end
+    end)
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        OtimizarObjeto(obj)
+    end
+
+    if conexaoOtimizacao then
+        conexaoOtimizacao:Disconnect()
+        conexaoOtimizacao = nil
+    end
+    conexaoOtimizacao = Workspace.DescendantAdded:Connect(function(desc)
+        OtimizarObjeto(desc)
+    end)
+end
+
+local function RemoverOtimizacao()
+    if not otimizacaoAtiva then return end
+    otimizacaoAtiva = false
+
+    if conexaoOtimizacao then
+        conexaoOtimizacao:Disconnect()
+        conexaoOtimizacao = nil
+    end
+
+    RestaurarTudo()
+
+    pcall(function()
+        if luzGuardada then
+            settings().Rendering.QualityLevel = luzGuardada.Qualidade
+            Lighting.GlobalShadows = luzGuardada.Sombras
+            Lighting.FogEnd = luzGuardada.FogEnd
+            Lighting.Brightness = luzGuardada.Brilho
+            for eff, estado in pairs(luzGuardada.Efeitos) do
+                if eff and eff.Parent then
+                    eff.Enabled = estado
+                end
+            end
+            local terreno = Workspace:FindFirstChildOfClass("Terrain")
+            if terreno then
+                for prop, valor in pairs(luzGuardada.Terreno) do
+                    terreno[prop] = valor
+                end
             end
         end
-        local terrain = Workspace:FindFirstChildOfClass("Terrain")
-        if terrain then
-            terrain.WaterWaveSize = 0
-            terrain.WaterWaveSpeed = 0
-            terrain.WaterReflectance = 0
-            terrain.WaterTransparency = 0
-        end
-        for _, obj in ipairs(Workspace:GetDescendants()) do
-            OtimizarObjetoAntiLag(obj)
-        end
-        Workspace.DescendantAdded:Connect(function(desc)
-            OtimizarObjetoAntiLag(desc)
-        end)
     end)
-end)
+
+    luzGuardada = nil
+end
+
+local function IntervaloESP()
+    return Config.OtimizarJogo and 0.8 or 0.35
+end
 
 -- =========================================================
 -- INTERFACE
@@ -592,7 +593,7 @@ stroke.Thickness = 1.5
 stroke.Parent = frame
 
 local titulo = Instance.new("TextLabel")
-titulo.Size = UDim2.new(0.62, 0, 0, 24)
+titulo.Size = UDim2.new(0.68, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
 titulo.Text = "NATAL 215 + 3 ALVOS"
@@ -601,28 +602,6 @@ titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
 titulo.TextXAlignment = Enum.TextXAlignment.Left
 titulo.Parent = frame
-
-local btnSV = Instance.new("TextButton")
-btnSV.Size = UDim2.new(0, 24, 0, 20)
-btnSV.Position = UDim2.new(1, -84, 0, 2)
-btnSV.BackgroundColor3 = Color3.fromRGB(95, 75, 150)
-btnSV.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnSV.Font = Enum.Font.GothamBold
-btnSV.TextSize = 9
-btnSV.Text = "SV"
-btnSV.Parent = frame
-
-local cSV = Instance.new("UICorner")
-cSV.CornerRadius = UDim.new(0, 5)
-cSV.Parent = btnSV
-
-btnSV.MouseButton1Click:Connect(function()
-    SalvarProprioScript()
-    RegistrarQueue()
-    btnSV.Text = "OK"
-    task.wait(1)
-    btnSV.Text = "SV"
-end)
 
 local btnRJ = Instance.new("TextButton")
 btnRJ.Size = UDim2.new(0, 26, 0, 20)
@@ -705,23 +684,9 @@ local cSword = Instance.new("UICorner")
 cSword.CornerRadius = UDim.new(0, 6)
 cSword.Parent = btnSword
 
-local btnClique = Instance.new("TextButton")
-btnClique.Size = UDim2.new(0.90, 0, 0, 24)
-btnClique.Position = UDim2.new(0.05, 0, 0, 91)
-btnClique.BackgroundColor3 = Config.UsarCliqueMouse and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
-btnClique.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnClique.Font = Enum.Font.GothamBold
-btnClique.TextSize = 10
-btnClique.Text = Config.UsarCliqueMouse and "Clique no Centro: ON" or "Clique no Centro: OFF"
-btnClique.Parent = frame
-
-local cClique = Instance.new("UICorner")
-cClique.CornerRadius = UDim.new(0, 6)
-cClique.Parent = btnClique
-
 local btnMarinha = Instance.new("TextButton")
 btnMarinha.Size = UDim2.new(0.43, 0, 0, 22)
-btnMarinha.Position = UDim2.new(0.05, 0, 0, 119)
+btnMarinha.Position = UDim2.new(0.05, 0, 0, 91)
 btnMarinha.BackgroundColor3 = Config.EntrarMarinha and Color3.fromRGB(35, 90, 175) or Color3.fromRGB(45, 48, 58)
 btnMarinha.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnMarinha.Font = Enum.Font.GothamBold
@@ -735,7 +700,7 @@ cMar.Parent = btnMarinha
 
 local btnSkills = Instance.new("TextButton")
 btnSkills.Size = UDim2.new(0.43, 0, 0, 22)
-btnSkills.Position = UDim2.new(0.52, 0, 0, 119)
+btnSkills.Position = UDim2.new(0.52, 0, 0, 91)
 btnSkills.BackgroundColor3 = Config.SkillsInteligentes and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
 btnSkills.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnSkills.Font = Enum.Font.GothamBold
@@ -746,6 +711,20 @@ btnSkills.Parent = frame
 local cSk = Instance.new("UICorner")
 cSk.CornerRadius = UDim.new(0, 6)
 cSk.Parent = btnSkills
+
+local btnOtimizar = Instance.new("TextButton")
+btnOtimizar.Size = UDim2.new(0.90, 0, 0, 22)
+btnOtimizar.Position = UDim2.new(0.05, 0, 0, 118)
+btnOtimizar.BackgroundColor3 = Config.OtimizarJogo and Color3.fromRGB(55, 115, 195) or Color3.fromRGB(45, 48, 58)
+btnOtimizar.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnOtimizar.Font = Enum.Font.GothamBold
+btnOtimizar.TextSize = 9
+btnOtimizar.Text = Config.OtimizarJogo and "Otimizar: ON (Farm Leve)" or "Otimizar: OFF"
+btnOtimizar.Parent = frame
+
+local cOtim = Instance.new("UICorner")
+cOtim.CornerRadius = UDim.new(0, 6)
+cOtim.Parent = btnOtimizar
 
 local statusLbl = Instance.new("TextLabel")
 statusLbl.Size = UDim2.new(0.92, 0, 0, 18)
@@ -782,13 +761,6 @@ local function atualizarContadorUI()
 end
 atualizarContadorUI()
 
-btnClique.MouseButton1Click:Connect(function()
-    Config.UsarCliqueMouse = not Config.UsarCliqueMouse
-    btnClique.BackgroundColor3 = Config.UsarCliqueMouse and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
-    btnClique.Text = Config.UsarCliqueMouse and "Clique no Centro: ON" or "Clique no Centro: OFF"
-    SalvarConfiguracaoDelta()
-end)
-
 btnMarinha.MouseButton1Click:Connect(function()
     Config.EntrarMarinha = not Config.EntrarMarinha
     tentativasMarinha = 0
@@ -799,14 +771,35 @@ end)
 
 btnSkills.MouseButton1Click:Connect(function()
     Config.SkillsInteligentes = not Config.SkillsInteligentes
-    ultimoUsoSkill = {}
+    indiceAlvoSkill = 1
     btnSkills.BackgroundColor3 = Config.SkillsInteligentes and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
     btnSkills.Text = Config.SkillsInteligentes and "Skills: ON" or "Skills: OFF"
     SalvarConfiguracaoDelta()
 end)
 
+btnOtimizar.MouseButton1Click:Connect(function()
+    Config.OtimizarJogo = not Config.OtimizarJogo
+
+    if Config.OtimizarJogo then
+        AplicarOtimizacao()
+        btnOtimizar.Text = "Otimizar: ON (Farm Leve)"
+        btnOtimizar.BackgroundColor3 = Color3.fromRGB(55, 115, 195)
+    else
+        RemoverOtimizacao()
+        btnOtimizar.Text = "Otimizar: OFF"
+        btnOtimizar.BackgroundColor3 = Color3.fromRGB(45, 48, 58)
+    end
+
+    SalvarConfiguracaoDelta()
+end)
+
+-- aplica otimização salva ao carregar o script
+if Config.OtimizarJogo then
+    AplicarOtimizacao()
+end
+
 -- =========================================================
--- ALERTA (no topo, longe do centro de clique)
+-- ALERTA
 -- =========================================================
 local alertaFrame = Instance.new("Frame")
 alertaFrame.Size = UDim2.new(0, 280, 0, 170)
@@ -912,7 +905,7 @@ end)
 btnMelee.MouseButton1Click:Connect(function()
     getgenv().ArmaNatal = "Melee"
     Config.ArmaNatal = "Melee"
-    ultimoUsoSkill = {}
+    indiceAlvoSkill = 1
     btnMelee.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
     btnMelee.TextColor3 = Color3.fromRGB(255, 255, 255)
     btnSword.BackgroundColor3 = Color3.fromRGB(35, 38, 48)
@@ -923,7 +916,7 @@ end)
 btnSword.MouseButton1Click:Connect(function()
     getgenv().ArmaNatal = "Sword"
     Config.ArmaNatal = "Sword"
-    ultimoUsoSkill = {}
+    indiceAlvoSkill = 1
     btnSword.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
     btnSword.TextColor3 = Color3.fromRGB(255, 255, 255)
     btnMelee.BackgroundColor3 = Color3.fromRGB(35, 38, 48)
@@ -947,7 +940,6 @@ local function ResetarEstadoParaNovoVida()
     esperandoCaixaQuebrar = false
     boxAlvoAtual = nil
     partAlvoAtual = nil
-    ultimoUsoSkill = {}
     indiceAlvoSkill = 1
 end
 
@@ -1062,7 +1054,6 @@ local function ObterApenasNPCsDaMinhaCaixa()
     return vivos
 end
 
--- até 3 alvos vivos, com hrp validado
 local function ObterAlvos(limite)
     local vivos = ObterApenasNPCsDaMinhaCaixa()
     local alvos = {}
@@ -1074,6 +1065,20 @@ local function ObterAlvos(limite)
         end
     end
     return alvos
+end
+
+-- escolhe o próximo alvo da rotação (1 -> 2 -> 3 -> 1)
+local function EscolherAlvo(lista)
+    if #lista == 0 then return nil end
+    if indiceAlvoSkill > #lista then
+        indiceAlvoSkill = 1
+    end
+    local alvo = lista[indiceAlvoSkill]
+    indiceAlvoSkill = indiceAlvoSkill + 1
+    if indiceAlvoSkill > #lista then
+        indiceAlvoSkill = 1
+    end
+    return alvo
 end
 
 -- =========================================================
@@ -1242,38 +1247,59 @@ local function AtualizarLocaisEEsp()
         if not getgenv().AutoNatalAtivo then return end
 
         local lista = ColetarTodosPresentes()
-        if ultimoErroCompleto == "" then
-            diagLbl.Text = "Mapa: " .. #lista .. " Pres. | Alvos: " .. #npcsVivos
-        end
+        local itens = {}
 
         for _, box in ipairs(lista) do
             local part = ObterBasePartReal(box)
             if part and part:IsA("BasePart") then
-                if not espMap[box] then
-                    local bb = Instance.new("BillboardGui")
-                    bb.Name = "PresenteESP"
-                    bb.Size = UDim2.new(0, 105, 0, 20)
-                    bb.StudsOffset = Vector3.new(0, 3, 0)
-                    bb.AlwaysOnTop = true
-                    bb.Parent = part
+                local d = hrp and (hrp.Position - part.Position).Magnitude or 0
+                table.insert(itens, {box = box, part = part, dist = d})
+            end
+        end
 
-                    local lbl = Instance.new("TextLabel")
-                    lbl.Name = "Dist"
-                    lbl.Size = UDim2.new(1, 0, 1, 0)
-                    lbl.BackgroundTransparency = 1
-                    lbl.TextColor3 = Color3.fromRGB(0, 255, 130)
-                    lbl.TextStrokeTransparency = 0.2
-                    lbl.Font = Enum.Font.GothamBold
-                    lbl.TextSize = 11
-                    lbl.Text = "PRESENTE"
-                    lbl.Parent = bb
+        -- modo farm leve: só marca os presentes mais próximos
+        if Config.OtimizarJogo and #itens > LIMITE_ESP_OTIMIZADO then
+            table.sort(itens, function(a, b) return a.dist < b.dist end)
+            for i = #itens, LIMITE_ESP_OTIMIZADO + 1, -1 do
+                local sobra = itens[i]
+                if espMap[sobra.box] then
+                    pcall(function() espMap[sobra.box]:Destroy() end)
+                    espMap[sobra.box] = nil
+                end
+                itens[i] = nil
+            end
+        end
 
-                    espMap[box] = bb
-                end
-                if hrp and espMap[box]:FindFirstChild("Dist") then
-                    local d = math.floor((hrp.Position - part.Position).Magnitude)
-                    espMap[box].Dist.Text = "[" .. d .. "m]"
-                end
+        if ultimoErroCompleto == "" then
+            diagLbl.Text = "Mapa: " .. #lista .. " Pres. | Alvos: " .. #npcsVivos
+        end
+
+        for _, item in ipairs(itens) do
+            local box, part = item.box, item.part
+            if not espMap[box] then
+                local bb = Instance.new("BillboardGui")
+                bb.Name = "PresenteESP"
+                bb.Size = UDim2.new(0, 105, 0, 20)
+                bb.StudsOffset = Vector3.new(0, 3, 0)
+                bb.AlwaysOnTop = true
+                bb.Parent = part
+
+                local lbl = Instance.new("TextLabel")
+                lbl.Name = "Dist"
+                lbl.Size = UDim2.new(1, 0, 1, 0)
+                lbl.BackgroundTransparency = 1
+                lbl.TextColor3 = Color3.fromRGB(0, 255, 130)
+                lbl.TextStrokeTransparency = 0.2
+                lbl.Font = Enum.Font.GothamBold
+                lbl.TextSize = 11
+                lbl.Text = "PRESENTE"
+                lbl.Parent = bb
+
+                espMap[box] = bb
+            end
+            if hrp and espMap[box]:FindFirstChild("Dist") then
+                local d = math.floor((hrp.Position - part.Position).Magnitude)
+                espMap[box].Dist.Text = "[" .. d .. "m]"
             end
         end
     end)
@@ -1283,7 +1309,8 @@ local function AtualizarLocaisEEsp()
 end
 
 task.spawn(function()
-    while task.wait(0.35) do
+    while true do
+        task.wait(IntervaloESP())
         AtualizarLocaisEEsp()
     end
 end)
@@ -1415,170 +1442,116 @@ local function AutoHakiEArma()
 end
 
 -- =========================================================
--- MOTOR DE SKILLS: ARMA + COOLDOWN + MIRA EM 3 ALVOS
+-- SKILLS (código original, mira rotacionando entre até 3 NPCs)
 -- =========================================================
-local function PegarGuiSkills()
-    local pg = lp:FindFirstChild("PlayerGui")
-    local main = pg and pg:FindFirstChild("Main")
-    return main and main:FindFirstChild("Skills")
-end
+local function AcionarSkillCompleta(letra, keyCode, posAlvo)
+    local cam = Workspace.CurrentCamera
+    local screenPos = cam and cam:WorldToViewportPoint(posAlvo)
+    local mx = (screenPos and screenPos.X) or 400
+    local my = (screenPos and screenPos.Y) or 300
 
-local function PegarFrameSkill(letra)
-    local skillsGui = PegarGuiSkills()
-    if not skillsGui then return nil end
-    for _, obj in ipairs(skillsGui:GetChildren()) do
-        if obj:IsA("GuiButton") and string.upper(obj.Name) == letra then
-            return obj
-        end
-    end
-    for _, obj in ipairs(skillsGui:GetChildren()) do
-        if obj:IsA("GuiButton") and string.upper(obj.Text or "") == letra then
-            return obj
-        end
-    end
-    return nil
-end
+    pcall(function()
+        VirtualInputManager:SendMouseMoveEvent(mx, my, game)
+    end)
 
-local function DetectarPerfilArma(tool)
-    local tip = tool and tool.ToolTip
-    if tip and PERFIS_ARMA[tip] then
-        return PERFIS_ARMA[tip], tip
-    end
-    local nome = string.lower(tool and tool.Name or "")
-    if nome:find("sword") or nome:find("blade") or nome:find("saber") or nome:find("katana") then
-        return PERFIS_ARMA.Sword, "Sword"
-    end
-    if nome:find("gun") or nome:find("pistol") or nome:find("rifle") or nome:find("bazooka") then
-        return PERFIS_ARMA.Gun, "Gun"
-    end
-    return PERFIS_ARMA.Melee, "Melee"
-end
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+    end)
 
-local function SkillEmRecarga(frame)
-    if not frame then return true end
-    for _, d in ipairs(frame:GetDescendants()) do
-        local n = string.lower(d.Name)
-        if n == "cooldown" or n == "cd" or n == "cdtext" then
-            if d:IsA("GuiObject") and d.Visible then return true end
-            if d:IsA("TextLabel") then
-                local num = tonumber(d.Text)
-                if num and num > 0 then return true end
-            end
-            if d:IsA("ValueBase") and tonumber(d.Value) and tonumber(d.Value) > 0 then
-                return true
-            end
-        end
-    end
-    return false
-end
-
-local function CooldownReal(frame, base)
-    if frame then
-        for _, d in ipairs(frame:GetDescendants()) do
-            if d:IsA("TextLabel") then
-                local num = tonumber(d.Text)
-                if num and num > 0 then
-                    return num + 0.35
+    local playerGui = lp:FindFirstChild("PlayerGui")
+    local skillsGui = playerGui and playerGui:FindFirstChild("Main") and playerGui.Main:FindFirstChild("Skills")
+    if skillsGui then
+        for _, obj in ipairs(skillsGui:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local n = string.upper(obj.Name)
+                local t = string.upper(obj.Text or "")
+                if n == letra or t == letra or string.find(n, "^" .. letra) then
+                    pcall(function()
+                        if firesignal then
+                            firesignal(obj.MouseButton1Down)
+                        end
+                    end)
                 end
             end
         end
     end
-    return base + math.random() * 0.5
-end
 
-local function DispararSkill(letra)
-    local frame = PegarFrameSkill(letra)
-    local code = TECLAS[letra]
+    task.wait(0.06)
 
-    if code then
-        pcall(function()
-            VirtualInputManager:SendKeyEvent(true, code, false, game)
-        end)
-    end
-
-    if frame and firesignal then
-        pcall(function()
-            firesignal(frame.MouseButton1Down)
-            firesignal(frame.MouseButton1Up)
-        end)
-    end
-
-    task.delay(0.06, function()
-        if code then
-            pcall(function()
-                VirtualInputManager:SendKeyEvent(false, code, false, game)
-            end)
-        end
-        if frame and firesignal then
-            pcall(function()
-                firesignal(frame.MouseButton1Click)
-            end)
-        end
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, true, game, 1)
+        task.wait(0.02)
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, false, game, 1)
     end)
+
+    if skillsGui then
+        for _, obj in ipairs(skillsGui:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local n = string.upper(obj.Name)
+                local t = string.upper(obj.Text or "")
+                if n == letra or t == letra or string.find(n, "^" .. letra) then
+                    pcall(function()
+                        if firesignal then
+                            firesignal(obj.MouseButton1Up)
+                            firesignal(obj.MouseButton1Click)
+                        end
+                    end)
+                end
+            end
+        end
+    end
 end
 
-local function RotacaoSkills(alvos)
+local function UsarSkillsComMouseNosNPCs(listaNPCs)
     local char = lp.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local tool = char and char:FindFirstChildOfClass("Tool")
 
-    if not hrp or not hum or hum.Health <= 0 or #alvos == 0 then
-        alvoMouseCFrame = nil
-        alvoMousePart = nil
-        return
-    end
-    if not tool or tool.ToolTip ~= getgenv().ArmaNatal then
+    if not hrp or not hum or hum.Health <= 0 or not tool or tool.ToolTip ~= getgenv().ArmaNatal or #listaNPCs == 0 then
         alvoMouseCFrame = nil
         alvoMousePart = nil
         return
     end
 
-    local perfil, tipoArma = DetectarPerfilArma(tool)
+    local primeiroAlvo = EscolherAlvo(listaNPCs)
+    local alvoHrp = primeiroAlvo and primeiroAlvo:FindFirstChild("HumanoidRootPart")
+    if not alvoHrp then return end
 
-    if indiceAlvoSkill > #alvos then
-        indiceAlvoSkill = 1
-    end
+    alvoMouseCFrame = cframeGrupoTravado or alvoHrp.CFrame
+    alvoMousePart = alvoHrp
+    cframeFlutuarTrava = CFrame.lookAt(hrp.Position, alvoMouseCFrame.Position)
+    hrp.CFrame = cframeFlutuarTrava
 
-    for _, letra in ipairs(ORDEM_SKILLS) do
-        local base = perfil[letra]
-        if base then
-            if not getgenv().AutoNatalAtivo then break end
+    local listaSkills = {
+        {letra = "Z", code = Enum.KeyCode.Z},
+        {letra = "X", code = Enum.KeyCode.X},
+        {letra = "C", code = Enum.KeyCode.C}
+    }
 
-            local alvosAgora = ObterAlvos(MAX_ALVOS)
-            if #alvosAgora == 0 then break end
-            if indiceAlvoSkill > #alvosAgora then
-                indiceAlvoSkill = 1
-            end
+    for _, sk in ipairs(listaSkills) do
+        if not getgenv().AutoNatalAtivo or hum.Health <= 0 then break end
+        local vivosAgora = ObterApenasNPCsDaMinhaCaixa()
+        if #vivosAgora == 0 then break end
 
-            local frame = PegarFrameSkill(letra)
-            local chave = tipoArma .. "_" .. letra
+        local tAtual = char:FindFirstChildOfClass("Tool")
+        if not tAtual or tAtual.ToolTip ~= getgenv().ArmaNatal then break end
 
-            if frame and os.clock() >= (ultimoUsoSkill[chave] or 0) and not SkillEmRecarga(frame) then
-                local alvo = alvosAgora[indiceAlvoSkill]
-                alvoMouseCFrame = alvo.hrp.CFrame
-                alvoMousePart = alvo.hrp
-                cframeFlutuarTrava = CFrame.lookAt(hrp.Position, alvo.hrp.Position)
-                hrp.CFrame = cframeFlutuarTrava
+        local alvoRodada = EscolherAlvo(vivosAgora)
+        local nHrp = alvoRodada and alvoRodada:FindFirstChild("HumanoidRootPart")
+        if nHrp then
+            alvoMouseCFrame = cframeGrupoTravado or nHrp.CFrame
+            alvoMousePart = nHrp
+            cframeFlutuarTrava = CFrame.lookAt(hrp.Position, alvoMouseCFrame.Position)
+            hrp.CFrame = cframeFlutuarTrava
 
-                if ultimoErroCompleto == "" then
-                    diagLbl.Text = "Arma: " .. tipoArma .. " | Alvo " .. indiceAlvoSkill .. "/" .. #alvosAgora
-                end
-
-                ultimoUsoSkill[chave] = os.clock() + CooldownReal(frame, base)
-                DispararSkill(letra)
-
-                indiceAlvoSkill = indiceAlvoSkill + 1
-                if indiceAlvoSkill > #alvosAgora then
-                    indiceAlvoSkill = 1
-                end
-
-                task.wait(TEMPO_ENTRE_SKILLS)
-            end
+            AcionarSkillCompleta(sk.letra, sk.code, alvoMouseCFrame.Position)
         end
+
+        task.wait(0.20)
     end
 
-    task.wait(TEMPO_VOLTA)
     alvoMouseCFrame = nil
     alvoMousePart = nil
 end
@@ -1590,11 +1563,12 @@ task.spawn(function()
                 local char = lp.Character
                 local hrp = char and char:FindFirstChild("HumanoidRootPart")
                 local hum = char and char:FindFirstChildOfClass("Humanoid")
-                local alvos = ObterAlvos(MAX_ALVOS)
+                local npcsPerto = ObterApenasNPCsDaMinhaCaixa()
 
-                if #alvos > 0 and hrp and hum and hum.Health > 0 then
-                    if (hrp.Position - alvos[1].hrp.Position).Magnitude <= 25 then
-                        RotacaoSkills(alvos)
+                if #npcsPerto > 0 and hrp and hum and hum.Health > 0 then
+                    local alvoHrp = npcsPerto[1]:FindFirstChild("HumanoidRootPart")
+                    if alvoHrp and (hrp.Position - alvoHrp.Position).Magnitude <= 25 then
+                        UsarSkillsComMouseNosNPCs(npcsPerto)
                     end
                 else
                     alvoMouseCFrame = nil
@@ -1602,34 +1576,13 @@ task.spawn(function()
                 end
             end)
             if not ok then
-                DisparaAlertaErro("RotacaoSkills", err)
+                DisparaAlertaErro("AutoSkillsMouse", err)
             end
-            task.wait(0.1)
+            task.wait(0.25)
         else
             alvoMouseCFrame = nil
             alvoMousePart = nil
-            task.wait(0.2)
-        end
-    end
-end)
-
--- =========================================================
--- CLIQUE M1 CONTÍNUO NO CENTRO
--- =========================================================
-task.spawn(function()
-    while true do
-        if getgenv().AutoNatalAtivo and Config.UsarCliqueMouse then
-            local alvos = ObterAlvos(1)
-            if #alvos > 0 then
-                alvoMouseCFrame = alvos[1].hrp.CFrame
-                alvoMousePart = alvos[1].hrp
-                ClicarCentro()
-                task.wait(0.12)
-            else
-                task.wait(0.1)
-            end
-        else
-            task.wait(0.2)
+            task.wait(0.15)
         end
     end
 end)
@@ -1660,7 +1613,6 @@ task.spawn(function()
                     end
                 end
 
-                -- 1 alvo principal + até 2 extras no MESMO hit
                 local alvos = ObterAlvos(MAX_ALVOS)
                 if #alvos > 0 and regAttack and regHit then
                     local extras = {}
@@ -1903,7 +1855,6 @@ btn.MouseButton1Click:Connect(function()
         ultimoErroCompleto = ""
         npcsDaMinhaCaixa = {}
         tentativasMarinha = 0
-        ultimoUsoSkill = {}
         indiceAlvoSkill = 1
         ResetarEstadoParaNovoVida()
         stroke.Color = Color3.fromRGB(55, 65, 85)
