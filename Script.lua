@@ -114,7 +114,7 @@ local PASTA_DELTA = "AutoNatal2026_Config"
 local ARQUIVO_CONFIG = PASTA_DELTA .. "/config.json"
 
 local VELOCIDADES_TWEEN = {190, 200, 205, 210, 215}
-local VELOCIDADE_PADRAO = 190
+local VELOCIDADE_PADRAO = 200
 
 local MODOS_CLICK = {
     LENTO  = {delay = 0.30, hits = 1, nome = "LENTO"},
