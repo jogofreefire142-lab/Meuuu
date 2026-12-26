@@ -133,7 +133,7 @@ local ConfigPadrao = {
     OtimizarJogo = true,
     ModoLeve = false,
     FaceClick = false,
-    ModoClick = "NORMAL",
+    ModoClick = "RAPIDO",
     FaceClickRaio = 400,
     VelocidadeTween = VELOCIDADE_PADRAO,
     PresentesNoServerAtual = 0,
@@ -2580,7 +2580,7 @@ task.spawn(function()
                             return
                         end
 
-                        statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 2.1s"
+                        statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 2.0s"
                     else
                         esperandoCaixaQuebrar = false
                         statusLbl.Text = "Status: Voando " .. (Config.VelocidadeTween or VELOCIDADE_PADRAO) .. " (" .. math.floor(dist) .. "m)"
