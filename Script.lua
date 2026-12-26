@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (reconhecimento do presente PRÓPRIO + analisador)
+-- Auto Natal 2026 Ultimate (evento horário + abre o gift quando a raridade enche)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -23,7 +23,8 @@ local mouse = lp:GetMouse()
 local PASTA_DELTA = "AutoNatal2026_Config"
 local ARQUIVO_CONFIG = PASTA_DELTA .. "/config.json"
 local ARQUIVO_ANALISE = PASTA_DELTA .. "/presente_analise.txt"
-local ARQUIVO_CHAVES = PASTA_DELTA .. "/presente_chaves.txt"
+
+local RARIDADES = {"Uncommon", "Rare", "Legendary", "Mythical", "Admin"}
 
 local ConfigPadrao = {
     AutoNatalAtivo = false,
@@ -31,14 +32,26 @@ local ConfigPadrao = {
     SkillsInteligentes = true,
     OtimizarJogo = true,
     EventoPresente = true,
+    AbrirSeCheio = true,
     PresentesNoServerAtual = 0,
     TotalPresentesGeral = 0,
-    TotalNPCsGeral = 0
+    TotalNPCsGeral = 0,
+    GiftsGuardados = 0,
+    FrutasGuardadas = 0,
+    GiftsPorRaridade = {}
 }
+
+for _, r in ipairs(RARIDADES) do
+    ConfigPadrao.GiftsPorRaridade[r] = 0
+end
 
 local Config = {}
 for k, v in pairs(ConfigPadrao) do
     Config[k] = v
+end
+Config.GiftsPorRaridade = {}
+for _, r in ipairs(RARIDADES) do
+    Config.GiftsPorRaridade[r] = 0
 end
 
 local function SalvarConfiguracaoDelta()
@@ -61,8 +74,16 @@ local function CarregarConfiguracaoDelta()
             local dados = HttpService:JSONDecode(readfile(ARQUIVO_CONFIG))
             if type(dados) == "table" then
                 for k, v in pairs(ConfigPadrao) do
-                    if dados[k] ~= nil then
+                    if k ~= "GiftsPorRaridade" and dados[k] ~= nil then
                         Config[k] = dados[k]
+                    end
+                end
+                if type(dados.GiftsPorRaridade) == "table" then
+                    for _, r in ipairs(RARIDADES) do
+                        local v = dados.GiftsPorRaridade[r]
+                        if type(v) == "number" then
+                            Config.GiftsPorRaridade[r] = v
+                        end
                     end
                 end
             end
@@ -89,10 +110,15 @@ local MINUTO_EVENTO = 55
 local MINUTO_EVENTO_FIM = 2
 local ANTECEDENCIA_EVENTO = 300
 local RAIO_EVENTO = 800
-local TEMPO_SEGURAR = 0.7
-local MAX_TAMANHO_GIFT = 14
-local MAX_TENTATIVAS_GUARDAR = 3
-local TEMPO_MAX_COLETA = 30
+local TEMPO_SEGURAR = 2.5
+local TEMPO_MAX_COLETA = 22
+local MAX_TENTATIVAS_GUARDAR = 6
+local MAX_TENTATIVAS_PEGAR = 6
+local MAX_TENTATIVAS_ABRIR = 3
+local DIST_APROXIMAR = 7
+local DIST_STORAGE = 8
+local PAUSA_ENTRE_CICLOS = 90
+local CAPACIDADE_POR_RARIDADE = 5
 
 local minimizado = false
 local ultimoErroCompleto = ""
@@ -114,8 +140,6 @@ local alvoMouseCFrame = nil
 local alvoMousePart = nil
 local boxAlvoAtual = nil
 local partAlvoAtual = nil
-
-local chavesAprendidas = nil
 
 local function CommF()
     local remotes = ReplicatedStorage:FindFirstChild("Remotes")
@@ -585,7 +609,7 @@ local titulo = Instance.new("TextLabel")
 titulo.Size = UDim2.new(0.80, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL + PRESENTE PROPRIO"
+titulo.Text = "NATAL + MEU PRESENTE"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
@@ -683,18 +707,32 @@ cOtim.CornerRadius = UDim.new(0, 6)
 cOtim.Parent = btnOtimizar
 
 local btnEvento = Instance.new("TextButton")
-btnEvento.Size = UDim2.new(0.90, 0, 0, 22)
+btnEvento.Size = UDim2.new(0.43, 0, 0, 22)
 btnEvento.Position = UDim2.new(0.05, 0, 0, 145)
 btnEvento.BackgroundColor3 = Config.EventoPresente and Color3.fromRGB(190, 45, 60) or Color3.fromRGB(45, 48, 58)
 btnEvento.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnEvento.Font = Enum.Font.GothamBold
-btnEvento.TextSize = 9
-btnEvento.Text = Config.EventoPresente and "Evento de presente: ON" or "Evento de presente: OFF"
+btnEvento.TextSize = 8
+btnEvento.Text = Config.EventoPresente and "Evento: ON" or "Evento: OFF"
 btnEvento.Parent = frame
 
 local cEv = Instance.new("UICorner")
 cEv.CornerRadius = UDim.new(0, 6)
 cEv.Parent = btnEvento
+
+local btnAbrirCheio = Instance.new("TextButton")
+btnAbrirCheio.Size = UDim2.new(0.43, 0, 0, 22)
+btnAbrirCheio.Position = UDim2.new(0.52, 0, 0, 145)
+btnAbrirCheio.BackgroundColor3 = Config.AbrirSeCheio and Color3.fromRGB(160, 110, 30) or Color3.fromRGB(45, 48, 58)
+btnAbrirCheio.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnAbrirCheio.Font = Enum.Font.GothamBold
+btnAbrirCheio.TextSize = 8
+btnAbrirCheio.Text = Config.AbrirSeCheio and "Cheio: Abrir" or "Cheio: Parar"
+btnAbrirCheio.Parent = frame
+
+local cAbr = Instance.new("UICorner")
+cAbr.CornerRadius = UDim.new(0, 6)
+cAbr.Parent = btnAbrirCheio
 
 local btnAnalisar = Instance.new("TextButton")
 btnAnalisar.Size = UDim2.new(0.90, 0, 0, 20)
@@ -726,7 +764,7 @@ diagLbl.Position = UDim2.new(0.04, 0, 0, 213)
 diagLbl.BackgroundTransparency = 1
 diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
 diagLbl.Font = Enum.Font.Gotham
-diagLbl.TextSize = 9
+diagLbl.TextSize = 8
 diagLbl.Text = "Arma: -- | Alvos: --"
 diagLbl.Parent = frame
 
@@ -736,12 +774,16 @@ contLbl.Position = UDim2.new(0.04, 0, 0, 229)
 contLbl.BackgroundTransparency = 1
 contLbl.TextColor3 = Color3.fromRGB(190, 195, 210)
 contLbl.Font = Enum.Font.Gotham
-contLbl.TextSize = 9
+contLbl.TextSize = 8
 contLbl.Text = ""
 contLbl.Parent = frame
 
 local function atualizarContadorUI()
-    contLbl.Text = "Presentes: " .. Config.PresentesNoServerAtual .. " | Total: " .. Config.TotalPresentesGeral
+    local partes = {}
+    for _, r in ipairs(RARIDADES) do
+        table.insert(partes, string.sub(r, 1, 1) .. ":" .. (Config.GiftsPorRaridade[r] or 0))
+    end
+    contLbl.Text = table.concat(partes, " ") .. " | Frutas: " .. Config.FrutasGuardadas
 end
 atualizarContadorUI()
 
@@ -771,7 +813,14 @@ end)
 btnEvento.MouseButton1Click:Connect(function()
     Config.EventoPresente = not Config.EventoPresente
     btnEvento.BackgroundColor3 = Config.EventoPresente and Color3.fromRGB(190, 45, 60) or Color3.fromRGB(45, 48, 58)
-    btnEvento.Text = Config.EventoPresente and "Evento de presente: ON" or "Evento de presente: OFF"
+    btnEvento.Text = Config.EventoPresente and "Evento: ON" or "Evento: OFF"
+    SalvarConfiguracaoDelta()
+end)
+
+btnAbrirCheio.MouseButton1Click:Connect(function()
+    Config.AbrirSeCheio = not Config.AbrirSeCheio
+    btnAbrirCheio.BackgroundColor3 = Config.AbrirSeCheio and Color3.fromRGB(160, 110, 30) or Color3.fromRGB(45, 48, 58)
+    btnAbrirCheio.Text = Config.AbrirSeCheio and "Cheio: Abrir" or "Cheio: Parar"
     SalvarConfiguracaoDelta()
 end)
 
@@ -971,18 +1020,6 @@ local function TextoOpcao(n)
     return (string.gsub(out, "%s+", ""))
 end
 
-local function OpcaoComTexto(procurado, timeout)
-    local fim = tick() + (timeout or 4)
-    while tick() < fim do
-        for n = 1, 6 do
-            local t = TextoOpcao(n)
-            if t and string.find(t, procurado) then return n end
-        end
-        task.wait(0.12)
-    end
-    return nil
-end
-
 local function BotaoOpcao(n)
     local pg = lp:FindFirstChild("PlayerGui")
     local dlg = pg and pg:FindFirstChild("DialogueGui")
@@ -1002,60 +1039,156 @@ local function BotaoOpcao(n)
     return nil
 end
 
-local function ClicarOpcao(n, esperado, timeout)
-    local fim = tick() + (timeout or 3)
-    while tick() < fim do
-        local txt = TextoOpcao(n)
-        if txt and string.find(txt, esperado) then
-            task.wait(0.4)
-            for _, dy in ipairs({0, -20, -35}) do
-                local btnOp = BotaoOpcao(n)
-                if btnOp then
-                    local p = btnOp.AbsolutePosition
-                    ClicarEm(p.X + btnOp.AbsoluteSize.X / 2, p.Y + btnOp.AbsoluteSize.Y / 2 + dy)
-                    task.wait(0.3)
-                    local agora = TextoOpcao(n)
-                    if agora ~= txt then return true end
-                end
-            end
-            return false
-        end
-        task.wait(0.12)
-    end
-    return false
-end
-
 local function FecharDialogo()
     pcall(function()
-        local idx = OpcaoComTexto("Nevermind", 0.4)
-        if idx then
-            local op = BotaoOpcao(idx)
-            if op then
-                local p = op.AbsolutePosition
-                ClicarEm(p.X + op.AbsoluteSize.X / 2, p.Y + op.AbsoluteSize.Y / 2)
+        for n = 1, 8 do
+            local t = TextoOpcao(n)
+            if t and string.find(string.lower(t), "nevermind") then
+                local op = BotaoOpcao(n)
+                if op then
+                    local p = op.AbsolutePosition
+                    ClicarEm(p.X + op.AbsoluteSize.X / 2, p.Y + op.AbsoluteSize.Y / 2)
+                end
+                return
             end
         end
     end)
 end
 
+local function AcharOpcaoPorPalavras(lista)
+    for n = 1, 10 do
+        local txt = TextoOpcao(n)
+        if txt then
+            local baixo = string.lower(txt)
+            for _, p in ipairs(lista) do
+                if string.find(baixo, p) then
+                    return n
+                end
+            end
+        end
+    end
+    return nil
+end
+
 -- =========================================================
--- PRESENTE NA MÃO / GUARDAR
+-- IDENTIFICAÇÃO
 -- =========================================================
-local function EhPresente(obj)
-    if not obj then return false end
-    local n = string.lower(obj.Name)
-    return (string.find(n, "gift") or string.find(n, "present") or string.find(n, "holiday")) and true or false
+local function EhGiftTool(o)
+    if not o or not o:IsA("Tool") then return false end
+    local tipo = o:GetAttribute("ToolType")
+    if tipo == "HolidayGift" then return true end
+    return string.find(string.lower(o.Name), "holiday gift") ~= nil
+end
+
+local function GiftEquipadoPorAlguem(o)
+    local pai = o.Parent
+    if not pai then return true end
+    if pai:IsA("Model") and pai:FindFirstChildOfClass("Humanoid") then return true end
+    if pai.Name == "Backpack" then return true end
+    return false
+end
+
+local function GiftEhMeu(o)
+    if not o then return false end
+    local ok, attrs = pcall(function() return o:GetAttributes() end)
+    if not ok or not attrs then return false end
+    for _, v in pairs(attrs) do
+        if type(v) == "number" and v == lp.UserId then return true end
+        if type(v) == "string" and v == tostring(lp.UserId) then return true end
+    end
+    return false
+end
+
+local function RaridadeDoGift(nome)
+    for _, r in ipairs(RARIDADES) do
+        if string.find(nome, r) then return r end
+    end
+    return "Outro"
 end
 
 local function PresenteNaMao()
     local char = lp.Character
     if not char then return nil end
     for _, o in ipairs(char:GetChildren()) do
-        if o:IsA("Tool") and EhPresente(o) then
+        if EhGiftTool(o) then
             return o
         end
     end
     return nil
+end
+
+local function GiftNoBackpack()
+    local bp = lp:FindFirstChild("Backpack")
+    if not bp then return nil end
+    for _, o in ipairs(bp:GetChildren()) do
+        if EhGiftTool(o) then
+            return o
+        end
+    end
+    return nil
+end
+
+-- =========================================================
+-- INVENTÁRIO
+-- =========================================================
+local function AcharSlotGiftNaUI()
+    local pg = lp:FindFirstChild("PlayerGui")
+    if not pg then return nil end
+
+    local main = pg:FindFirstChild("Main")
+    local raiz = main or pg
+
+    for _, obj in ipairs(raiz:GetDescendants()) do
+        if obj:IsA("GuiButton") and obj.Visible and obj.AbsoluteSize.X > 10 and obj.AbsoluteSize.Y > 10 then
+            local dentroSkills = false
+            local anc = obj
+            while anc and anc ~= raiz do
+                if anc.Name == "Skills" then
+                    dentroSkills = true
+                    break
+                end
+                anc = anc.Parent
+            end
+            if not dentroSkills then
+                local texto = string.lower(obj.Name)
+                for _, d in ipairs(obj:GetDescendants()) do
+                    if d:IsA("TextLabel") and d.Text ~= "" then
+                        texto = texto .. " " .. string.lower(d.Text)
+                    end
+                    if d:IsA("ImageLabel") and d.Name ~= "" then
+                        texto = texto .. " " .. string.lower(d.Name)
+                    end
+                end
+                if string.find(texto, "gift") or string.find(texto, "holiday") then
+                    return obj
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function AbrirInventario()
+    local pg = lp:FindFirstChild("PlayerGui")
+    local main = pg and pg:FindFirstChild("Main")
+    if main then
+        for _, n in ipairs({"Backpack", "Inventory", "Itens", "Items", "Bag"}) do
+            local b = main:FindFirstChild(n, true)
+            if b and b:IsA("GuiButton") and b.Visible then
+                local p = b.AbsolutePosition
+                ClicarEm(p.X + b.AbsoluteSize.X / 2, p.Y + b.AbsoluteSize.Y / 2)
+                task.wait(0.45)
+                return true
+            end
+        end
+    end
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Backquote, false, game)
+        task.wait(0.06)
+        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Backquote, false, game)
+    end)
+    task.wait(0.45)
+    return true
 end
 
 local function EquiparPresente()
@@ -1064,87 +1197,48 @@ local function EquiparPresente()
 
     local char = lp.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not hum then return nil end
 
-    local bp = lp:FindFirstChild("Backpack")
-    if bp then
-        for _, o in ipairs(bp:GetChildren()) do
-            if o:IsA("Tool") and EhPresente(o) then
-                pcall(function() hum:EquipTool(o) end)
-                task.wait(0.35)
-                return PresenteNaMao()
-            end
+    local doBackpack = GiftNoBackpack()
+    if doBackpack then
+        if hum then
+            pcall(function() hum:EquipTool(doBackpack) end)
+            task.wait(0.4)
+            tool = PresenteNaMao()
+            if tool then return tool end
         end
+
+        pcall(function()
+            local commF = CommF()
+            if commF then commF:InvokeServer("EquipFruit", doBackpack.Name) end
+        end)
+        task.wait(0.5)
+        tool = PresenteNaMao()
+        if tool then return tool end
     end
-    return nil
+
+    local slot = AcharSlotGiftNaUI()
+    if not slot then
+        AbrirInventario()
+        slot = AcharSlotGiftNaUI()
+    end
+    if slot then
+        local p = slot.AbsolutePosition
+        local ax = p.X + slot.AbsoluteSize.X / 2
+        local ay = p.Y + slot.AbsoluteSize.Y / 2
+        MoverMouseGuardar(ax, ay)
+        PulsarMouseGuardar()
+        task.wait(0.12)
+        ClicarEm(ax, ay)
+        task.wait(0.5)
+        tool = PresenteNaMao()
+        if tool then return tool end
+    end
+
+    return PresenteNaMao()
 end
 
 -- =========================================================
--- APRENDIZADO: quais atributos marcam o MEU presente
--- =========================================================
-local function ChavesAprendidas()
-    if chavesAprendidas then return chavesAprendidas end
-    chavesAprendidas = {}
-    pcall(function()
-        if readfile and isfile and isfile(ARQUIVO_CHAVES) then
-            for linha in string.gmatch(readfile(ARQUIVO_CHAVES), "[^\r\n]+") do
-                if #linha > 0 then chavesAprendidas[linha] = true end
-            end
-        end
-    end)
-    return chavesAprendidas
-end
-
-local function SalvarChave(chave)
-    local c = ChavesAprendidas()
-    if c[chave] then return end
-    c[chave] = true
-    pcall(function()
-        if makefolder and isfolder and not isfolder(PASTA_DELTA) then makefolder(PASTA_DELTA) end
-        if writefile then
-            local txt = ""
-            for k in pairs(c) do txt = txt .. k .. "\n" end
-            writefile(ARQUIVO_CHAVES, txt)
-        end
-    end)
-end
-
-local function ValorCombina(valor)
-    if valor == nil then return false end
-    local s = tostring(valor)
-    if s == tostring(lp.UserId) or s == lp.Name then return true end
-    if string.find(s, tostring(lp.UserId), 1, true) or string.find(s, lp.Name, 1, true) then return true end
-    return false
-end
-
--- 1) atributo aprendido  2) varredura de atributos  3) nome / billboard
-local function EhMeuGift(obj)
-    if not obj then return false end
-
-    for chave in pairs(ChavesAprendidas()) do
-        local ok, v = pcall(function() return obj:GetAttribute(chave) end)
-        if ok and ValorCombina(v) then return true end
-    end
-
-    local okA, attrs = pcall(function() return obj:GetAttributes() end)
-    if okA and type(attrs) == "table" then
-        for k, v in pairs(attrs) do
-            if ValorCombina(v) then
-                SalvarChave(k)
-                return true
-            end
-        end
-    end
-
-    if ValorCombina(obj.Name) then return true end
-    for _, d in ipairs(obj:GetDescendants()) do
-        if d:IsA("TextLabel") and ValorCombina(d.Text) then return true end
-    end
-    return false
-end
-
--- =========================================================
--- ANALISADOR (nome real / atributos / filhos)
+-- ANALISADOR
 -- =========================================================
 local function DescreverObjeto(o, nivel)
     local linhas = {}
@@ -1152,17 +1246,13 @@ local function DescreverObjeto(o, nivel)
     table.insert(linhas, pad .. "- " .. o.Name .. " [" .. o.ClassName .. "]")
     if o:IsA("BasePart") then
         table.insert(linhas, pad .. "  size=" .. tostring(o.Size) .. " pos=" .. tostring(o.Position))
-        table.insert(linhas, pad .. "  color=" .. tostring(o.Color) .. " mat=" .. tostring(o.Material) .. " transp=" .. tostring(o.Transparency))
-    end
-    if o:IsA("Tool") then
-        table.insert(linhas, pad .. "  tooltip=" .. tostring(o.ToolTip))
     end
     pcall(function()
         for k, v in pairs(o:GetAttributes()) do
-            table.insert(linhas, pad .. "  attr " .. k .. " = " .. tostring(v) .. " (" .. tostring(typeof(v)) .. ")")
+            table.insert(linhas, pad .. "  attr " .. k .. " = " .. tostring(v))
         end
     end)
-    if nivel < 3 then
+    if nivel < 2 then
         for _, f in ipairs(o:GetChildren()) do
             local sub = DescreverObjeto(f, nivel + 1)
             for _, l in ipairs(sub) do table.insert(linhas, l) end
@@ -1171,10 +1261,32 @@ local function DescreverObjeto(o, nivel)
     return linhas
 end
 
+local function AcharPorNome(nome)
+    local achado = nil
+    local function procurar(pai, nivel)
+        if achado or nivel > 4 or not pai then return end
+        for _, o in ipairs(pai:GetChildren()) do
+            if o.Name == nome then
+                achado = o
+                return
+            end
+            procurar(o, nivel + 1)
+            if achado then return end
+        end
+    end
+    procurar(Workspace, 1)
+    return achado
+end
+
 local function AnalisarTudo()
     local linhas = {}
     table.insert(linhas, "== ANALISE " .. os.date("%Y-%m-%d %H:%M:%S") .. " ==")
     table.insert(linhas, "Jogador: " .. lp.Name .. " (" .. tostring(lp.UserId) .. ")")
+
+    local pad = AcharPorNome("PresentPad")
+    local ancora = AcharPorNome("PileAnchor")
+    table.insert(linhas, "PresentPad: " .. (pad and tostring(pad.Position) or "nao achado"))
+    table.insert(linhas, "PileAnchor: " .. (ancora and tostring(ancora.Position) or "nao achado"))
 
     local tool = PresenteNaMao()
     table.insert(linhas, "")
@@ -1182,47 +1294,80 @@ local function AnalisarTudo()
     if tool then
         for _, l in ipairs(DescreverObjeto(tool, 0)) do table.insert(linhas, l) end
     else
-        table.insert(linhas, "(nada de presente na mao)")
+        table.insert(linhas, "(nada)")
     end
 
     table.insert(linhas, "")
-    table.insert(linhas, "--- PRESENTES NO CHAO (ate 400 studs) ---")
+    table.insert(linhas, "--- NO BACKPACK ---")
+    local bp = lp:FindFirstChild("Backpack")
+    local achouBp = false
+    if bp then
+        for _, o in ipairs(bp:GetChildren()) do
+            if EhGiftTool(o) then
+                achouBp = true
+                for _, l in ipairs(DescreverObjeto(o, 0)) do table.insert(linhas, l) end
+            end
+        end
+    end
+    if not achouBp then table.insert(linhas, "(nenhum)") end
+
+    table.insert(linhas, "")
+    table.insert(linhas, "--- SLOT DE GIFT NA UI ---")
+    local slot = AcharSlotGiftNaUI()
+    table.insert(linhas, slot and (slot:GetFullName() .. "  size=" .. tostring(slot.AbsoluteSize)) or "(nenhum)")
+
+    table.insert(linhas, "")
+    table.insert(linhas, "--- GIFTS NO CHAO ---")
     local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
-    local gifts = {}
+    local lista = {}
     local function procurar(pai, nivel)
-        if nivel > 4 or not pai then return end
+        if nivel > 5 or not pai then return end
         for _, o in ipairs(pai:GetChildren()) do
-            if EhPresente(o) and o.Name ~= "ChristmasGiftBox" then
-                local base
-                if o:IsA("BasePart") then
-                    base = o
-                elseif o:IsA("Model") then
-                    base = o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart")
-                end
-                if base and hrp and (base.Position - hrp.Position).Magnitude <= 400 then
-                    table.insert(gifts, {
-                        obj = o,
-                        dist = (base.Position - hrp.Position).Magnitude,
-                        meu = EhMeuGift(o)
-                    })
+            if EhGiftTool(o) and not GiftEquipadoPorAlguem(o) then
+                local base = o:FindFirstChild("Handle") or o:FindFirstChildWhichIsA("BasePart")
+                if base and hrp then
+                    table.insert(lista, {obj = o, dist = (base.Position - hrp.Position).Magnitude})
                 end
             end
-            if o:IsA("Model") or o:IsA("Folder") or o:IsA("BasePart") then
+            if o:IsA("Model") or o:IsA("Folder") or o:IsA("Tool") then
                 procurar(o, nivel + 1)
             end
         end
     end
     procurar(Workspace, 1)
-    table.sort(gifts, function(a, b) return a.dist < b.dist end)
-
-    if #gifts == 0 then
-        table.insert(linhas, "(nenhum presente no chao)")
-    end
-    for i, g in ipairs(gifts) do
+    table.sort(lista, function(a, b) return a.dist < b.dist end)
+    if #lista == 0 then table.insert(linhas, "(nenhum)") end
+    for i, item in ipairs(lista) do
         table.insert(linhas, "")
-        table.insert(linhas, "### #" .. i .. (g.meu and "  <== MARCADO COMO MEU" or "") .. "  dist=" .. math.floor(g.dist))
-        for _, l in ipairs(DescreverObjeto(g.obj, 0)) do table.insert(linhas, l) end
+        table.insert(linhas, "### #" .. i .. "  dist=" .. math.floor(item.dist))
+        for _, l in ipairs(DescreverObjeto(item.obj, 0)) do table.insert(linhas, l) end
     end
+
+    table.insert(linhas, "")
+    table.insert(linhas, "--- CANDIDATOS A PONTO DE GUARDAR ---")
+    local basePad = pad and pad.Position
+    local achouCandidato = false
+    local function varrer(pai, nivel)
+        if nivel > 5 or not pai then return end
+        for _, o in ipairs(pai:GetChildren()) do
+            if o:IsA("Model") or o:IsA("Part") then
+                local temPrompt = false
+                for _, d in ipairs(o:GetDescendants()) do
+                    if d:IsA("ProximityPrompt") then temPrompt = true break end
+                end
+                if temPrompt then
+                    local base = o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart")
+                    if base and (not basePad or (base.Position - basePad).Magnitude <= 300) then
+                        achouCandidato = true
+                        table.insert(linhas, "- " .. o.Name .. " [" .. o.ClassName .. "]")
+                    end
+                end
+            end
+            varrer(o, nivel + 1)
+        end
+    end
+    varrer(Workspace, 1)
+    if not achouCandidato then table.insert(linhas, "(nenhum)") end
 
     local texto = table.concat(linhas, "\n")
     pcall(function()
@@ -1230,7 +1375,6 @@ local function AnalisarTudo()
         if writefile then writefile(ARQUIVO_ANALISE, texto) end
     end)
     print(texto)
-
     boxErro.Text = texto
     alertaFrame.Visible = true
     diagLbl.Text = "Analise salva em " .. ARQUIVO_ANALISE
@@ -1241,88 +1385,335 @@ btnAnalisar.MouseButton1Click:Connect(function()
 end)
 
 -- =========================================================
--- PEGAR SEGURANDO / GUARDAR
+-- PEGAR
 -- =========================================================
-local function PegarSegurando(alvoPart)
+local function PegarSegurando(gift)
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
     local cam = Workspace.CurrentCamera
-    if not cam or not alvoPart or not alvoPart.Parent then return false end
+    local alvoPart = gift and (gift:FindFirstChild("Handle") or gift:FindFirstChildWhichIsA("BasePart"))
+    if not cam or not alvoPart or not hrp then return false end
 
     local sp = cam:WorldToViewportPoint(alvoPart.Position)
-    if not sp then return false end
-
     MoverMousePegar(sp.X, sp.Y)
     PulsarMousePegar()
     pcall(function() VirtualInputManager:SendMouseMoveEvent(sp.X, sp.Y, game) end)
-    task.wait(0.04)
+    task.wait(0.03)
 
     pcall(function() VirtualInputManager:SendMouseButtonEvent(sp.X, sp.Y, 0, true, game, 1) end)
-    pcall(function()
-        if mouse1press then mouse1press() end
-    end)
+    pcall(function() if mouse1press then mouse1press() end end)
 
     local inicio = tick()
     local pegou = false
     while (tick() - inicio) < TEMPO_SEGURAR do
-        if alvoPart.Parent then
-            local s2 = cam:WorldToViewportPoint(alvoPart.Position)
-            if s2 then
-                pcall(function() VirtualInputManager:SendMouseMoveEvent(s2.X, s2.Y, game) end)
-            end
-        end
         if PresenteNaMao() then
             pegou = true
             break
         end
-        task.wait(0.04)
+        if not alvoPart.Parent then break end
+
+        local s2 = cam:WorldToViewportPoint(alvoPart.Position)
+        if s2 and s2.Z > 0 then
+            pcall(function() VirtualInputManager:SendMouseMoveEvent(s2.X, s2.Y, game) end)
+            MoverMousePegar(s2.X, s2.Y)
+        end
+        if firetouchinterest then
+            pcall(function() firetouchinterest(hrp, alvoPart, 0) end)
+        end
+        task.wait(0.03)
     end
 
     pcall(function() VirtualInputManager:SendMouseButtonEvent(sp.X, sp.Y, 0, false, game, 1) end)
-    pcall(function()
-        if mouse1release then mouse1release() end
-    end)
+    pcall(function() if mouse1release then mouse1release() end end)
 
-    if not pegou then
-        pegou = PresenteNaMao() ~= nil
+    if pegou then return true end
+
+    local consume = gift:FindFirstChild("ConsumeEvent")
+    if consume and consume:IsA("RemoteFunction") then
+        pcall(function() consume:InvokeServer() end)
+        task.wait(0.25)
     end
-    return pegou
+    return PresenteNaMao() ~= nil
 end
 
-local function GuardarPresente()
+-- =========================================================
+-- GUARDAR / ABRIR
+-- =========================================================
+local pontoGuardarCache = nil
+local horaCacheGuardar = 0
+
+local function AcharPontoGuardar()
+    if pontoGuardarCache and pontoGuardarCache.part and pontoGuardarCache.part.Parent then
+        if (tick() - horaCacheGuardar) < 15 then
+            return pontoGuardarCache
+        end
+    end
+
+    local pad = AcharPorNome("PresentPad")
+    local basePad = pad and pad.Position
+
+    local achado = nil
+    local function procurar(pai, nivel)
+        if achado or nivel > 5 or not pai then return end
+        for _, o in ipairs(pai:GetChildren()) do
+            if o:IsA("Model") or o:IsA("Part") then
+                local n = string.lower(o.Name)
+                if n:find("gift") or n:find("santa") or n:find("stor") or n:find("deposit") or n:find("present") then
+                    local base = o:FindFirstChild("HumanoidRootPart") or o:FindFirstChildWhichIsA("BasePart")
+                    local temPrompt = false
+                    for _, d in ipairs(o:GetDescendants()) do
+                        if d:IsA("ProximityPrompt") then
+                            temPrompt = true
+                            break
+                        end
+                    end
+                    if base and temPrompt and (not basePad or (base.Position - basePad).Magnitude <= 400) then
+                        achado = {model = o, part = base}
+                        return
+                    end
+                end
+            end
+            procurar(o, nivel + 1)
+            if achado then return end
+        end
+    end
+    procurar(Workspace, 1)
+
+    pontoGuardarCache = achado
+    horaCacheGuardar = tick()
+    return achado
+end
+
+local function AbrirPromptGuardar()
+    local alvo = AcharPontoGuardar()
+    if not alvo then return false end
+    for _, d in ipairs(alvo.model:GetDescendants()) do
+        if d:IsA("ProximityPrompt") then
+            pcall(function() fireproximityprompt(d) end)
+            task.wait(0.35)
+        end
+    end
+    return true
+end
+
+local PALAVRAS_GUARDAR = {"store", "guardar", "depositar", "deposit", "deliver", "entregar", "keep"}
+local PALAVRAS_ABRIR = {"open", "abrir"}
+
+local function ContabilizarGuardado(raridade)
+    Config.GiftsGuardados = Config.GiftsGuardados + 1
+    Config.PresentesNoServerAtual = Config.PresentesNoServerAtual + 1
+    Config.TotalPresentesGeral = Config.TotalPresentesGeral + 1
+    if raridade and Config.GiftsPorRaridade[raridade] then
+        Config.GiftsPorRaridade[raridade] = Config.GiftsPorRaridade[raridade] + 1
+    end
+    atualizarContadorUI()
+    SalvarConfiguracaoDelta()
+end
+
+local function ClicarSlotEGuardar(slot, raridade)
+    if not slot then return false end
+    local p = slot.AbsolutePosition
+    local ax = p.X + slot.AbsoluteSize.X / 2
+    local ay = p.Y + slot.AbsoluteSize.Y / 2
+    MoverMouseGuardar(ax, ay)
+    PulsarMouseGuardar()
+    task.wait(0.12)
+    ClicarEm(ax, ay)
+
+    local idx = nil
+    local fim = tick() + 2.5
+    while tick() < fim do
+        idx = AcharOpcaoPorPalavras(PALAVRAS_GUARDAR)
+        if idx then break end
+        task.wait(0.12)
+    end
+    if not idx then return false end
+
+    local btnOp = BotaoOpcao(idx)
+    if not btnOp then return false end
+    local p2 = btnOp.AbsolutePosition
+    local bx = p2.X + btnOp.AbsoluteSize.X / 2
+    local by = p2.Y + btnOp.AbsoluteSize.Y / 2
+    MoverMouseGuardar(bx, by)
+    PulsarMouseGuardar()
+    task.wait(0.12)
+    ClicarEm(bx, by)
+    task.wait(0.6)
+
+    if not PresenteNaMao() then
+        ContabilizarGuardado(raridade)
+        FecharDialogo()
+        return true
+    end
+    return false
+end
+
+local function GuardarPresente(etapa, raridade)
     local tool = EquiparPresente()
     if not tool then return false end
 
-    local cam = Workspace.CurrentCamera
-    local vp = cam and cam.ViewportSize
-    local x = (vp and vp.X / 2) or 400
-    local y = (vp and vp.Y / 2) or 300
-
-    MoverMouseGuardar(x, y)
-    PulsarMouseGuardar()
-    task.wait(0.08)
-    ClicarEm(x, y)
-
-    local idx = OpcaoComTexto("Store", 3) or OpcaoComTexto("Guardar", 1.5)
-    if not idx then
+    if etapa == 1 then
         pcall(function()
             local commF = CommF()
-            if commF then
-                commF:InvokeServer("StoreFruit", tool.Name)
-            end
+            if commF then commF:InvokeServer("StoreFruit", tool.Name) end
         end)
+        task.wait(0.5)
+        if not PresenteNaMao() then
+            ContabilizarGuardado(raridade)
+            return true
+        end
         return false
     end
 
-    ClicarOpcao(idx, TextoOpcao(idx) or "", 2)
-    task.wait(0.45)
+    if etapa == 2 then
+        local slot = AcharSlotGiftNaUI()
+        if not slot then
+            AbrirInventario()
+            slot = AcharSlotGiftNaUI()
+        end
+        return ClicarSlotEGuardar(slot, raridade)
+    end
 
+    AbrirPromptGuardar()
+    local idx = nil
+    local fim = tick() + 3
+    while tick() < fim do
+        idx = AcharOpcaoPorPalavras(PALAVRAS_GUARDAR)
+        if idx then break end
+        task.wait(0.12)
+    end
+    if not idx then
+        FecharDialogo()
+        return false
+    end
+    local btnOp = BotaoOpcao(idx)
+    if not btnOp then return false end
+    local p = btnOp.AbsolutePosition
+    local ax = p.X + btnOp.AbsoluteSize.X / 2
+    local ay = p.Y + btnOp.AbsoluteSize.Y / 2
+    MoverMouseGuardar(ax, ay)
+    PulsarMouseGuardar()
+    task.wait(0.12)
+    ClicarEm(ax, ay)
+    task.wait(0.6)
     if not PresenteNaMao() then
-        Config.PresentesNoServerAtual = Config.PresentesNoServerAtual + 1
-        Config.TotalPresentesGeral = Config.TotalPresentesGeral + 1
+        ContabilizarGuardado(raridade)
+        FecharDialogo()
+        return true
+    end
+    return false
+end
+
+-- abre o presente e devolve a fruta que saiu
+local function AbrirPresente(raridade)
+    local gift = EquiparPresente()
+    if not gift then return nil end
+
+    local char = lp.Character
+    local bp = lp:FindFirstChild("Backpack")
+    local antes = {}
+    if char then
+        for _, o in ipairs(char:GetChildren()) do
+            if o:IsA("Tool") then antes[o] = true end
+        end
+    end
+    if bp then
+        for _, o in ipairs(bp:GetChildren()) do
+            if o:IsA("Tool") then antes[o] = true end
+        end
+    end
+
+    local slot = AcharSlotGiftNaUI()
+    if not slot then
+        AbrirInventario()
+        slot = AcharSlotGiftNaUI()
+    end
+    if not slot then return nil end
+
+    local p = slot.AbsolutePosition
+    local ax = p.X + slot.AbsoluteSize.X / 2
+    local ay = p.Y + slot.AbsoluteSize.Y / 2
+    MoverMouseGuardar(ax, ay)
+    PulsarMouseGuardar()
+    task.wait(0.12)
+    ClicarEm(ax, ay)
+
+    local idx = nil
+    local fim = tick() + 2.5
+    while tick() < fim do
+        idx = AcharOpcaoPorPalavras(PALAVRAS_ABRIR)
+        if idx then break end
+        task.wait(0.12)
+    end
+
+    if not idx then
+        -- fallback pela remote
+        pcall(function()
+            local commF = CommF()
+            if commF then commF:InvokeServer("OpenGift", gift.Name) end
+        end)
+        task.wait(0.8)
+    else
+        local btnOp = BotaoOpcao(idx)
+        if not btnOp then return nil end
+        local p2 = btnOp.AbsolutePosition
+        local bx = p2.X + btnOp.AbsoluteSize.X / 2
+        local by = p2.Y + btnOp.AbsoluteSize.Y / 2
+        MoverMouseGuardar(bx, by)
+        PulsarMouseGuardar()
+        task.wait(0.12)
+        ClicarEm(bx, by)
+        task.wait(0.9)
+    end
+
+    local fruta = nil
+    local fimEspera = tick() + 3.5
+    while tick() < fimEspera do
+        if char then
+            for _, o in ipairs(char:GetChildren()) do
+                if o:IsA("Tool") and not antes[o] and not EhGiftTool(o) then
+                    fruta = o
+                    break
+                end
+            end
+        end
+        if not fruta and bp then
+            for _, o in ipairs(bp:GetChildren()) do
+                if o:IsA("Tool") and not antes[o] and not EhGiftTool(o) then
+                    fruta = o
+                    break
+                end
+            end
+        end
+        if fruta then break end
+        task.wait(0.1)
+    end
+
+    return fruta, raridade
+end
+
+local function GuardarFruta(fruta)
+    if not fruta then return false end
+
+    pcall(function()
+        local commF = CommF()
+        if commF then commF:InvokeServer("StoreFruit", fruta.Name) end
+    end)
+    task.wait(0.6)
+    if not fruta.Parent then
+        Config.FrutasGuardadas = Config.FrutasGuardadas + 1
         atualizarContadorUI()
         SalvarConfiguracaoDelta()
         return true
     end
-    return false
+
+    -- já tem essa fruta: dropa pra não travar
+    pcall(function()
+        local commF = CommF()
+        if commF then commF:InvokeServer("DropFruit", fruta.Name) end
+    end)
+    task.wait(0.4)
+    return not fruta.Parent
 end
 
 -- =========================================================
@@ -1767,7 +2158,7 @@ RunService.Heartbeat:Connect(function()
 end)
 
 -- =========================================================
--- VOO
+-- VOO (215)
 -- =========================================================
 local function VoarComTween(targetPos, olharPos)
     local ok, err = pcall(function()
@@ -1779,7 +2170,7 @@ local function VoarComTween(targetPos, olharPos)
         local targetCF = olharPos and CFrame.lookAt(targetPos, olharPos) or CFrame.new(targetPos)
         local dist = (targetPos - hrp.Position).Magnitude
 
-        if dist <= 6 then
+        if dist <= 4 then
             if tweenAtual then
                 tweenAtual:Cancel()
                 tweenAtual = nil
@@ -2101,12 +2492,21 @@ end
 local estadoEvento = "ocioso"
 local horaEstado = 0
 local horaInicioColeta = 0
+local horaSaidaCiclo = 0
 local instintoUsado = false
 local tentativasGuardar = 0
+local tentativasPegar = 0
+local tentativasAbrir = 0
 local posQueda = nil
 local contagemAntes = {}
 local marcadosDestaque = {}
 local analisouUma = false
+local giftAlvoAtual = nil
+local textoContadorCache = nil
+local horaCacheContador = 0
+local cicloConcluido = false
+local frutaPendente = nil
+local raridadeAtual = nil
 
 local function AcharIlhaNatal()
     local achada = nil
@@ -2130,17 +2530,17 @@ end
 
 local function CentroDaIlha(ilha)
     if not ilha then return nil end
-    local ok, cf = pcall(function()
-        return ilha:GetBoundingBox()
-    end)
-    if ok and cf then
-        return cf.Position
-    end
+    local ok, cf = pcall(function() return ilha:GetBoundingBox() end)
+    if ok and cf then return cf.Position end
     local base = ilha.PrimaryPart or ilha:FindFirstChildWhichIsA("BasePart")
     return base and base.Position or nil
 end
 
 local function InfoContador()
+    if textoContadorCache and (tick() - horaCacheContador) < 0.5 then
+        return textoContadorCache
+    end
+
     local achadoTexto, achadoPos = nil, nil
     local function procurar(pai, nivel)
         if achadoTexto or nivel > 5 or not pai then return end
@@ -2166,6 +2566,9 @@ local function InfoContador()
         end
     end
     procurar(Workspace, 1)
+
+    textoContadorCache = achadoTexto
+    horaCacheContador = tick()
     return achadoTexto, achadoPos
 end
 
@@ -2188,6 +2591,25 @@ local function SegundosDoTexto(txt)
     return v * 60
 end
 
+local function PontoDoEvento()
+    local ancora = AcharPorNome("PileAnchor")
+    if ancora and ancora:IsA("BasePart") then return ancora.Position end
+
+    local pilha = AcharPorNome("SantasGiftPile")
+    if pilha then
+        local ok, cf = pcall(function() return pilha:GetBoundingBox() end)
+        if ok and cf then return cf.Position end
+    end
+
+    local pad = AcharPorNome("PresentPad")
+    if pad and pad:IsA("BasePart") then return pad.Position end
+
+    local _, posContador = InfoContador()
+    if posContador then return posContador end
+
+    return CentroDaIlha(AcharIlhaNatal())
+end
+
 local function ChaoAbaixo(pos)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
@@ -2195,44 +2617,32 @@ local function ChaoAbaixo(pos)
     local ok, hit = pcall(function()
         return Workspace:Raycast(pos + Vector3.new(0, 5, 0), Vector3.new(0, -400, 0), params)
     end)
-    if ok and hit then
-        return hit.Position
-    end
+    if ok and hit then return hit.Position end
     return pos
 end
 
--- pontua: 1) atributo meu  2) brilho do instinto  3) perto de onde eu estava na queda  4) perto de mim
 local function GiftsNaArea(centro, hrp)
     local achados = {}
     local function procurar(pai, nivel)
-        if nivel > 4 or not pai then return end
+        if nivel > 5 or not pai then return end
         for _, o in ipairs(pai:GetChildren()) do
-            if EhPresente(o) and o.Name ~= "ChristmasGiftBox" then
-                local base
-                if o:IsA("BasePart") then
-                    base = o
-                elseif o:IsA("Model") then
-                    base = o.PrimaryPart or o:FindFirstChildWhichIsA("BasePart")
-                end
+            if EhGiftTool(o) and not GiftEquipadoPorAlguem(o) then
+                local base = o:FindFirstChild("Handle") or o:FindFirstChildWhichIsA("BasePart")
                 if base and base.Parent then
-                    local tam = math.max(base.Size.X, base.Size.Y, base.Size.Z)
                     local dCentro = centro and (base.Position - centro).Magnitude or 0
-                    if tam <= MAX_TAMANHO_GIFT and dCentro <= RAIO_EVENTO then
-                        local meu = EhMeuGift(o) or EhMeuGift(base)
-                        local brilho = marcadosDestaque[base] == true
-                        local distQueda = posQueda and (base.Position - posQueda).Magnitude or 9999
-                        local distEu = hrp and (base.Position - hrp.Position).Magnitude or 9999
+                    if dCentro <= RAIO_EVENTO then
                         table.insert(achados, {
+                            obj = o,
                             part = base,
-                            meu = meu,
-                            brilho = brilho,
-                            distQueda = distQueda,
-                            distEu = distEu
+                            meu = GiftEhMeu(o),
+                            brilho = (marcadosDestaque[o] == true) or (marcadosDestaque[base] == true),
+                            distQueda = posQueda and (base.Position - posQueda).Magnitude or 9999,
+                            distEu = hrp and (base.Position - hrp.Position).Magnitude or 9999
                         })
                     end
                 end
             end
-            if o:IsA("Model") or o:IsA("Folder") or o:IsA("BasePart") then
+            if o:IsA("Model") or o:IsA("Folder") or o:IsA("Tool") then
                 procurar(o, nivel + 1)
             end
         end
@@ -2242,7 +2652,7 @@ local function GiftsNaArea(centro, hrp)
     table.sort(achados, function(a, b)
         if a.meu ~= b.meu then return a.meu end
         if a.brilho ~= b.brilho then return a.brilho end
-        if math.abs(a.distQueda - b.distQueda) > 2 then return a.distQueda < b.distQueda end
+        if math.abs(a.distQueda - b.distQueda) > 3 then return a.distQueda < b.distQueda end
         return a.distEu < b.distEu
     end)
 
@@ -2260,8 +2670,14 @@ local function EntrarEvento()
     horaEstado = tick()
     instintoUsado = false
     tentativasGuardar = 0
+    tentativasPegar = 0
+    tentativasAbrir = 0
     marcadosDestaque = {}
     contagemAntes = {}
+    giftAlvoAtual = nil
+    frutaPendente = nil
+    raridadeAtual = nil
+    pontoGuardarCache = nil
     if tweenAtual then
         tweenAtual:Cancel()
         tweenAtual = nil
@@ -2272,10 +2688,17 @@ local function SairEvento(motivo)
     getgenv().ModoEvento = false
     estadoEvento = "ocioso"
     horaEstado = tick()
+    horaSaidaCiclo = tick()
+    cicloConcluido = true
     instintoUsado = false
     tentativasGuardar = 0
+    tentativasPegar = 0
+    tentativasAbrir = 0
     marcadosDestaque = {}
     contagemAntes = {}
+    giftAlvoAtual = nil
+    frutaPendente = nil
+    raridadeAtual = nil
     EsconderMouses()
     statusLbl.Text = motivo or "Status: Evento encerrado - voltando ao farm"
 end
@@ -2290,7 +2713,8 @@ end
 
 task.spawn(function()
     while true do
-        task.wait(0.25)
+        local pausa = (estadoEvento == "coleta" or estadoEvento == "irGuardar" or estadoEvento == "guarda" or estadoEvento == "abrir") and 0.05 or 0.2
+        task.wait(pausa)
 
         if not (Config.EventoPresente and getgenv().AutoNatalAtivo) then
             if estadoEvento ~= "ocioso" then
@@ -2306,7 +2730,7 @@ task.spawn(function()
             local hum = char and char:FindFirstChildOfClass("Humanoid")
             if not hrp or not hum or hum.Health <= 0 then return end
 
-            local texto, posContador = InfoContador()
+            local texto = InfoContador()
             local restante = SegundosDoTexto(texto)
 
             if restante == nil then
@@ -2319,36 +2743,40 @@ task.spawn(function()
                 restante = 0
             end
 
-            if restante > ANTECEDENCIA_EVENTO and estadoEvento == "ocioso" then
-                statusLbl.Text = "Status: Faltam " .. math.floor(restante / 60) .. "min pro presente"
-                return
-            end
-
-            if restante > ANTECEDENCIA_EVENTO and estadoEvento == "fim" then
-                SairEvento("Status: Ciclo concluido - farm ate a proxima hora")
-                return
+            if restante > ANTECEDENCIA_EVENTO then
+                cicloConcluido = false
+                if estadoEvento == "ocioso" then
+                    statusLbl.Text = "Status: Farmando - proximo presente em " .. math.floor(restante / 60) .. "min"
+                    return
+                end
+                if estadoEvento ~= "coleta" and estadoEvento ~= "guarda" and estadoEvento ~= "irGuardar" and estadoEvento ~= "abrir" then
+                    SairEvento("Status: Ciclo concluido - farm ate o proximo")
+                    return
+                end
             end
 
             if estadoEvento == "ocioso" then
+                if cicloConcluido and (tick() - horaSaidaCiclo) < PAUSA_ENTRE_CICLOS and restante > 30 then
+                    statusLbl.Text = "Status: Ciclo feito - farmando (" .. math.floor(restante / 60) .. "min pro proximo)"
+                    return
+                end
                 EntrarEvento()
             end
 
-            local centro = posContador or CentroDaIlha(AcharIlhaNatal())
+            local centro = PontoDoEvento()
             if not centro then
                 pcall(function()
                     local commF = CommF()
-                    if commF then
-                        commF:InvokeServer("NorthPole")
-                    end
+                    if commF then commF:InvokeServer("NorthPole") end
                 end)
                 statusLbl.Text = "Status: Indo pra ilha do Papai Noel..."
                 task.wait(2)
                 return
             end
 
-            local chao = ChaoAbaixo(centro)
-            local parado = CFrame.new(chao + Vector3.new(0, 3, 0))
-            if estadoEvento ~= "guarda" then
+            if estadoEvento == "espera" or estadoEvento == "queda" or estadoEvento == "fim" then
+                local chao = ChaoAbaixo(centro)
+                local parado = CFrame.new(chao + Vector3.new(0, 3, 0))
                 cframeFlutuarTrava = parado
                 hrp.CFrame = parado
                 hrp.AssemblyLinearVelocity = Vector3.zero
@@ -2360,7 +2788,6 @@ task.spawn(function()
                 if restante <= 3 then
                     estadoEvento = "queda"
                     horaEstado = tick()
-                    posQueda = hrp.Position
                     if not instintoUsado then
                         PressionarInstinto()
                         instintoUsado = true
@@ -2376,13 +2803,15 @@ task.spawn(function()
                 end
                 local gifts = GiftsNaArea(centro, hrp)
                 if #gifts > 0 then
+                    posQueda = hrp.Position
                     contagemAntes = {}
                     for _, g in ipairs(gifts) do
-                        contagemAntes[g.part] = #g.part:GetDescendants()
+                        contagemAntes[g.obj] = #g.obj:GetDescendants()
                     end
                     estadoEvento = "coleta"
                     horaInicioColeta = tick()
-                    statusLbl.Text = "Status: Presentes no chao (" .. #gifts .. ") - marcando o meu"
+                    tentativasPegar = 0
+                    statusLbl.Text = "Status: " .. #gifts .. " presentes - indo no meu"
                 else
                     statusLbl.Text = "Status: Presente grande caindo, aguardando abrir..."
                     if (tick() - horaEstado) > 45 then
@@ -2394,7 +2823,7 @@ task.spawn(function()
             end
 
             if estadoEvento == "coleta" then
-                if PresenteNaMao() then
+                if PresenteNaMao() or GiftNoBackpack() then
                     estadoEvento = "guarda"
                     horaEstado = tick()
                     tentativasGuardar = 0
@@ -2412,46 +2841,58 @@ task.spawn(function()
                     return
                 end
 
-                -- primeira passada: espera o brilho do instinto aparecer e marca quem brilhou
-                if next(marcadosDestaque) == nil and (tick() - horaInicioColeta) < 1.6 then
-                    for part, antesC in pairs(contagemAntes) do
-                        if part.Parent and #part:GetDescendants() > antesC then
-                            marcadosDestaque[part] = true
-                        end
-                    end
-                end
-
                 local gifts = GiftsNaArea(centro, hrp)
                 if #gifts == 0 then
                     statusLbl.Text = "Status: Sem presente no chao - aguardando"
-                    task.wait(0.15)
+                    return
+                end
+
+                for _, g in ipairs(gifts) do
+                    if contagemAntes[g.obj] == nil then
+                        contagemAntes[g.obj] = #g.obj:GetDescendants()
+                    elseif #g.obj:GetDescendants() > contagemAntes[g.obj] then
+                        marcadosDestaque[g.obj] = true
+                    end
+                end
+
+                if tentativasPegar >= MAX_TENTATIVAS_PEGAR then
+                    estadoEvento = "fim"
+                    horaEstado = tick()
+                    statusLbl.Text = "Status: Nao consegui pegar - presentes alheios"
                     return
                 end
 
                 local alvo = gifts[1]
                 if not alvo.part.Parent then return end
+                giftAlvoAtual = alvo.obj
 
-                local alvoCF = CFrame.new(alvo.part.Position + Vector3.new(0, 1.5, 0))
-                cframeFlutuarTrava = alvoCF
-                hrp.CFrame = alvoCF
+                local distAlvo = (hrp.Position - alvo.part.Position).Magnitude
+                if distAlvo > DIST_APROXIMAR then
+                    local destino = alvo.part.Position + Vector3.new(0, 1.5, 0)
+                    statusLbl.Text = "Status: Voando 215 ate o presente (" .. math.floor(distAlvo) .. "m)"
+                    VoarComTween(destino, alvo.part.Position)
+                    return
+                end
+
+                if tweenAtual then
+                    tweenAtual:Cancel()
+                    tweenAtual = nil
+                end
+                local paradoGift = CFrame.lookAt(alvo.part.Position + Vector3.new(0, 1.5, 0), alvo.part.Position)
+                cframeFlutuarTrava = paradoGift
+                hrp.CFrame = paradoGift
                 hrp.AssemblyLinearVelocity = Vector3.zero
 
-                if firetouchinterest then
-                    pcall(function()
-                        firetouchinterest(hrp, alvo.part, 0)
-                        firetouchinterest(hrp, alvo.part, 1)
-                    end)
-                end
-
                 if alvo.meu then
-                    statusLbl.Text = "Status: Pegando MEU presente (atributo)"
+                    statusLbl.Text = "Status: MEU presente (dono) - segurando"
                 elseif alvo.brilho then
-                    statusLbl.Text = "Status: Pegando MEU presente (brilho do Instinct)"
+                    statusLbl.Text = "Status: MEU presente (brilho) - segurando"
                 else
-                    statusLbl.Text = "Status: Pegando o mais provavel"
+                    statusLbl.Text = "Status: Tentando (" .. (tentativasPegar + 1) .. "/" .. MAX_TENTATIVAS_PEGAR .. ") - segurando"
                 end
 
-                if PegarSegurando(alvo.part) then
+                tentativasPegar = tentativasPegar + 1
+                if PegarSegurando(alvo.obj) then
                     estadoEvento = "guarda"
                     horaEstado = tick()
                     tentativasGuardar = 0
@@ -2459,41 +2900,142 @@ task.spawn(function()
                         analisouUma = true
                         task.spawn(AnalisarTudo)
                     end
+                else
+                    task.wait(0.2)
                 end
                 return
             end
 
             if estadoEvento == "guarda" then
-                local tool = PresenteNaMao()
-                if not tool then
+                local gift = PresenteNaMao() or GiftNoBackpack()
+                if not gift then
                     estadoEvento = "fim"
                     horaEstado = tick()
                     statusLbl.Text = "Status: Presente guardado!"
                     return
                 end
 
-                tentativasGuardar = tentativasGuardar + 1
-                statusLbl.Text = "Status: Guardando (" .. tentativasGuardar .. "/" .. MAX_TENTATIVAS_GUARDAR .. ")"
+                raridadeAtual = RaridadeDoGift(gift.Name)
 
-                if GuardarPresente() then
+                -- raridade cheia: abre em vez de guardar
+                if Config.AbrirSeCheio and (Config.GiftsPorRaridade[raridadeAtual] or 0) >= CAPACIDADE_POR_RARIDADE then
+                    estadoEvento = "abrir"
+                    horaEstado = tick()
+                    tentativasAbrir = 0
+                    statusLbl.Text = "Status: " .. raridadeAtual .. " cheio (" .. CAPACIDADE_POR_RARIDADE .. ") - abrindo o presente"
+                    return
+                end
+
+                tentativasGuardar = tentativasGuardar + 1
+                local etapa = 1
+                if tentativasGuardar > 2 then etapa = 2 end
+                if tentativasGuardar > 4 then etapa = 3 end
+
+                statusLbl.Text = "Status: Guardando " .. raridadeAtual .. " (" .. tentativasGuardar .. "/" .. MAX_TENTATIVAS_GUARDAR .. ")"
+
+                if GuardarPresente(etapa, raridadeAtual) then
                     estadoEvento = "fim"
                     horaEstado = tick()
-                    statusLbl.Text = "Status: Presente guardado! Voltando ao farm"
+                    statusLbl.Text = "Status: Guardado! (" .. Config.GiftsGuardados .. " total)"
                 elseif tentativasGuardar >= MAX_TENTATIVAS_GUARDAR then
                     FecharDialogo()
-                    estadoEvento = "fim"
+                    if Config.AbrirSeCheio then
+                        estadoEvento = "abrir"
+                        horaEstado = tick()
+                        tentativasAbrir = 0
+                        statusLbl.Text = "Status: Nao coube guardar - abrindo"
+                    else
+                        estadoEvento = "fim"
+                        horaEstado = tick()
+                        statusLbl.Text = "Status: Nao consegui guardar - ficou na mochila"
+                    end
+                elseif etapa == 2 and tentativasGuardar > 2 then
+                    estadoEvento = "irGuardar"
                     horaEstado = tick()
-                    statusLbl.Text = "Status: Nao consegui guardar - presente na mochila"
                 else
                     task.wait(0.4)
                 end
                 return
             end
 
+            if estadoEvento == "irGuardar" then
+                if not PresenteNaMao() and not GiftNoBackpack() then
+                    estadoEvento = "fim"
+                    horaEstado = tick()
+                    return
+                end
+
+                local alvoGuardar = AcharPontoGuardar()
+                if not alvoGuardar then
+                    estadoEvento = "guarda"
+                    horaEstado = tick()
+                    return
+                end
+
+                local distG = (hrp.Position - alvoGuardar.part.Position).Magnitude
+                if distG > DIST_STORAGE then
+                    local destino = alvoGuardar.part.Position + Vector3.new(0, 2.5, 0)
+                    statusLbl.Text = "Status: Levando pra guardar (" .. math.floor(distG) .. "m)"
+                    VoarComTween(destino, alvoGuardar.part.Position)
+                    return
+                end
+
+                if tweenAtual then
+                    tweenAtual:Cancel()
+                    tweenAtual = nil
+                end
+                local paradoG = CFrame.lookAt(hrp.Position, alvoGuardar.part.Position)
+                cframeFlutuarTrava = paradoG
+                hrp.CFrame = paradoG
+                estadoEvento = "guarda"
+                horaEstado = tick()
+                return
+            end
+
+            if estadoEvento == "abrir" then
+                tentativasAbrir = tentativasAbrir + 1
+                statusLbl.Text = "Status: Abrindo presente (" .. tentativasAbrir .. "/" .. MAX_TENTATIVAS_ABRIR .. ")"
+
+                local fruta = AbrirPresente(raridadeAtual)
+                if fruta then
+                    frutaPendente = fruta
+                    estadoEvento = "guardarFruta"
+                    horaEstado = tick()
+                    statusLbl.Text = "Status: Saiu " .. fruta.Name .. " - guardando fruta"
+                elseif tentativasAbrir >= MAX_TENTATIVAS_ABRIR then
+                    estadoEvento = "fim"
+                    horaEstado = tick()
+                    statusLbl.Text = "Status: Nao consegui abrir - presente na mochila"
+                else
+                    task.wait(0.5)
+                end
+                return
+            end
+
+            if estadoEvento == "guardarFruta" then
+                if not frutaPendente or not frutaPendente.Parent then
+                    estadoEvento = "fim"
+                    horaEstado = tick()
+                    return
+                end
+
+                if GuardarFruta(frutaPendente) then
+                    estadoEvento = "fim"
+                    horaEstado = tick()
+                    statusLbl.Text = "Status: Fruta guardada! (" .. Config.FrutasGuardadas .. ")"
+                else
+                    estadoEvento = "fim"
+                    horaEstado = tick()
+                    statusLbl.Text = "Status: Fruta repetida - dropada"
+                end
+                frutaPendente = nil
+                return
+            end
+
             if estadoEvento == "fim" then
-                statusLbl.Text = "Status: Evento concluido - aguardando proximo ciclo"
-                if not texto or restante > ANTECEDENCIA_EVENTO then
-                    SairEvento("Status: Ciclo concluido - voltando ao farm")
+                statusLbl.Text = "Status: Ciclo concluido - voltando ao farm"
+                if (tick() - horaEstado) > 2 then
+                    SairEvento("Status: Voltando ao farm")
                 end
                 return
             end
