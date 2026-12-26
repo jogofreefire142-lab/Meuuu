@@ -28,15 +28,17 @@ local ConfigPadrao = {
     ArmaNatal = "Melee",
     SkillsInteligentes = true,
     OtimizarJogo = true,
-    AutoCaixas = true,
+    AutoCaixas = false,
     AutoChamine = false,
-    AutoTroca = false,
+    CicloAuto = true,
     MetaMeias = 10,
     MeiasManual = 0,
     ReservaMeias = 0,
     UsarMeiasParaTroca = true,
     EsperaSemMeias = 480,
     TempoMaxCasa = 50,
+    ChamineMaxDist = 170,
+    ChamineMinDist = 6,
     CaixasQuebradas = 0,
     TotalNPCsGeral = 0
 }
@@ -81,6 +83,7 @@ CarregarConfiguracaoDelta()
 
 getgenv().AutoNatalAtivo = Config.AutoNatalAtivo
 getgenv().ArmaNatal = Config.ArmaNatal
+getgenv().ModoChamine = false
 
 -- Configurações calibradas
 local VELOCIDADE_TWEEN = 215
@@ -111,6 +114,11 @@ local alvoMouseCFrame = nil
 local alvoMousePart = nil
 local boxAlvoAtual = nil
 local partAlvoAtual = nil
+
+-- controle de ciclo
+local meiasBase = 0
+local horaInicioFarm = tick()
+local cicloEstado = "FARM" -- FARM | CHAMINE
 
 local function CommF()
     local remotes = ReplicatedStorage:FindFirstChild("Remotes")
@@ -501,7 +509,7 @@ gui.DisplayOrder = 100
 gui.Parent = gethui and gethui() or lp:WaitForChild("PlayerGui")
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 240, 0, 282)
+frame.Size = UDim2.new(0, 240, 0, 258)
 frame.Position = UDim2.new(0.04, 0, 0.12, 0)
 frame.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
 frame.BorderSizePixel = 0
@@ -523,7 +531,7 @@ local titulo = Instance.new("TextLabel")
 titulo.Size = UDim2.new(0.80, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL 2026 — MEIAS / CHAMINE"
+titulo.Text = "NATAL 2026 — AUTO FARM"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
@@ -546,7 +554,7 @@ cMin.Parent = btnMin
 
 btnMin.MouseButton1Click:Connect(function()
     minimizado = not minimizado
-    frame.Size = minimizado and UDim2.new(0, 240, 0, 25) or UDim2.new(0, 240, 0, 282)
+    frame.Size = minimizado and UDim2.new(0, 240, 0, 25) or UDim2.new(0, 240, 0, 258)
     btnMin.Text = minimizado and "+" or "-"
 end)
 
@@ -557,7 +565,7 @@ btn.BackgroundColor3 = Config.AutoNatalAtivo and Color3.fromRGB(35, 165, 85) or 
 btn.TextColor3 = Color3.fromRGB(255, 255, 255)
 btn.Font = Enum.Font.GothamBold
 btn.TextSize = 12
-btn.Text = Config.AutoNatalAtivo and "DESLIGAR FARM" or "LIGAR FARM"
+btn.Text = Config.AutoNatalAtivo and "DESLIGAR AUTO FARM" or "LIGAR AUTO FARM"
 btn.Parent = frame
 
 local cBtn = Instance.new("UICorner")
@@ -650,23 +658,9 @@ contLbl.TextSize = 8
 contLbl.Text = ""
 contLbl.Parent = frame
 
-local btnCaixas = Instance.new("TextButton")
-btnCaixas.Size = UDim2.new(0.90, 0, 0, 22)
-btnCaixas.Position = UDim2.new(0.05, 0, 0, 206)
-btnCaixas.BackgroundColor3 = Config.AutoCaixas and Color3.fromRGB(35, 150, 85) or Color3.fromRGB(45, 48, 58)
-btnCaixas.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnCaixas.Font = Enum.Font.GothamBold
-btnCaixas.TextSize = 9
-btnCaixas.Text = Config.AutoCaixas and "FARM MEIAS: ON" or "FARM MEIAS: OFF"
-btnCaixas.Parent = frame
-
-local cCx = Instance.new("UICorner")
-cCx.CornerRadius = UDim.new(0, 6)
-cCx.Parent = btnCaixas
-
 local btnChamine = Instance.new("TextButton")
 btnChamine.Size = UDim2.new(0.90, 0, 0, 22)
-btnChamine.Position = UDim2.new(0.05, 0, 0, 231)
+btnChamine.Position = UDim2.new(0.05, 0, 0, 206)
 btnChamine.BackgroundColor3 = Config.AutoChamine and Color3.fromRGB(150, 60, 190) or Color3.fromRGB(45, 48, 58)
 btnChamine.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnChamine.Font = Enum.Font.GothamBold
@@ -680,12 +674,12 @@ cChm.Parent = btnChamine
 
 local btnTroca = Instance.new("TextButton")
 btnTroca.Size = UDim2.new(0.90, 0, 0, 20)
-btnTroca.Position = UDim2.new(0.05, 0, 0, 257)
-btnTroca.BackgroundColor3 = Config.AutoTroca and Color3.fromRGB(200, 140, 30) or Color3.fromRGB(45, 48, 58)
+btnTroca.Position = UDim2.new(0.05, 0, 0, 231)
+btnTroca.BackgroundColor3 = Config.CicloAuto and Color3.fromRGB(200, 140, 30) or Color3.fromRGB(45, 48, 58)
 btnTroca.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnTroca.Font = Enum.Font.GothamBold
 btnTroca.TextSize = 9
-btnTroca.Text = Config.AutoTroca and "TROCA AUTO: ON" or "TROCA AUTO: OFF"
+btnTroca.Text = Config.CicloAuto and "CICLO AUTO: ON" or "CICLO AUTO: OFF"
 btnTroca.Parent = frame
 
 local cTr = Instance.new("UICorner")
@@ -1762,16 +1756,19 @@ end
 local PADROES_CHAMINE = {"chimney", "chamin", "fireplace", "lareira"}
 local PADROES_ENTRADA = {"enter", "drop", "down", "descer", "climb", "jump", "slide", "go"}
 local PADROES_SAIDA = {"all done", "done here", "tudo pronto", "fireplace", "lareira", "chamin", "climb", "go up", "up", "sair", "voltar", "exit", "leave"}
-local PADROES_ANEL = {"ring", "circle", "delivery", "spot", "zone", "anel", "interact", "deliver"}
+local PADROES_ANEL = {"ring", "circle", "delivery", "spot", "zone", "anel", "interact", "deliver", "marker"}
 local PADROES_ALVO = {"target", "mark", "marked", "glass", "globe", "snowglobe", "x"}
 local PADROES_CANHAO = {"cannon", "canhao", "canhão"}
 local PADROES_TROCA = {"stocking", "meia", "trade", "trocar", "exchange"}
 local PADROES_DIALOGO = {"special delivery", "entrega especial", "one present", "um presente", "present", "presente", "deliver", "entregar", "give", "dar", "take", "pegar", "yes", "sim", "ok", "sure", "here", "aqui"}
+local PADROES_CONCLUIDO = {"all done", "done here", "tudo pronto", "delivered", "entregue", "complete", "conclu", "return to", "go back", "volte"}
 
 local CASA_MATAR = {"bandit", "snowman", "boneco", "tyrant", "tirano", "goon", "elfo", "elf"}
 local CASA_CANHAO = {"cannon", "canhao", "boat", "barco", "globe", "globo"}
 local CASA_DESVIAR = {"stone", "chain", "corrente", "mygame", "hazard", "red"}
 local CASA_ENTREGAR = {"inspector", "fiscal", "dealer", "zer0", "zero", "spinner", "jingle", "stall", "banca"}
+
+local PASTAS_EVENTO = {"natal", "christmas", "event", "evento", "xmas", "chamine", "chimney", "gift"}
 
 local chamineEstado = "ocioso"
 local chamineHoraEstado = 0
@@ -1785,17 +1782,16 @@ local chamineTrocasFalhas = 0
 local chamineCooldown = 0
 local chamineAlvo = nil
 local chaminePontoEntrada = nil
+local chamineEntradaY = nil
 local chamineTrocas = 0
 local chamineTipoCasa = nil
-local chamineCasasFalhas = {}
-local chamineChaminesUsadas = {}
+local chamineRegistro = {}
+local chamineCiclo = {}
 local chamineListaChamines = nil
 local chamineHoraLista = 0
 local chamineSantaCache = nil
 local chamineHoraSanta = 0
-
-local smartHoraFimRodada = tick()
-local smartForcado = false
+local chamineOrigem = nil
 
 local function ContemPadrao(txt, lista)
     if not txt or txt == "" then return false end
@@ -1819,19 +1815,52 @@ local function BaseDe(obj)
     return ObterBasePartReal(obj)
 end
 
+local function EhChamineEspecial(obj, part)
+    for _, d in ipairs(obj:GetDescendants()) do
+        if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") then
+            return true
+        end
+    end
+    local p = obj.Parent
+    local nivel = 0
+    while p and p ~= Workspace and nivel < 6 do
+        local n = string.lower(p.Name)
+        for _, k in ipairs(PASTAS_EVENTO) do
+            if string.find(n, k, 1, true) then return true end
+        end
+        p = p.Parent
+        nivel = nivel + 1
+    end
+    return false
+end
+
 local function ColetarChamines()
     local char = lp.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not hrp then return {} end
 
+    local origem = chamineOrigem or hrp.Position
     local lista = {}
     local vistos = {}
 
-    local function adicionar(obj, part, temPrompt)
+    local function adicionar(obj, part, prompt)
         if not obj or not part or vistos[obj] then return end
-        if chamineCasasFalhas[obj] then return end
         vistos[obj] = true
-        table.insert(lista, {obj = obj, part = part, dist = (part.Position - hrp.Position).Magnitude, prompt = temPrompt})
+        if not EhChamineEspecial(obj, part) then return end
+
+        local d = (part.Position - origem).Magnitude
+        if d < (Config.ChamineMinDist or 6) or d > (Config.ChamineMaxDist or 170) then return end
+
+        local reg = chamineRegistro[obj]
+        if not reg then
+            reg = {part = part, ultima = 0, falhas = 0}
+            chamineRegistro[obj] = reg
+        end
+        reg.part = part
+
+        if reg.falhas >= 3 and (tick() - reg.ultima) < 25 then return end
+
+        table.insert(lista, {obj = obj, part = part, prompt = prompt, dist = d, reg = reg})
     end
 
     local function procurar(pai, nivel)
@@ -1839,7 +1868,7 @@ local function ColetarChamines()
         for _, o in ipairs(pai:GetChildren()) do
             if o:IsA("BasePart") or o:IsA("Model") then
                 local n = string.lower(o.Name)
-                if string.find(n, "chim", 1, true) or string.find(n, "chamin", 1, true) then
+                if string.find(n, "chim", 1, true) or string.find(n, "chamin", 1, true) or string.find(n, "fireplace", 1, true) then
                     local base = BaseDe(o)
                     local prompt = nil
                     for _, d in ipairs(o:GetDescendants()) do
@@ -1870,6 +1899,11 @@ local function ColetarChamines()
         end
     end
     procurarPrompt(Workspace, 1)
+
+    -- limpa registro morto
+    for obj in pairs(chamineRegistro) do
+        if not obj.Parent then chamineRegistro[obj] = nil end
+    end
 
     table.sort(lista, function(a, b) return a.dist < b.dist end)
     chamineListaChamines = lista
@@ -2013,7 +2047,7 @@ local function ClassificarCasa(hrp)
     local function procurar(pai, nivel)
         if nivel > 5 or not pai then return end
         for _, o in ipairs(pai:GetChildren()) do
-            if (o:IsA("Model") or o:IsA("BasePart")) and (o:FindFirstChildOfClass("Humanoid") or o:IsA("BasePart")) then
+            if (o:IsA("Model") or o:IsA("BasePart")) then
                 local base = BaseDe(o)
                 if base and (base.Position - hrp.Position).Magnitude <= 130 then
                     table.insert(nomes, string.lower(o.Name))
@@ -2078,7 +2112,7 @@ end
 
 local function AtirarCanhao(hrp)
     local canhao = AcharPartePorPadroes(PADROES_CANHAO, 50, hrp.Position)
-    local alvoX = AcharPartePorPadroes(PADROES_ALVO, 140, hrp.Position)
+    local alvoX = AcharPartePorPadroes(PADROES_ALVO, 150, hrp.Position)
 
     if canhao then
         local d = (hrp.Position - canhao.Position).Magnitude
@@ -2208,56 +2242,50 @@ end
 getgenv().DiagChamine = DiagnosticarChamine
 
 local function ResetarChaminesUsadas()
-    chamineChaminesUsadas = {}
-    chamineCasasFalhas = {}
+    chamineCiclo = {}
     chamineListaChamines = nil
     chamineHoraLista = 0
+    for obj, reg in pairs(chamineRegistro) do
+        if not obj.Parent then
+            chamineRegistro[obj] = nil
+        else
+            reg.falhas = 0
+        end
+    end
 end
 
 local function PegarChamineLivre()
-    if not chamineListaChamines or (tick() - chamineHoraLista) > 6 then
+    if not chamineListaChamines or (tick() - chamineHoraLista) > 4 then
         chamineListaChamines = nil
         ColetarChamines()
     end
-
     for _, c in ipairs(chamineListaChamines) do
-        if not chamineChaminesUsadas[c.obj] then
+        if not chamineCiclo[c.obj] then
             return c
         end
     end
-
-    chamineChaminesUsadas = {}
-    chamineListaChamines = nil
-    ColetarChamines()
-    return chamineListaChamines[1]
+    return nil
 end
 
 local function SairChamine(motivo, semCooldown)
     getgenv().ModoChamine = false
     chamineEstado = "ocioso"
     chamineHoraEstado = tick()
+    if chamineAlvo and chamineAlvo.part then
+        pcall(function() chamineAlvo.part.CanCollide = true end)
+    end
     chamineAlvo = nil
     chaminePontoEntrada = nil
+    chamineEntradaY = nil
     chamineTipoCasa = nil
     chamineTentativasEntrar = 0
-    if not semCooldown then
-        chamineCooldown = tick() + 6
-    else
-        chamineCooldown = 0
-    end
+    chamineCooldown = semCooldown and 0 or (tick() + 6)
     if tweenAtual then
         pcall(function() tweenAtual:Cancel() end)
         tweenAtual = nil
     end
     EsconderMouses()
     if motivo then statusLbl.Text = motivo end
-end
-
-local function LigarCaixas(v)
-    Config.AutoCaixas = v
-    btnCaixas.Text = v and "FARM MEIAS: ON" or "FARM MEIAS: OFF"
-    btnCaixas.BackgroundColor3 = v and Color3.fromRGB(35, 150, 85) or Color3.fromRGB(45, 48, 58)
-    SalvarConfiguracaoDelta()
 end
 
 local function LigarChamines(v)
@@ -2267,17 +2295,27 @@ local function LigarChamines(v)
     SalvarConfiguracaoDelta()
 end
 
+local function LigarCaixas(v)
+    Config.AutoCaixas = v
+    SalvarConfiguracaoDelta()
+end
+
+-- fim de rodada: volta pro farm de meias
 local function FinalizarRodadaChamine(motivo)
-    smartHoraFimRodada = tick()
-    smartForcado = false
+    SairChamine(motivo or "Status: Chaminés concluídas - voltando ao farm", true)
     LigarChamines(false)
-    if Config.AutoTroca then
-        LigarCaixas(true)
-    end
-    SairChamine(motivo, true)
+    cicloEstado = "FARM"
+    meiasBase = ContarMeias()
+    horaInicioFarm = tick()
+    LigarCaixas(true)
+    ResetarChaminesUsadas()
 end
 
 local function EntrarModoChamine()
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    chamineOrigem = hrp and hrp.Position or nil
+
     getgenv().ModoChamine = true
     chamineHoraEstado = tick()
     chamineHoraInicioCasa = tick()
@@ -2286,38 +2324,35 @@ local function EntrarModoChamine()
     chamineTentativasEntrar = 0
     chamineTrocasFalhas = 0
     chamineTipoCasa = nil
+    chamineCiclo = {}
+    chamineListaChamines = nil
     chamineEstado = TemSaco() and "procurar" or "santa"
-    statusLbl.Text = chamineEstado == "procurar" and "Status: Procurando chaminé" or "Status: Buscando presentes no Santa"
+    statusLbl.Text = chamineEstado == "procurar" and "Status: Procurando chaminé" or "Status: Buscando saco no Santa"
 end
-
-btnCaixas.MouseButton1Click:Connect(function()
-    if Config.AutoCaixas then
-        LigarCaixas(false)
-    else
-        LigarCaixas(true)
-        LigarChamines(false)
-        SairChamine("Status: Farmando meias", true)
-    end
-end)
 
 btnChamine.MouseButton1Click:Connect(function()
     if Config.AutoChamine then
-        LigarChamines(false)
         SairChamine("Status: Chaminés desligadas", true)
+        LigarChamines(false)
+        if getgenv().AutoNatalAtivo then
+            LigarCaixas(true)
+            cicloEstado = "FARM"
+            meiasBase = ContarMeias()
+            horaInicioFarm = tick()
+        end
     else
         LigarChamines(true)
         LigarCaixas(false)
+        cicloEstado = "CHAMINE"
         chamineCooldown = 0
         ResetarChaminesUsadas()
     end
 end)
 
 btnTroca.MouseButton1Click:Connect(function()
-    Config.AutoTroca = not Config.AutoTroca
-    btnTroca.Text = Config.AutoTroca and "TROCA AUTO: ON" or "TROCA AUTO: OFF"
-    btnTroca.BackgroundColor3 = Config.AutoTroca and Color3.fromRGB(200, 140, 30) or Color3.fromRGB(45, 48, 58)
-    smartHoraFimRodada = tick()
-    smartForcado = false
+    Config.CicloAuto = not Config.CicloAuto
+    btnTroca.Text = Config.CicloAuto and "CICLO AUTO: ON" or "CICLO AUTO: OFF"
+    btnTroca.BackgroundColor3 = Config.CicloAuto and Color3.fromRGB(200, 140, 30) or Color3.fromRGB(45, 48, 58)
     SalvarConfiguracaoDelta()
 end)
 
@@ -2346,7 +2381,7 @@ task.spawn(function()
                 return
             end
 
-            -- 1) SANTA: pegar saco / trocar meias
+            -- 1) SANTA
             if chamineEstado == "santa" then
                 local santa = AcharSanta()
 
@@ -2394,7 +2429,7 @@ task.spawn(function()
                         chamineHoraEstado = tick()
 
                         local meias = ContarMeias()
-                        local podeTrocar = Config.UsarMeiasParaTroca and not smartForcado
+                        local podeTrocar = Config.UsarMeiasParaTroca
                             and meias >= ((Config.MetaMeias or 10) + (Config.ReservaMeias or 0))
 
                         if podeTrocar then
@@ -2409,7 +2444,7 @@ task.spawn(function()
                             if EscolherOpcaoPorPalavras(PADROES_TROCA) then
                                 chamineTrocasFalhas = 0
                                 horaMeiasCache = 0
-                                statusLbl.Text = "Status: Trocando meias por 8 entregas"
+                                statusLbl.Text = "Status: Trocando meias por entregas"
                                 task.wait(1.6)
                                 chamineEstado = "procurar"
                                 chamineListaChamines = nil
@@ -2424,7 +2459,7 @@ task.spawn(function()
 
                         chamineEstado = "procurar"
                         chamineListaChamines = nil
-                        statusLbl.Text = "Status: Sem presentes - indo na chaminé mesmo assim"
+                        statusLbl.Text = "Status: Sem saco - indo na chaminé mesmo assim"
                         return
                     end
                     return
@@ -2436,7 +2471,7 @@ task.spawn(function()
                     statusLbl.Text = "Status: Procurando o Santa..."
                 end
 
-                if (tick() - chamineHoraEstado) > 10 then
+                if (tick() - chamineHoraEstado) > 12 then
                     chamineEstado = "procurar"
                     chamineHoraEstado = tick()
                     chamineListaChamines = nil
@@ -2445,24 +2480,29 @@ task.spawn(function()
                 return
             end
 
-            -- 2) ESCOLHER CHAMINÉ
+            -- 2) ESCOLHER
             if chamineEstado == "procurar" then
+                if not chamineOrigem then
+                    chamineOrigem = hrp.Position
+                end
+
                 local alvo = PegarChamineLivre()
                 if not alvo then
-                    statusLbl.Text = "Status: Nenhuma chaminé - varrendo o mapa"
-                    if (tick() - chamineHoraEstado) > 5 then
-                        chamineHoraEstado = tick()
-                        chamineListaChamines = nil
+                    -- lista acabou -> rodada concluída
+                    if (tick() - chamineHoraEstado) > 2.5 then
+                        FinalizarRodadaChamine("Status: Todas as chaminés feitas - auto farm ligado")
                     end
+                    statusLbl.Text = "Status: Conferindo chaminés restantes..."
                     return
                 end
 
                 chamineAlvo = alvo
-                chamineChaminesUsadas[alvo.obj] = true
+                chamineCiclo[alvo.obj] = true
+                alvo.reg.ultima = tick()
                 chamineEstado = "ir"
                 chamineHoraEstado = tick()
                 chamineTentativasEntrar = 0
-                statusLbl.Text = "Status: Chaminé " .. (chamineTrocas + 1) .. "/8 - voando"
+                statusLbl.Text = "Status: Chaminé " .. (chamineTrocas + 1) .. " - voando"
                 return
             end
 
@@ -2488,6 +2528,7 @@ task.spawn(function()
                     end
                     cframeFlutuarTrava = CFrame.new(part.Position + Vector3.new(0, 3, 0))
                     hrp.CFrame = cframeFlutuarTrava
+                    chamineEntradaY = part.Position.Y
                     chamineEstado = "descer"
                     chamineHoraEstado = tick()
                     chamineTentativasEntrar = 0
@@ -2497,21 +2538,23 @@ task.spawn(function()
 
             -- 4) DESCER PELO CANO
             if chamineEstado == "descer" then
-                if chaminePontoEntrada and (hrp.Position.Y < (chaminePontoEntrada.Y - 12) or (hrp.Position - chaminePontoEntrada).Magnitude > 30) then
+                local part = chamineAlvo and chamineAlvo.part
+
+                if chamineEntradaY and hrp.Position.Y < (chamineEntradaY - 12) then
                     chamineEstado = "dentro"
                     chamineHoraInicioCasa = tick()
                     chamineHoraUltimaAcao = tick()
                     chamineHoraUltimoPrompt = 0
                     chamineHoraUltimoDesvio = 0
                     chamineTipoCasa = nil
-                    statusLbl.Text = "Status: Dentro da casa - analisando a missão"
+                    statusLbl.Text = "Status: Dentro da casa - executando missão"
                     return
                 end
 
-                local part = chamineAlvo and chamineAlvo.part
                 if part and part.Parent then
+                    part.CanCollide = false
                     cframeFlutuarTrava = nil
-                    hrp.CFrame = CFrame.new(part.Position + Vector3.new(0, -5, 0))
+                    hrp.CFrame = CFrame.new(part.Position - Vector3.new(0, 4, 0))
                     if firetouchinterest then
                         pcall(function() firetouchinterest(hrp, part, 0) end)
                         pcall(function() firetouchinterest(hrp, part, 1) end)
@@ -2525,11 +2568,11 @@ task.spawn(function()
                     end
                 end
 
-                if (tick() - chamineHoraEstado) > 3 then
+                if (tick() - chamineHoraEstado) > 2.5 then
                     chamineTentativasEntrar = chamineTentativasEntrar + 1
                     chamineHoraEstado = tick()
-                    if chamineTentativasEntrar > 3 then
-                        if chamineAlvo then chamineCasasFalhas[chamineAlvo.obj] = true end
+                    if chamineTentativasEntrar > 4 then
+                        if chamineAlvo then chamineAlvo.reg.falhas = chamineAlvo.reg.falhas + 1 end
                         chamineAlvo = nil
                         chamineEstado = "procurar"
                         chamineListaChamines = nil
@@ -2538,17 +2581,17 @@ task.spawn(function()
                     end
                 end
 
-                statusLbl.Text = "Status: Descendo (" .. (chamineTentativasEntrar + 1) .. "/3)"
+                statusLbl.Text = "Status: Descendo (" .. (chamineTentativasEntrar + 1) .. "/5)"
                 task.wait(0.3)
                 return
             end
 
-            -- 5) EXECUTAR A MISSÃO DA CASA
+            -- 5) MISSÃO
             if chamineEstado == "dentro" then
                 local baixo = string.lower(TextoNaTela())
 
-                if string.find(baixo, "all done") or string.find(baixo, "done here") or string.find(baixo, "tudo pronto") then
-                    chamineEstado = "subir"
+                if ContemPadrao(baixo, PADROES_CONCLUIDO) then
+                    chamineEstado = "sair"
                     chamineHoraEstado = tick()
                     chamineTrocas = chamineTrocas + 1
                     entregasFeitas = chamineTrocas
@@ -2563,8 +2606,8 @@ task.spawn(function()
                 end
 
                 if (tick() - chamineHoraInicioCasa) > (Config.TempoMaxCasa or 50) then
-                    if chamineAlvo then chamineCasasFalhas[chamineAlvo.obj] = true end
-                    chamineEstado = "subir"
+                    if chamineAlvo then chamineAlvo.reg.falhas = chamineAlvo.reg.falhas + 1 end
+                    chamineEstado = "sair"
                     chamineHoraEstado = tick()
                     statusLbl.Text = "Status: Tempo esgotado - saindo"
                     return
@@ -2577,7 +2620,7 @@ task.spawn(function()
                     return
                 end
 
-                local anel = AcharPartePorPadroes(PADROES_ANEL, 45, hrp.Position)
+                local anel = AcharPartePorPadroes(PADROES_ANEL, 50, hrp.Position)
                 if anel then
                     local d = (hrp.Position - anel.Position).Magnitude
                     if d > 3 then
@@ -2587,11 +2630,15 @@ task.spawn(function()
                     end
                     cframeFlutuarTrava = CFrame.lookAt(anel.Position + Vector3.new(0, 2.5, 0), anel.Position)
                     hrp.CFrame = cframeFlutuarTrava
+                    if firetouchinterest then
+                        pcall(function() firetouchinterest(hrp, anel, 0) end)
+                        pcall(function() firetouchinterest(hrp, anel, 1) end)
+                    end
                 end
 
                 if (tick() - chamineHoraUltimoPrompt) > 0.3 then
                     chamineHoraUltimoPrompt = tick()
-                    for _, p in ipairs(PromptsPerto(hrp.Position, 18)) do
+                    for _, p in ipairs(PromptsPerto(hrp.Position, 20)) do
                         if fireproximityprompt then pcall(function() fireproximityprompt(p.prompt) end) end
                     end
                     chamineHoraUltimaAcao = tick()
@@ -2606,7 +2653,7 @@ task.spawn(function()
                 elseif chamineTipoCasa == "canhao" then
                     if AtirarCanhao(hrp) then
                         chamineHoraUltimaAcao = tick()
-                        statusLbl.Text = "Status: Atirando no X do globo"
+                        statusLbl.Text = "Status: Atirando no alvo"
                     end
                 end
 
@@ -2629,39 +2676,45 @@ task.spawn(function()
                     statusLbl.Text = "Status: Minigame (" .. cliques .. ")"
                 end
 
-                if (tick() - chamineHoraUltimaAcao) > 18 then
-                    if chamineAlvo then chamineCasasFalhas[chamineAlvo.obj] = true end
-                    chamineEstado = "subir"
+                if (tick() - chamineHoraUltimaAcao) > 20 then
+                    if chamineAlvo then chamineAlvo.reg.falhas = chamineAlvo.reg.falhas + 1 end
+                    chamineEstado = "sair"
                     chamineHoraEstado = tick()
                     statusLbl.Text = "Status: Sem progresso - saindo"
                 end
                 return
             end
 
-            -- 6) SUBIR E IR PARA OUTRA CHAMINÉ
-            if chamineEstado == "subir" then
+            -- 6) SAIR
+            if chamineEstado == "sair" then
                 local fogo = AcharPartePorPadroes(PADROES_SAIDA, 70, hrp.Position)
 
-                if (tick() - chamineHoraEstado) > 6 then
+                if chamineAlvo and chamineAlvo.part then
+                    chamineAlvo.part.CanCollide = true
+                end
+
+                if (tick() - chamineHoraEstado) > 7 then
+                    if chaminePontoEntrada then
+                        tp: -- placeholder (não usado)
+                    end
+                    if chaminePontoEntrada then
+                        cframeFlutuarTrava = CFrame.new(chaminePontoEntrada + Vector3.new(0, 9, 0))
+                        hrp.CFrame = cframeFlutuarTrava
+                    end
                     chamineAlvo = nil
                     chamineTipoCasa = nil
                     chamineListaChamines = nil
-                    if entregasFeitas >= 8 then
+                    if entregasFeitas >= 8 or not TemSaco() then
                         entregasFeitas = 0
                         atualizarContadorUI()
                         chamineEstado = "santa"
                         chamineHoraEstado = tick()
                         chamineTentativasSanta = 0
-                        statusLbl.Text = "Status: 8 entregas feitas - voltando ao Santa"
-                    elseif TemSaco() then
+                        statusLbl.Text = "Status: Voltando ao Santa"
+                    else
                         chamineEstado = "procurar"
                         chamineHoraEstado = tick()
                         statusLbl.Text = "Status: Procurando outra chaminé"
-                    else
-                        chamineEstado = "santa"
-                        chamineHoraEstado = tick()
-                        chamineTentativasSanta = 0
-                        statusLbl.Text = "Status: Sem saco - voltando ao Santa"
                     end
                     return
                 end
@@ -2679,13 +2732,13 @@ task.spawn(function()
                         pcall(function() firetouchinterest(hrp, fogo, 0) end)
                         pcall(function() firetouchinterest(hrp, fogo, 1) end)
                     end
-                    for _, p in ipairs(PromptsPerto(hrp.Position, 18)) do
+                    for _, p in ipairs(PromptsPerto(hrp.Position, 20)) do
                         if fireproximityprompt then pcall(function() fireproximityprompt(p.prompt) end) end
                     end
                     statusLbl.Text = "Status: Subindo pela lareira"
                 else
                     if chaminePontoEntrada then
-                        VoarComTween(chaminePontoEntrada + Vector3.new(0, 7, 0), chaminePontoEntrada)
+                        VoarComTween(chaminePontoEntrada + Vector3.new(0, 9, 0), chaminePontoEntrada)
                     end
                     statusLbl.Text = "Status: Subindo pelo cano"
                 end
@@ -2701,42 +2754,37 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- TROCA AUTOMÁTICA
+-- CICLO: CHAMINÉ <-> MEIAS
 -- =========================================================
 task.spawn(function()
     while true do
         task.wait(1)
         AtualizarLabelMeias()
 
-        if not (Config.AutoTroca and getgenv().AutoNatalAtivo) then
-            continue
-        end
-
+        if not getgenv().AutoNatalAtivo then continue end
+        if not Config.CicloAuto then continue end
         if getgenv().ModoChamine then continue end
 
-        local meias = ContarMeias()
-        local querChamine = false
+        if cicloEstado == "FARM" then
+            if not Config.AutoCaixas then LigarCaixas(true) end
+            local meias = ContarMeias()
+            local ganhou = meias - meiasBase
 
-        if meias >= (Config.MetaMeias or 10) then
-            querChamine = true
-            smartForcado = false
-        elseif (tick() - smartHoraFimRodada) >= (Config.EsperaSemMeias or 480) then
-            querChamine = true
-            smartForcado = true
-        end
+            statusLbl.Text = "Status: Farmando meias " .. ganhou .. "/" .. (Config.MetaMeias or 10)
 
-        if querChamine then
-            if not Config.AutoChamine then
+            if ganhou >= (Config.MetaMeias or 10) or (tick() - horaInicioFarm) >= (Config.EsperaSemMeias or 480) then
                 LigarCaixas(false)
                 LigarChamines(true)
+                cicloEstado = "CHAMINE"
                 chamineCooldown = 0
+                ResetarChaminesUsadas()
+                statusLbl.Text = "Status: Meta de meias atingida - indo nas chaminés"
             end
         else
-            if Config.AutoChamine then
-                LigarChamines(false)
-            end
-            if not Config.AutoCaixas then
-                LigarCaixas(true)
+            -- modo chaminé: o próprio loop finaliza a rodada
+            if not Config.AutoChamine and chamineEstado == "ocioso" then
+                LigarChamines(true)
+                chamineCooldown = 0
             end
         end
     end
@@ -2915,16 +2963,23 @@ btn.MouseButton1Click:Connect(function()
         ResetarEstadoParaNovoVida()
         stroke.Color = Color3.fromRGB(55, 65, 85)
         diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
-        btn.Text = "DESLIGAR FARM"
+        btn.Text = "DESLIGAR AUTO FARM"
         btn.BackgroundColor3 = Color3.fromRGB(35, 165, 85)
-        statusLbl.Text = "Status: Iniciando..."
-        smartHoraFimRodada = tick()
+        statusLbl.Text = "Status: Iniciando auto farm..."
+        LigarCaixas(true)
+        LigarChamines(false)
+        cicloEstado = "FARM"
+        meiasBase = ContarMeias()
+        horaInicioFarm = tick()
+        ResetarChaminesUsadas()
         AtualizarLocaisEEsp()
     else
         ResetarEstadoParaNovoVida()
         npcsDaMinhaCaixa = {}
         SairChamine("Status: Parado", true)
-        btn.Text = "LIGAR FARM"
+        LigarCaixas(false)
+        LigarChamines(false)
+        btn.Text = "LIGAR AUTO FARM"
         btn.BackgroundColor3 = Color3.fromRGB(185, 45, 55)
         statusLbl.Text = "Status: Parado (Salvo no Delta)"
         for obj, bb in pairs(espMap) do
