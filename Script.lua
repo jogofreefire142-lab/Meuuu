@@ -1,946 +1,1529 @@
---[[ Blox Fruits | Farm Natal 2026 | Delta / Mobile
-     MODOS: Presentes | Chaminé | Ambos
-     KILL AURA, varredura espacial, anti-fling, boost, auto-rejoin, gacha.
-     Z liga/desliga. Arraste pelo topo. "-" minimiza.
-]]
+-- Auto Natal 2026 Ultimate (corrigido)
+-- SALVE ESTE ARQUIVO EM: Delta/autoexec/AutoNatal2026.lua
 
-do
-    local old = getgenv().BF_EVENT
-    if old then
+if getgenv()._AutoNatalCarregadoEm and (os.clock() - getgenv()._AutoNatalCarregadoEm) < 4 then
+    return
+end
+getgenv()._AutoNatalCarregadoEm = os.clock()
+
+repeat task.wait() until game:IsLoaded()
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local VirtualUser = game:GetService("VirtualUser")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
+
+local lp = Players.LocalPlayer or Players.PlayerAdded:Wait()
+local mouse = lp:GetMouse()
+
+-- =========================================================
+-- CONFIG / SAVE COM DEBOUNCE
+-- =========================================================
+local PASTA_DELTA = "AutoNatal2026_Config"
+local ARQUIVO_CONFIG = PASTA_DELTA .. "/config.json"
+
+local ConfigPadrao = {
+    AutoNatalAtivo = false,
+    ArmaNatal = "Melee",
+    AutoHop20 = true,
+    PresentesNoServerAtual = 0,
+    TotalPresentesGeral = 0,
+    TotalNPCsGeral = 0
+}
+
+local Config = {}
+for k, v in pairs(ConfigPadrao) do
+    Config[k] = v
+end
+
+local saveSujo = false
+
+local function EscritaReal()
+    pcall(function()
+        if makefolder and isfolder and not isfolder(PASTA_DELTA) then
+            makefolder(PASTA_DELTA)
+        end
+        if writefile then
+            writefile(ARQUIVO_CONFIG, HttpService:JSONEncode(Config))
+        end
+    end)
+end
+
+local function SalvarConfiguracaoDelta()
+    saveSujo = true
+end
+
+task.spawn(function()
+    while task.wait(1) do
+        if saveSujo then
+            saveSujo = false
+            EscritaReal()
+        end
+    end
+end)
+
+local function CarregarConfiguracaoDelta()
+    pcall(function()
+        if makefolder and isfolder and not isfolder(PASTA_DELTA) then
+            makefolder(PASTA_DELTA)
+        end
+        if isfile and readfile and isfile(ARQUIVO_CONFIG) then
+            local dados = HttpService:JSONDecode(readfile(ARQUIVO_CONFIG))
+            if type(dados) == "table" then
+                for k, v in pairs(ConfigPadrao) do
+                    if dados[k] ~= nil then
+                        Config[k] = dados[k]
+                    end
+                end
+            end
+        end
+    end)
+end
+
+CarregarConfiguracaoDelta()
+
+getgenv().AutoNatalAtivo = Config.AutoNatalAtivo
+getgenv().ArmaNatal = Config.ArmaNatal
+
+-- =========================================================
+-- CONSTANTES
+-- =========================================================
+local VELOCIDADE_TWEEN = 215
+local ALTURA_EM_CIMA_PRESENTE = 5.5
+local ALTURA_EM_CIMA_NPC = 15
+local RAIO_SPAWN_CAIXA = 35
+local TEMPO_MAX_PRESENTE = 2.3
+local META_PRESENTES_HOP = 20
+local COOLDOWN_SKILL = 0.9
+
+local minimizado = false
+local ultimoErroCompleto = ""
+local trocandoServidorAgora = false
+local reconectandoAgora = false
+local horaInicioRejoin = 0
+
+local presentesAbertosCache = setmetatable({}, {__mode = "k"})
+local tamanhoOriginalHrp = setmetatable({}, {__mode = "k"})
+local npcsDaMinhaCaixa = {}
+local esperandoCaixaQuebrar = false
+local posCaixaQuebrada = nil
+local horaCaixaQuebrada = 0
+local espMap = {}
+
+local cframeGrupoTravado = nil
+local tweenAtual = nil
+local destinoAtual = nil
+local cframeFlutuarTrava = nil
+local alvoMouseCFrame = nil
+local alvoMousePart = nil
+local boxAlvoAtual = nil
+local partAlvoAtual = nil
+local cooldownSkill = {Z = 0, X = 0, C = 0}
+
+-- =========================================================
+-- SERVER HOP 20 PRESENTES
+-- =========================================================
+local function ExecutarServerHop20()
+    if trocandoServidorAgora then return end
+    trocandoServidorAgora = true
+
+    Config.PresentesNoServerAtual = 0
+    SalvarConfiguracaoDelta()
+    if atualizarContadorUI then pcall(atualizarContadorUI) end
+
+    task.spawn(function()
+        while true do
+            pcall(function()
+                local url = "https://games.roblox.com/v1/games/" .. tostring(game.PlaceId) .. "/servers/Public?sortOrder=Asc&limit=100"
+                local data = HttpService:JSONDecode(game:HttpGet(url))
+                local validos = {}
+                if data and data.data then
+                    for _, srv in ipairs(data.data) do
+                        local jog = tonumber(srv.playing)
+                        local max = tonumber(srv.maxPlayers)
+                        if srv.id ~= game.JobId and jog and max and jog < (max - 1) and jog >= 2 then
+                            table.insert(validos, srv.id)
+                        end
+                    end
+                end
+                if #validos > 0 then
+                    TeleportService:TeleportToPlaceInstance(game.PlaceId, validos[math.random(1, #validos)], lp)
+                else
+                    TeleportService:Teleport(game.PlaceId, lp)
+                end
+            end)
+            task.wait(6)
+        end
+    end)
+end
+
+-- =========================================================
+-- ANTI-AFK + REJOIN
+-- =========================================================
+pcall(function()
+    lp.Idled:Connect(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end)
+end)
+
+task.spawn(function()
+    while task.wait(60) do
         pcall(function()
-            for _, c in ipairs(old.conns or {}) do pcall(function() c:Disconnect() end) end
-            if old.gui then pcall(function() old.gui:Destroy() end) end
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.new())
         end)
-        getgenv().BF_EVENT = nil
     end
-end
+end)
 
-local function cref(s)
-    local ok, v = pcall(function() return cloneref and cloneref(s) or s end)
-    return ok and v or s
-end
+local function ExecutarRejoinAutomatico()
+    if reconectandoAgora or trocandoServidorAgora then return end
+    reconectandoAgora = true
+    horaInicioRejoin = os.clock()
+    SalvarConfiguracaoDelta()
 
-local Players = cref(game:GetService("Players"))
-local UIS = cref(game:GetService("UserInputService"))
-local VU = cref(game:GetService("VirtualUser"))
-local VIM = cref(game:GetService("VirtualInputManager"))
-local StarterGui = cref(game:GetService("StarterGui"))
-local TeleportService = cref(game:GetService("TeleportService"))
-local HttpService = cref(game:GetService("HttpService"))
-local RunService = cref(game:GetService("RunService"))
-local plr = Players.LocalPlayer
-
-pcall(function() setfpscap(240) end)
-
-local MODES = {"Presentes", "Chaminé", "Ambos"}
-local SPEEDS = {{name = "Turbo", d = 0.015}, {name = "Rápido", d = 0.03}, {name = "Normal", d = 0.08}}
-
-local STATE = {
-    conns = {}, running = false, target = nil, kind = nil, since = 0, idle = 0, fails = 0,
-    boxes = 0, delivered = 0, batch = 0, candy = 0, stock = 0, orn = 0, spins = 0, errors = 0,
-    busy = false, waiting = false, mode = 1, speed = 1,
-    npc = true, loot = true, gacha = false, santa = true, aura = true, boost = true, rejoin = true,
-    style = "-", hover = 16, baseSpeed = 16, baseJump = 50,
-}
-getgenv().BF_EVENT = STATE
-
-local CFG = {
-    ScanInterval = 0.06,
-    SpatialInterval = 0.3,
-    PruneInterval = 0.25,
-    DeepRefresh = 3.0,
-    SpatialRadius = 260,
-    BoxRadius = 1200,
-    SpawnKillRadius = 95,
-    AuraRadius = 42,
-    AuraMax = 3,
-    DropRadius = 220,
-    ChimneyRadius = 700,
-    RingRadius = 110,
-    HouseEnemyRadius = 28,
-    SantaRadius = 900,
-    Timeout = 3.0,
-    Blacklist = 10,
-    BatchSize = 8,
-    SpinWait = 2.0,
-    BoostSpeed = 120,
-    SackPattern = {"sack","sac","bag","pacote"},
-    BoxPattern = {"gift box","giftbox","present box","presentbox","christmas box","xmas box","caixa"},
-    GiftPattern = {"present","gift","box","christmas","natal","noel","xmas"},
-    DropPattern = {"stocking","ornament","candy","doce"},
-    ChimneyPattern = {"chimney","chamin"},
-    RingPattern = {"ring","circle","interact","interagir","deliver","entregar","hand","give","talk","falar"},
-    EnemyPattern = {"shipment guard","father tyrant","striking elf","boxed snowman","present goon",
-                    "runaway elf","candy pirate","krampus","elf"},
-    SantaPattern = {"santa claus","papai noel"},
-    StylePattern = {"combat","dark step","black leg","electro","electric claw","fishman karate",
-                    "dragon breath","dragon talon","superhuman","death step","godhuman",
-                    "sanguine art","sharkman karate","water kung fu","style","fighting"},
-}
-
-local HAS_TOUCH = (typeof(firetouchinterest) == "function")
-local blacklist, boxes, drops, chimneys, rings, enemies, santas = {}, {}, {}, {}, {}, {}, {}
-local usedHouses = {}
-
-local function bind(sig, fn)
-    local c = sig:Connect(fn)
-    table.insert(STATE.conns, c)
-    return c
-end
-
-local function safe(fn, ...)
-    local ok, err = pcall(fn, ...)
-    if not ok then
-        STATE.errors = STATE.errors + 1
-        if STATE.errors <= 3 then warn("[Natal]", err) end
-    end
-    return ok
-end
-
-local function notify(t, d)
-    pcall(function() StarterGui:SetCore("SendNotification", {Title = t, Text = d, Duration = 3}) end)
-end
-
-local function char()
-    local c = plr.Character
-    if not c then return nil end
-    local h = c:FindFirstChildOfClass("Humanoid")
-    local hrp = c:FindFirstChild("HumanoidRootPart")
-    if not h or h.Health <= 0 or not hrp then return nil end
-    return c, hrp, h
-end
-
-local function matches(name, list)
-    if type(name) ~= "string" then return false end
-    local n = string.lower(name)
-    for _, k in ipairs(list) do
-        if string.find(n, k, 1, true) then return true end
-    end
-    return false
-end
-
-local function partOf(obj)
-    if obj:IsA("BasePart") then return obj end
-    if obj:IsA("Model") then return obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart") end
-end
-
-local function posOf(obj)
-    local p = partOf(obj)
-    if p then return p.Position end
-    if obj:IsA("Model") then
-        local ok, piv = pcall(function() return obj:GetPivot().Position end)
-        if ok and piv then return piv end
-    end
-end
-
--- anti-fling: trava a velocidade depois de reposicionar
-local function place(hrp, cf)
-    hrp.CFrame = cf
-    pcall(function()
-        hrp.AssemblyLinearVelocity = Vector3.zero
-        hrp.AssemblyAngularVelocity = Vector3.zero
-    end)
-end
-
-local function touch(a, b)
-    if not HAS_TOUCH then return end
-    pcall(function()
-        firetouchinterest(a, b, 0)
-        task.wait(0.01)
-        firetouchinterest(a, b, 1)
-    end)
-end
-
-local function clickAir()
-    pcall(function()
-        VU:CaptureController()
-        VU:Button1Down(Vector2.new(0.5, 0.5))
-        VU:Button1Up(Vector2.new(0.5, 0.5))
-    end)
-end
-
-local function carrying()
-    local c = plr.Character
-    if not c then return false end
-    for _, d in ipairs(c:GetChildren()) do
-        if matches(d.Name, CFG.SackPattern) then return true end
-    end
-end
-
-local function styleTool()
-    local bp = plr:FindFirstChild("Backpack")
-    if not bp then return end
-    for _, t in ipairs(bp:GetChildren()) do
-        if t:IsA("Tool") and matches(t.Name, CFG.StylePattern) then return t end
-    end
-end
-
-local function ensureStyle()
-    local c, _, h = char()
-    if not c then return end
-    local cur = c:FindFirstChildOfClass("Tool")
-    if cur and matches(cur.Name, CFG.StylePattern) then
-        STATE.style = cur.Name
-        return
-    end
-    local t = styleTool()
-    if t then
-        pcall(function() h:EquipTool(t) end)
-        STATE.style = t.Name
-    else
-        STATE.style = "Soco"
-    end
-end
-
-local function boost(on)
-    local _, _, h = char()
-    if not h then return end
-    pcall(function()
-        if on and STATE.boost then
-            if h.WalkSpeed < CFG.BoostSpeed then STATE.baseSpeed = h.WalkSpeed end
-            h.WalkSpeed = CFG.BoostSpeed
-            h.JumpPower = 100
-        else
-            h.WalkSpeed = STATE.baseSpeed
-            h.JumpPower = STATE.baseJump
+    task.spawn(function()
+        while true do
+            pcall(function()
+                if #Players:GetPlayers() <= 1 then
+                    TeleportService:Teleport(game.PlaceId, lp)
+                else
+                    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, lp)
+                end
+            end)
+            task.wait(7)
         end
     end)
 end
 
--- ===== interface =====
-local guiParent = plr:FindFirstChild("PlayerGui")
+pcall(function()
+    GuiService.ErrorMessageChanged:Connect(function(msg)
+        if msg and msg ~= "" then
+            ExecutarRejoinAutomatico()
+        end
+    end)
+end)
+
+task.spawn(function()
+    local ultimoSinal = os.clock()
+    RunService.Stepped:Connect(function()
+        ultimoSinal = os.clock()
+    end)
+
+    while task.wait(2) do
+        -- libera o guard se o rejoin não concluiu em 25s
+        if reconectandoAgora and (os.clock() - horaInicioRejoin) > 25 then
+            reconectandoAgora = false
+        end
+
+        local overlay = CoreGui:FindFirstChild("RobloxPromptGui")
+        overlay = overlay and overlay:FindFirstChild("promptOverlay")
+        if overlay and overlay:FindFirstChild("ErrorPrompt") then
+            ExecutarRejoinAutomatico()
+        end
+        if (os.clock() - ultimoSinal) > 18 then
+            ExecutarRejoinAutomatico()
+        end
+    end
+end)
+
+-- =========================================================
+-- HOOK DE MOUSE (corrigido: select/pack, sem perder args nil)
+-- =========================================================
+pcall(function()
+    if not (hookmetamethod and getnamecallmethod and checkcaller) then return end
+
+    local oldIndex
+    oldIndex = hookmetamethod(game, "__index", function(self, key)
+        if not checkcaller() and self == mouse and getgenv().AutoNatalAtivo and alvoMouseCFrame then
+            if key == "Hit" then
+                return alvoMouseCFrame
+            elseif key == "Target" and alvoMousePart then
+                return alvoMousePart
+            end
+        end
+        return oldIndex(self, key)
+    end)
+
+    local oldNamecall
+    oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+        local method = getnamecallmethod()
+        local n = select("#", ...)
+        if n > 0 and not checkcaller() and getgenv().AutoNatalAtivo and alvoMouseCFrame then
+            local a1 = ...
+            local tipo = typeof(a1)
+            if (method == "InvokeServer" or method == "FireServer") and (tipo == "Vector3" or tipo == "CFrame") then
+                local args = table.pack(...)
+                args[1] = (tipo == "Vector3") and alvoMouseCFrame.Position or alvoMouseCFrame
+                return oldNamecall(self, table.unpack(args, 1, n))
+            end
+        end
+        return oldNamecall(self, ...)
+    end)
+end)
+
+-- =========================================================
+-- FAST LAG
+-- =========================================================
+local function OtimizarObjetoAntiLag(v)
+    pcall(function()
+        if v:IsA("BasePart") or v:IsA("UnionOperation") or v:IsA("MeshPart") then
+            v.Material = Enum.Material.SmoothPlastic
+            v.Reflectance = 0
+            v.CastShadow = false
+        elseif v:IsA("Decal") or v:IsA("Texture") then
+            v.Transparency = 1
+        elseif v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+            v.Enabled = false
+        end
+    end)
+end
+
+task.spawn(function()
+    pcall(function()
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        Lighting.GlobalShadows = false
+        Lighting.FogEnd = 9e9
+        Lighting.Brightness = 1
+        for _, eff in ipairs(Lighting:GetChildren()) do
+            if eff:IsA("PostEffect") then eff.Enabled = false end
+        end
+        local terrain = Workspace:FindFirstChildOfClass("Terrain")
+        if terrain then
+            terrain.WaterWaveSize = 0
+            terrain.WaterWaveSpeed = 0
+            terrain.WaterReflectance = 0
+        end
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            OtimizarObjetoAntiLag(obj)
+        end
+        Workspace.DescendantAdded:Connect(OtimizarObjetoAntiLag)
+    end)
+end)
+
+-- =========================================================
+-- GUI (limpa duplicata antes de montar)
+-- =========================================================
+local containerGui = (gethui and gethui()) or lp:WaitForChild("PlayerGui")
+local guiAntiga = containerGui:FindFirstChild("AutoNatalUltimateSave")
+if guiAntiga then guiAntiga:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "AutoNatalUltimateSave"
+gui.ResetOnSpawn = false
+gui.Parent = containerGui
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 240, 0, 192)
+frame.Position = UDim2.new(0.04, 0, 0.18, 0)
+frame.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.ClipsDescendants = true
+frame.Parent = gui
+
+local cFrame = Instance.new("UICorner")
+cFrame.CornerRadius = UDim.new(0, 9)
+cFrame.Parent = frame
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(55, 65, 85)
+stroke.Thickness = 1.5
+stroke.Parent = frame
+
+local titulo = Instance.new("TextLabel")
+titulo.Size = UDim2.new(0.68, 0, 0, 24)
+titulo.Position = UDim2.new(0.05, 0, 0, 0)
+titulo.BackgroundTransparency = 1
+titulo.Text = "NATAL 215 + AUTO SAVE/HOP"
+titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
+titulo.Font = Enum.Font.GothamBold
+titulo.TextSize = 9
+titulo.TextXAlignment = Enum.TextXAlignment.Left
+titulo.Parent = frame
+
+-- drag real (funciona no dedo)
 do
-    local ok, h = pcall(function() return gethui and gethui() or nil end)
-    if ok and h then guiParent = h end
-end
-
-local screen = Instance.new("ScreenGui")
-screen.Name = "BF_NatalFarm"
-screen.ResetOnSpawn = false
-screen.IgnoreGuiInset = true
-screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-screen.DisplayOrder = 99
-screen.Parent = guiParent
-STATE.gui = screen
-
-local function make(class, props, parent)
-    local o = Instance.new(class)
-    for k, v in pairs(props) do o[k] = v end
-    o.Parent = parent
-    return o
-end
-
-local frame = make("Frame", {
-    Size = UDim2.new(0, 218, 0, 352), Position = UDim2.new(0, 10, 0, 40),
-    BackgroundColor3 = Color3.fromRGB(16, 18, 24), BorderSizePixel = 0, Active = true,
-}, screen)
-make("UICorner", {CornerRadius = UDim.new(0, 10)}, frame)
-make("UIStroke", {Color = Color3.fromRGB(52, 58, 74), Thickness = 1}, frame)
-
-local head = make("Frame", {Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1}, frame)
-make("TextLabel", {
-    Size = UDim2.new(1, -30, 1, 0), BackgroundTransparency = 1, Text = "  Natal | Farm Pro",
-    TextColor = Color3.fromRGB(242, 245, 252), Font = Enum.Font.GothamBold,
-    TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
-}, head)
-local minBtn = make("TextButton", {
-    Size = UDim2.new(0, 26, 0, 22), Position = UDim2.new(1, -26, 0, 1),
-    BackgroundTransparency = 1, Text = "-", TextColor = Color3.fromRGB(170, 178, 194),
-    Font = Enum.Font.GothamBold, TextSize = 17,
-}, head)
-
-local status = make("TextLabel", {
-    Size = UDim2.new(1, -16, 0, 14), Position = UDim2.new(0, 8, 0, 25),
-    BackgroundTransparency = 1, Text = "Parado", TextColor = Color3.fromRGB(255, 190, 90),
-    Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
-}, frame)
-
-local info = make("TextLabel", {
-    Size = UDim2.new(1, -16, 0, 26), Position = UDim2.new(0, 8, 0, 39),
-    BackgroundTransparency = 1, Text = "Box 0 | Ent 0 | Candy 0 | Err 0",
-    TextColor = Color3.fromRGB(150, 158, 176), Font = Enum.Font.Gotham, TextSize = 11,
-    TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
-}, frame)
-
-local modeBtn = make("TextButton", {
-    Size = UDim2.new(1, -16, 0, 24), Position = UDim2.new(0, 8, 0, 68),
-    BackgroundColor3 = Color3.fromRGB(52, 74, 120), BorderSizePixel = 0,
-    Text = "Modo: Presentes", TextColor = Color3.fromRGB(224, 232, 248),
-    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false,
-}, frame)
-make("UICorner", {CornerRadius = UDim.new(0, 6)}, modeBtn)
-
-local speedBtn = make("TextButton", {
-    Size = UDim2.new(1, -16, 0, 20), Position = UDim2.new(0, 8, 0, 95),
-    BackgroundColor3 = Color3.fromRGB(40, 60, 44), BorderSizePixel = 0,
-    Text = "Velocidade: Turbo", TextColor = Color3.fromRGB(190, 230, 200),
-    Font = Enum.Font.GothamBold, TextSize = 11, AutoButtonColor = false,
-}, frame)
-make("UICorner", {CornerRadius = UDim.new(0, 6)}, speedBtn)
-
-local toggle = make("TextButton", {
-    Size = UDim2.new(1, -16, 0, 28), Position = UDim2.new(0, 8, 0, 118),
-    BackgroundColor3 = Color3.fromRGB(46, 204, 113), BorderSizePixel = 0, Text = "LIGAR",
-    TextColor = Color3.fromRGB(12, 18, 14), Font = Enum.Font.GothamBold, TextSize = 13,
-    AutoButtonColor = false,
-}, frame)
-make("UICorner", {CornerRadius = UDim.new(0, 7)}, toggle)
-
-local panel = make("ScrollingFrame", {
-    Size = UDim2.new(1, -14, 0, 180), Position = UDim2.new(0, 7, 0, 152),
-    BackgroundColor3 = Color3.fromRGB(23, 26, 34), BorderSizePixel = 0,
-    ScrollBarThickness = 3, CanvasSize = UDim2.new(0, 0, 0, 0),
-    AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarImageColor3 = Color3.fromRGB(70, 78, 96),
-}, frame)
-make("UICorner", {CornerRadius = UDim.new(0, 8)}, panel)
-make("UIPadding", {
-    PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5),
-    PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5),
-}, panel)
-make("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3)}, panel)
-
-local order = 0
-local function row(text, on, cb)
-    order = order + 1
-    local h = make("Frame", {
-        Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(31, 35, 45),
-        BorderSizePixel = 0, LayoutOrder = order,
-    }, panel)
-    make("UICorner", {CornerRadius = UDim.new(0, 5)}, h)
-    make("TextLabel", {
-        Size = UDim2.new(1, -46, 1, 0), Position = UDim2.new(0, 7, 0, 0),
-        BackgroundTransparency = 1, Text = text, TextColor = Color3.fromRGB(214, 220, 232),
-        Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
-    }, h)
-    local btn = make("TextButton", {
-        Size = UDim2.new(0, 36, 0, 16), Position = UDim2.new(1, -42, 0, 3),
-        BackgroundColor3 = on and Color3.fromRGB(46, 204, 113) or Color3.fromRGB(58, 63, 76),
-        BorderSizePixel = 0, Text = on and "ON" or "OFF",
-        TextColor = on and Color3.fromRGB(10, 16, 12) or Color3.fromRGB(180, 186, 200),
-        Font = Enum.Font.GothamBold, TextSize = 10, AutoButtonColor = false,
-    }, h)
-    make("UICorner", {CornerRadius = UDim.new(0, 4)}, btn)
-    local value = on
-    bind(btn.MouseButton1Click, function()
-        value = not value
-        btn.Text = value and "ON" or "OFF"
-        btn.BackgroundColor3 = value and Color3.fromRGB(46, 204, 113) or Color3.fromRGB(58, 63, 76)
-        btn.TextColor = value and Color3.fromRGB(10, 16, 12) or Color3.fromRGB(180, 186, 200)
-        safe(cb, value)
+    local arrastando, dragInput, dragStart, startPos
+    titulo.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            arrastando = true
+            dragStart = input.Position
+            startPos = frame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    arrastando = false
+                end
+            end)
+        end
+    end)
+    titulo.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if arrastando and input == dragInput then
+            local delta = input.Position - dragStart
+            frame.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+        end
     end)
 end
 
-row("Kill aura (multi-alvo)", true, function(v) STATE.aura = v end)
-row("FastAttack (click no ar)", true, function(v) STATE.fast = v end)
-row("Boost de velocidade", true, function(v)
-    STATE.boost = v
-    if not v then boost(false) end
-end)
-row("Matar inimigos da caixa", true, function(v) STATE.npc = v end)
-row("Juntar drops", true, function(v) STATE.loot = v end)
-row("Renovar no Papai Noel", true, function(v) STATE.santa = v end)
-row("Auto-rejoin (se tomar kick)", true, function(v) STATE.rejoin = v end)
-row("Girar gacha (Zioles)", false, function(v)
-    STATE.gacha = v
-    if v then task.spawn(function() safe(STATE.spin) end) end
+local btnRJ = Instance.new("TextButton")
+btnRJ.Size = UDim2.new(0, 26, 0, 20)
+btnRJ.Position = UDim2.new(1, -55, 0, 2)
+btnRJ.BackgroundColor3 = Color3.fromRGB(45, 95, 165)
+btnRJ.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnRJ.Font = Enum.Font.GothamBold
+btnRJ.TextSize = 9
+btnRJ.Text = "RJ"
+btnRJ.Parent = frame
+
+local cRJ = Instance.new("UICorner")
+cRJ.CornerRadius = UDim.new(0, 5)
+cRJ.Parent = btnRJ
+
+btnRJ.MouseButton1Click:Connect(function()
+    reconectandoAgora = false
+    ExecutarRejoinAutomatico()
 end)
 
-order = order + 1
-local hitRow = make("TextButton", {
-    Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(38, 46, 62),
-    BorderSizePixel = 0, Text = "Altura do hit: 16", TextColor = Color3.fromRGB(190, 200, 218),
-    Font = Enum.Font.GothamBold, TextSize = 11, LayoutOrder = order,
-}, panel)
-make("UICorner", {CornerRadius = UDim.new(0, 5)}, hitRow)
-bind(hitRow.MouseButton1Click, function()
-    local seq = {8, 16, 24}
-    local i = 1
-    for k, v in ipairs(seq) do if v == STATE.hover then i = k end end
-    STATE.hover = seq[(i % #seq) + 1]
-    hitRow.Text = "Altura do hit: " .. STATE.hover
+local btnMin = Instance.new("TextButton")
+btnMin.Size = UDim2.new(0, 22, 0, 20)
+btnMin.Position = UDim2.new(1, -26, 0, 2)
+btnMin.BackgroundColor3 = Color3.fromRGB(35, 40, 52)
+btnMin.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnMin.Font = Enum.Font.GothamBold
+btnMin.TextSize = 13
+btnMin.Text = "-"
+btnMin.Parent = frame
+
+local cMin = Instance.new("UICorner")
+cMin.CornerRadius = UDim.new(0, 5)
+cMin.Parent = btnMin
+
+btnMin.MouseButton1Click:Connect(function()
+    minimizado = not minimizado
+    frame.Size = minimizado and UDim2.new(0, 240, 0, 25) or UDim2.new(0, 240, 0, 192)
+    btnMin.Text = minimizado and "+" or "-"
 end)
 
-order = order + 1
-local resetRow = make("TextButton", {
-    Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(44, 52, 70),
-    BorderSizePixel = 0, Text = "Limpar casas usadas", TextColor = Color3.fromRGB(190, 200, 218),
-    Font = Enum.Font.GothamBold, TextSize = 11, LayoutOrder = order,
-}, panel)
-make("UICorner", {CornerRadius = UDim.new(0, 5)}, resetRow)
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.new(0.90, 0, 0, 30)
+btn.Position = UDim2.new(0.05, 0, 0, 25)
+btn.BackgroundColor3 = Config.AutoNatalAtivo and Color3.fromRGB(35, 165, 85) or Color3.fromRGB(185, 45, 55)
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.Font = Enum.Font.GothamBold
+btn.TextSize = 12
+btn.Text = Config.AutoNatalAtivo and "DESLIGAR FARM" or "LIGAR FARM"
+btn.Parent = frame
 
-order = order + 1
-local rescanRow = make("TextButton", {
-    Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(44, 52, 70),
-    BorderSizePixel = 0, Text = "Forcar varredura", TextColor = Color3.fromRGB(190, 200, 218),
-    Font = Enum.Font.GothamBold, TextSize = 11, LayoutOrder = order,
-}, panel)
-make("UICorner", {CornerRadius = UDim.new(0, 5)}, rescanRow)
+local cBtn = Instance.new("UICorner")
+cBtn.CornerRadius = UDim.new(0, 7)
+cBtn.Parent = btn
 
-bind(modeBtn.MouseButton1Click, function()
-    STATE.mode = (STATE.mode % #MODES) + 1
-    modeBtn.Text = "Modo: " .. MODES[STATE.mode]
-    modeBtn.BackgroundColor3 = (STATE.mode == 2) and Color3.fromRGB(120, 74, 52) or Color3.fromRGB(52, 74, 120)
-    STATE.target, STATE.kind = nil, nil
-    boxes, drops, chimneys, rings = {}, {}, {}, {}
-    usedHouses = {}
-end)
-bind(speedBtn.MouseButton1Click, function()
-    STATE.speed = (STATE.speed % #SPEEDS) + 1
-    speedBtn.Text = "Velocidade: " .. SPEEDS[STATE.speed].name
-end)
-bind(resetRow.MouseButton1Click, function()
-    usedHouses = {}
-    STATE.fails = 0
-end)
+local btnMelee = Instance.new("TextButton")
+btnMelee.Size = UDim2.new(0.43, 0, 0, 25)
+btnMelee.Position = UDim2.new(0.05, 0, 0, 61)
+btnMelee.BackgroundColor3 = (Config.ArmaNatal == "Melee") and Color3.fromRGB(45, 130, 230) or Color3.fromRGB(35, 38, 48)
+btnMelee.TextColor3 = (Config.ArmaNatal == "Melee") and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 185, 200)
+btnMelee.Font = Enum.Font.GothamBold
+btnMelee.TextSize = 10
+btnMelee.Text = "Estilo Luta"
+btnMelee.Parent = frame
 
-local dragging, dragStart, startPos
-bind(head.InputBegan, function(i)
-    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-        dragging, dragStart, startPos = true, i.Position, frame.Position
+local cMelee = Instance.new("UICorner")
+cMelee.CornerRadius = UDim.new(0, 6)
+cMelee.Parent = btnMelee
+
+local btnSword = Instance.new("TextButton")
+btnSword.Size = UDim2.new(0.43, 0, 0, 25)
+btnSword.Position = UDim2.new(0.52, 0, 0, 61)
+btnSword.BackgroundColor3 = (Config.ArmaNatal == "Sword") and Color3.fromRGB(45, 130, 230) or Color3.fromRGB(35, 38, 48)
+btnSword.TextColor3 = (Config.ArmaNatal == "Sword") and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 185, 200)
+btnSword.Font = Enum.Font.GothamBold
+btnSword.TextSize = 10
+btnSword.Text = "Espada"
+btnSword.Parent = frame
+
+local cSword = Instance.new("UICorner")
+cSword.CornerRadius = UDim.new(0, 6)
+cSword.Parent = btnSword
+
+local btnHop20 = Instance.new("TextButton")
+btnHop20.Size = UDim2.new(0.90, 0, 0, 24)
+btnHop20.Position = UDim2.new(0.05, 0, 0, 91)
+btnHop20.BackgroundColor3 = Config.AutoHop20 and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+btnHop20.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnHop20.Font = Enum.Font.GothamBold
+btnHop20.TextSize = 10
+btnHop20.Text = ""
+btnHop20.Parent = frame
+
+local cHop = Instance.new("UICorner")
+cHop.CornerRadius = UDim.new(0, 6)
+cHop.Parent = btnHop20
+
+local statusLbl = Instance.new("TextLabel")
+statusLbl.Size = UDim2.new(0.92, 0, 0, 18)
+statusLbl.Position = UDim2.new(0.04, 0, 0, 120)
+statusLbl.BackgroundTransparency = 1
+statusLbl.TextColor3 = Color3.fromRGB(130, 235, 255)
+statusLbl.Font = Enum.Font.GothamSemibold
+statusLbl.TextSize = 10
+statusLbl.Text = Config.AutoNatalAtivo and "Status: Auto-Resume Ativo!" or "Status: Parado (Save Delta ON)"
+statusLbl.Parent = frame
+
+local diagLbl = Instance.new("TextLabel")
+diagLbl.Size = UDim2.new(0.92, 0, 0, 18)
+diagLbl.Position = UDim2.new(0.04, 0, 0, 138)
+diagLbl.BackgroundTransparency = 1
+diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
+diagLbl.Font = Enum.Font.Gotham
+diagLbl.TextSize = 9
+diagLbl.Text = "Pasta: " .. PASTA_DELTA
+diagLbl.Parent = frame
+
+local contLbl = Instance.new("TextLabel")
+contLbl.Size = UDim2.new(0.92, 0, 0, 18)
+contLbl.Position = UDim2.new(0.04, 0, 0, 158)
+contLbl.BackgroundTransparency = 1
+contLbl.TextColor3 = Color3.fromRGB(190, 195, 210)
+contLbl.Font = Enum.Font.Gotham
+contLbl.TextSize = 10
+contLbl.Text = ""
+contLbl.Parent = frame
+
+function atualizarContadorUI()
+    contLbl.Text = "Server: " .. Config.PresentesNoServerAtual .. "/" .. META_PRESENTES_HOP .. " | Total: " .. Config.TotalPresentesGeral
+    if Config.AutoHop20 then
+        btnHop20.Text = "Trocar Server (20 Pres.): ON [" .. Config.PresentesNoServerAtual .. "/" .. META_PRESENTES_HOP .. "]"
+    else
+        btnHop20.Text = "Trocar Server (20 Pres.): OFF"
     end
-end)
-bind(UIS.InputChanged, function(i)
-    if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
-        local d = i.Position - dragStart
-        frame.Position = UDim2.new(0, startPos.X.Offset + d.X, 0, startPos.Y.Offset + d.Y)
-    end
-end)
-bind(UIS.InputEnded, function(i)
-    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-        dragging = false
-    end
+end
+atualizarContadorUI()
+
+btnHop20.MouseButton1Click:Connect(function()
+    Config.AutoHop20 = not Config.AutoHop20
+    btnHop20.BackgroundColor3 = Config.AutoHop20 and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+    atualizarContadorUI()
+    SalvarConfiguracaoDelta()
 end)
 
-local minimized = false
-bind(minBtn.MouseButton1Click, function()
-    minimized = not minimized
-    frame.Size = minimized and UDim2.new(0, 34, 0, 24) or UDim2.new(0, 218, 0, 352)
-    for _, o in ipairs({status, info, modeBtn, speedBtn, toggle, panel}) do o.Visible = not minimized end
-    minBtn.Text = minimized and "+" or "-"
-    minBtn.Position = minimized and UDim2.new(0, 3, 0, 1) or UDim2.new(1, -26, 0, 1)
-    minBtn.Size = minimized and UDim2.new(1, -6, 1, -2) or UDim2.new(0, 26, 0, 22)
-end)
+-- =========================================================
+-- ALERTA
+-- =========================================================
+local alertaFrame = Instance.new("Frame")
+alertaFrame.Size = UDim2.new(0, 280, 0, 170)
+alertaFrame.Position = UDim2.new(0.5, -140, 0.25, 0)
+alertaFrame.BackgroundColor3 = Color3.fromRGB(45, 12, 16)
+alertaFrame.Visible = false
+alertaFrame.Active = true
+alertaFrame.ZIndex = 20
+alertaFrame.Parent = gui
 
--- ===== varredura espacial (rapida) =====
-local function sq(a, b)
-    local d = a - b
-    return d.X * d.X + d.Y * d.Y + d.Z * d.Z
+local cAlerta = Instance.new("UICorner")
+cAlerta.CornerRadius = UDim.new(0, 10)
+cAlerta.Parent = alertaFrame
+
+local strokeAlerta = Instance.new("UIStroke")
+strokeAlerta.Color = Color3.fromRGB(255, 75, 75)
+strokeAlerta.Thickness = 2
+strokeAlerta.Parent = alertaFrame
+
+local tituloAlerta = Instance.new("TextLabel")
+tituloAlerta.Size = UDim2.new(1, 0, 0, 26)
+tituloAlerta.BackgroundTransparency = 1
+tituloAlerta.Text = "ALERTA DE ERRO DETECTADO!"
+tituloAlerta.TextColor3 = Color3.fromRGB(255, 110, 110)
+tituloAlerta.Font = Enum.Font.GothamBold
+tituloAlerta.TextSize = 12
+tituloAlerta.ZIndex = 21
+tituloAlerta.Parent = alertaFrame
+
+local boxErro = Instance.new("TextBox")
+boxErro.Size = UDim2.new(0.92, 0, 0, 96)
+boxErro.Position = UDim2.new(0.04, 0, 0, 28)
+boxErro.BackgroundColor3 = Color3.fromRGB(20, 10, 12)
+boxErro.TextColor3 = Color3.fromRGB(255, 220, 220)
+boxErro.Font = Enum.Font.Code
+boxErro.TextSize = 11
+boxErro.TextWrapped = true
+boxErro.MultiLine = true
+boxErro.ClearTextOnFocus = false
+boxErro.TextXAlignment = Enum.TextXAlignment.Left
+boxErro.TextYAlignment = Enum.TextYAlignment.Top
+boxErro.Text = ""
+boxErro.ZIndex = 21
+boxErro.Parent = alertaFrame
+
+local btnCopiarErro = Instance.new("TextButton")
+btnCopiarErro.Size = UDim2.new(0.58, 0, 0, 30)
+btnCopiarErro.Position = UDim2.new(0.04, 0, 0, 132)
+btnCopiarErro.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
+btnCopiarErro.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnCopiarErro.Font = Enum.Font.GothamBold
+btnCopiarErro.TextSize = 11
+btnCopiarErro.Text = "COPIAR ERRO"
+btnCopiarErro.ZIndex = 21
+btnCopiarErro.Parent = alertaFrame
+
+local cCop = Instance.new("UICorner")
+cCop.CornerRadius = UDim.new(0, 6)
+cCop.Parent = btnCopiarErro
+
+local btnFecharAlerta = Instance.new("TextButton")
+btnFecharAlerta.Size = UDim2.new(0.30, 0, 0, 30)
+btnFecharAlerta.Position = UDim2.new(0.66, 0, 0, 132)
+btnFecharAlerta.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+btnFecharAlerta.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnFecharAlerta.Font = Enum.Font.GothamBold
+btnFecharAlerta.TextSize = 11
+btnFecharAlerta.Text = "FECHAR"
+btnFecharAlerta.ZIndex = 21
+btnFecharAlerta.Parent = alertaFrame
+
+local cFec = Instance.new("UICorner")
+cFec.CornerRadius = UDim.new(0, 6)
+cFec.Parent = btnFecharAlerta
+
+local function DisparaAlertaErro(origem, msg)
+    local textoErro = "[" .. tostring(origem) .. "] " .. tostring(msg)
+    if textoErro == ultimoErroCompleto then return end
+    ultimoErroCompleto = textoErro
+    stroke.Color = Color3.fromRGB(255, 65, 65)
+    diagLbl.TextColor3 = Color3.fromRGB(255, 90, 90)
+    diagLbl.Text = "ERRO! Veja o alerta na tela"
+    boxErro.Text = textoErro
+    alertaFrame.Visible = true
 end
 
-local function prune(tbl, origin, limit)
-    for obj in pairs(tbl) do
-        if not obj.Parent then
-            tbl[obj] = nil
+btnCopiarErro.MouseButton1Click:Connect(function()
+    if setclipboard then
+        setclipboard(boxErro.Text)
+        btnCopiarErro.Text = "COPIADO!"
+        task.wait(1)
+        btnCopiarErro.Text = "COPIAR ERRO"
+    end
+end)
+
+btnFecharAlerta.MouseButton1Click:Connect(function()
+    alertaFrame.Visible = false
+end)
+
+btnMelee.MouseButton1Click:Connect(function()
+    getgenv().ArmaNatal = "Melee"
+    Config.ArmaNatal = "Melee"
+    btnMelee.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
+    btnMelee.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btnSword.BackgroundColor3 = Color3.fromRGB(35, 38, 48)
+    btnSword.TextColor3 = Color3.fromRGB(180, 185, 200)
+    SalvarConfiguracaoDelta()
+end)
+
+btnSword.MouseButton1Click:Connect(function()
+    getgenv().ArmaNatal = "Espada"
+    Config.ArmaNatal = "Espada"
+    btnSword.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
+    btnSword.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btnMelee.BackgroundColor3 = Color3.fromRGB(35, 38, 48)
+    btnMelee.TextColor3 = Color3.fromRGB(180, 185, 200)
+    SalvarConfiguracaoDelta()
+end)
+
+-- =========================================================
+-- RESET DE ESTADO
+-- =========================================================
+local function ResetarEstadoParaNovoVida()
+    if tweenAtual then
+        pcall(function() tweenAtual:Cancel() end)
+        tweenAtual = nil
+    end
+    destinoAtual = nil
+    cframeFlutuarTrava = nil
+    cframeGrupoTravado = nil
+    alvoMouseCFrame = nil
+    alvoMousePart = nil
+    esperandoCaixaQuebrar = false
+    boxAlvoAtual = nil
+    partAlvoAtual = nil
+end
+
+lp.CharacterAdded:Connect(function(newChar)
+    reconectandoAgora = false
+    ResetarEstadoParaNovoVida()
+    npcsDaMinhaCaixa = {}
+    if getgenv().AutoNatalAtivo then
+        statusLbl.Text = "Status: Renascendo..."
+        local hrp = newChar:WaitForChild("HumanoidRootPart", 8)
+        local hum = newChar:WaitForChild("Humanoid", 8)
+        if hrp and hum then
+            task.wait(0.8)
+            if getgenv().AutoNatalAtivo then
+                statusLbl.Text = "Status: Retomando farm..."
+                pcall(function()
+                    local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+                    local commF = remotes and remotes:FindFirstChild("CommF_")
+                    if commF then commF:InvokeServer("Buso") end
+                end)
+            end
+        end
+    end
+end)
+
+-- =========================================================
+-- REGISTRO DE NPCs DA CAIXA
+-- =========================================================
+local function ApagarRegistroNPC(npc, contarAbate)
+    if not npc then return end
+    if npcsDaMinhaCaixa[npc] then
+        npcsDaMinhaCaixa[npc] = nil
+        if contarAbate then
+            Config.TotalNPCsGeral = Config.TotalNPCsGeral + 1
+            SalvarConfiguracaoDelta()
+        end
+    end
+    pcall(function()
+        local nHrp = npc:FindFirstChild("HumanoidRootPart")
+        if nHrp then
+            nHrp.Anchored = false
+            nHrp.CanCollide = true
+            if tamanhoOriginalHrp[nHrp] then
+                nHrp.Size = tamanhoOriginalHrp[nHrp]
+                tamanhoOriginalHrp[nHrp] = nil
+            end
+            local bp = nHrp:FindFirstChild("NatalMobLockBP")
+            if bp then bp:Destroy() end
+            local bv = nHrp:FindFirstChild("NatalMobLockBV")
+            if bv then bv:Destroy() end
+        end
+    end)
+end
+
+local function TentarCapturarSpawnDaCaixa(npc)
+    if not getgenv().AutoNatalAtivo then return end
+    if not npc or not npc:IsA("Model") or npc == lp.Character then return end
+    if npcsDaMinhaCaixa[npc] then return end
+
+    local janelaValida = esperandoCaixaQuebrar or (posCaixaQuebrada ~= nil and (os.clock() - horaCaixaQuebrada) <= 4.5)
+    if not janelaValida then return end
+
+    local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+    local nHrp = npc:WaitForChild("HumanoidRootPart", 1.5)
+    local hum = npc:FindFirstChildOfClass("Humanoid")
+    if not nHrp or not hum or hum.Health <= 0 then return end
+
+    local pontoRef = posCaixaQuebrada or (hrp and hrp.Position)
+    if not pontoRef then return end
+
+    if (nHrp.Position - pontoRef).Magnitude <= RAIO_SPAWN_CAIXA then
+        npcsDaMinhaCaixa[npc] = true
+        hum.Died:Connect(function()
+            ApagarRegistroNPC(npc, true)
+        end)
+    end
+end
+
+-- monitor com espera + reconexão (antes só tentava uma vez)
+task.spawn(function()
+    while true do
+        local enemies = Workspace:FindFirstChild("Enemies") or Workspace:WaitForChild("Enemies", 20)
+        if enemies then
+            local connAdd = enemies.ChildAdded:Connect(function(child)
+                task.spawn(TentarCapturarSpawnDaCaixa, child)
+            end)
+            local connRem = enemies.ChildRemoved:Connect(function(child)
+                if npcsDaMinhaCaixa[child] then
+                    ApagarRegistroNPC(child, true)
+                end
+            end)
+            -- religa se a pasta for recriada
+            while enemies.Parent do
+                task.wait(2)
+            end
+            connAdd:Disconnect()
+            connRem:Disconnect()
         else
-            local p = posOf(obj)
-            if not p or sq(p, origin) > limit * limit then tbl[obj] = nil end
+            task.wait(2)
+        end
+    end
+end)
+
+local function ObterApenasNPCsDaMinhaCaixa()
+    local vivos = {}
+    for npc in pairs(npcsDaMinhaCaixa) do
+        local hum = npc and npc:FindFirstChildOfClass("Humanoid")
+        local nHrp = npc and npc:FindFirstChild("HumanoidRootPart")
+        if npc and npc.Parent and hum and hum.Health > 0 and nHrp then
+            table.insert(vivos, npc)
+        else
+            ApagarRegistroNPC(npc, hum and hum.Health <= 0)
+        end
+    end
+    return vivos
+end
+
+-- =========================================================
+-- BRING MOB + FREEZE
+-- =========================================================
+local function AplicarBringMobEStunReal(listaNPCs)
+    if #listaNPCs == 0 then
+        cframeGrupoTravado = nil
+        return
+    end
+
+    local ancoraViva = false
+    if cframeGrupoTravado then
+        local baseHrp = listaNPCs[1]:FindFirstChild("HumanoidRootPart")
+        if baseHrp then
+            cframeGrupoTravado = CFrame.new(baseHrp.Position)
+            ancoraViva = true
+        end
+    end
+    if not ancoraViva and not cframeGrupoTravado then
+        local baseHrp = listaNPCs[1]:FindFirstChild("HumanoidRootPart")
+        if baseHrp then cframeGrupoTravado = CFrame.new(baseHrp.Position) end
+    end
+    if not cframeGrupoTravado then return end
+
+    for _, npc in ipairs(listaNPCs) do
+        local nHrp = npc:FindFirstChild("HumanoidRootPart")
+        local nHum = npc:FindFirstChildOfClass("Humanoid")
+        if nHrp and nHum and nHum.Health > 0 then
+            pcall(function()
+                nHum.WalkSpeed = 0
+                nHum.JumpPower = 0
+                nHum.AutoRotate = false
+                nHum.PlatformStand = true
+                nHum:ChangeState(Enum.HumanoidStateType.Physics)
+
+                nHrp.CanCollide = false
+                if not tamanhoOriginalHrp[nHrp] then
+                    tamanhoOriginalHrp[nHrp] = nHrp.Size
+                end
+                nHrp.Size = Vector3.new(32, 32, 32)
+                nHrp.AssemblyLinearVelocity = Vector3.zero
+                nHrp.AssemblyAngularVelocity = Vector3.zero
+
+                local bp = nHrp:FindFirstChild("NatalMobLockBP")
+                if not bp then
+                    bp = Instance.new("BodyPosition")
+                    bp.Name = "NatalMobLockBP"
+                    bp.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+                    bp.P = 100000
+                    bp.D = 1000
+                    bp.Parent = nHrp
+                end
+                bp.Position = cframeGrupoTravado.Position
+
+                local bv = nHrp:FindFirstChild("NatalMobLockBV")
+                if not bv then
+                    bv = Instance.new("BodyVelocity")
+                    bv.Name = "NatalMobLockBV"
+                    bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+                    bv.Velocity = Vector3.zero
+                    bv.Parent = nHrp
+                end
+
+                nHrp.CFrame = cframeGrupoTravado
+            end)
         end
     end
 end
 
-local function isBox(d)
-    if d:FindFirstChildOfClass("Humanoid") then return false end
-    if not (d:IsA("Model") or d:IsA("BasePart")) then return false end
-    if matches(d.Name, CFG.EnemyPattern) then return false end
-    if matches(d.Name, CFG.BoxPattern) then return true end
-    if matches(d.Name, CFG.GiftPattern) then
-        local p = partOf(d)
-        if p and p.Size.Magnitude < 30 then return true end
+task.spawn(function()
+    while task.wait(1) do
+        if getgenv().AutoNatalAtivo then
+            pcall(function()
+                if sethiddenproperty then
+                    sethiddenproperty(lp, "SimulationRadius", 1e9)
+                end
+            end)
+        end
     end
+end)
+
+RunService.Stepped:Connect(function()
+    if not getgenv().AutoNatalAtivo then return end
+    local lista = ObterApenasNPCsDaMinhaCaixa()
+    if #lista > 0 then
+        AplicarBringMobEStunReal(lista)
+    else
+        cframeGrupoTravado = nil
+    end
+end)
+
+-- =========================================================
+-- PRESENTES
+-- =========================================================
+local function EhCaixaDePresente(obj)
+    if not obj:IsA("Model") and not obj:IsA("BasePart") then return false end
+    local n = obj.Name
+    if n == "ChristmasGiftBox" then return true end
+    if n:find("GiftBox") or n:find("Gift") then return true end
+    if n:find("Presente") or n:find("Present") then return true end
     return false
 end
 
--- classifica um modelo/parte achado perto
-local function classify(obj, origin)
-    if not obj or blacklist[obj] then return end
-    local ok, isObj = pcall(function() return obj:IsA("Model") or obj:IsA("BasePart") end)
-    if not ok or not isObj then return end
-    local p = posOf(obj)
-    if not p then return end
-    local nm = obj.Name
-    local d2 = sq(p, origin)
-
-    local hum = obj:FindFirstChildOfClass("Humanoid")
-    if hum and hum.Health > 0 and not Players:GetPlayerFromCharacter(obj)
-        and matches(nm, CFG.EnemyPattern) then
-        if d2 <= (CFG.SpawnKillRadius ^ 2) then enemies[nm] = enemies[nm] end
-        return
+local function ObterBasePartReal(obj)
+    if not obj then return nil end
+    if obj:IsA("BasePart") then return obj end
+    if obj:IsA("Model") then
+        if obj.PrimaryPart and obj.PrimaryPart:IsA("BasePart") then return obj.PrimaryPart end
+        for _, desc in ipairs(obj:GetDescendants()) do
+            if desc:IsA("BasePart") then return desc end
+        end
     end
-    if matches(nm, CFG.DropPattern) then
-        if d2 <= (CFG.DropRadius ^ 2) then drops[obj] = true end
-        return
-    end
-    if matches(nm, CFG.ChimneyPattern) then
-        if d2 <= (CFG.ChimneyRadius ^ 2) then chimneys[obj] = true end
-        return
-    end
-    if matches(nm, CFG.SantaPattern) then
-        if d2 <= (CFG.SantaRadius ^ 2) then santas[obj] = true end
-        return
-    end
-    if d2 <= (CFG.BoxRadius ^ 2) and isBox(obj) then boxes[obj] = true end
+    return nil
 end
 
--- usa o espaco do motor: muito mais rapido que varrer a arvore
-local function spatialScan()
-    local _, hrp = char()
-    if not hrp then return end
-    local origin = hrp.Position
+local function PresenteAindaFechado(box)
+    if not box or not box.Parent then return false end
+    if presentesAbertosCache[box] then return false end
+    if not EhCaixaDePresente(box) then return false end
+    if box:GetAttribute("Opened") == true or box:GetAttribute("Broken") == true then
+        presentesAbertosCache[box] = true
+        return false
+    end
+    local part = ObterBasePartReal(box)
+    if not part or not part.Parent then return false end
+    return true
+end
 
-    local ok, parts = pcall(function()
-        local params = OverlapParams.new()
-        pcall(function() params.FilterType = Enum.RaycastFilterType.Exclude end)
-        pcall(function() params.FilterDescendantsInstances = {plr.Character, workspace.CurrentCamera} end)
-        params.MaxParts = 300
-        return workspace:GetPartBoundsInRadius(origin, CFG.SpatialRadius, params)
+local function ApagarPresenteAberto(box)
+    if not box then return end
+    presentesAbertosCache[box] = true
+    if espMap[box] then
+        pcall(function() espMap[box]:Destroy() end)
+        espMap[box] = nil
+    end
+end
+
+local function ColetarTodosPresentes()
+    local encontrados, vistos = {}, {}
+    local pasta = Workspace:FindFirstChild("ChristmasGiftBoxes")
+    if pasta then
+        for _, obj in ipairs(pasta:GetChildren()) do
+            if not vistos[obj] and PresenteAindaFechado(obj) then
+                vistos[obj] = true
+                table.insert(encontrados, obj)
+            end
+        end
+    end
+    if #encontrados == 0 then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if not vistos[obj] and PresenteAindaFechado(obj) then
+                vistos[obj] = true
+                table.insert(encontrados, obj)
+            end
+        end
+    end
+    return encontrados
+end
+
+local function AtualizarLocaisEEsp()
+    local ok, err = pcall(function()
+        local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+
+        for obj in pairs(espMap) do
+            if not PresenteAindaFechado(obj) then
+                ApagarPresenteAberto(obj)
+            end
+        end
+
+        if not getgenv().AutoNatalAtivo then return end
+
+        local lista = ColetarTodosPresentes()
+        local npcsVivos = ObterApenasNPCsDaMinhaCaixa()
+        if ultimoErroCompleto == "" then
+            diagLbl.Text = "Mapa: " .. #lista .. " Pres. | Caixa NPCs: " .. #npcsVivos
+        end
+
+        for _, box in ipairs(lista) do
+            local part = ObterBasePartReal(box)
+            if part and part:IsA("BasePart") then
+                if not espMap[box] then
+                    local bb = Instance.new("BillboardGui")
+                    bb.Name = "PresenteESP"
+                    bb.Size = UDim2.new(0, 105, 0, 20)
+                    bb.StudsOffset = Vector3.new(0, 3, 0)
+                    bb.AlwaysOnTop = true
+                    bb.Parent = part
+                    local lbl = Instance.new("TextLabel")
+                    lbl.Name = "Dist"
+                    lbl.Size = UDim2.new(1, 0, 1, 0)
+                    lbl.BackgroundTransparency = 1
+                    lbl.TextColor3 = Color3.fromRGB(0, 255, 130)
+                    lbl.TextStrokeTransparency = 0.2
+                    lbl.Font = Enum.Font.GothamBold
+                    lbl.TextSize = 11
+                    lbl.Text = "PRESENTE"
+                    lbl.Parent = bb
+                    espMap[box] = bb
+                end
+                if hrp and espMap[box] and espMap[box]:FindFirstChild("Dist") then
+                    local d = math.floor((hrp.Position - part.Position).Magnitude)
+                    espMap[box].Dist.Text = "[" .. d .. "m]"
+                end
+            end
+        end
     end)
-    if not ok or not parts then return end
+    if not ok then DisparaAlertaErro("AtualizarESP", err) end
+end
 
-    local seen = {}
-    for _, part in ipairs(parts) do
-        local node = part
-        for _ = 1, 4 do
-            if not node or node == workspace then break end
-            if node:IsA("Model") then break end
-            node = node.Parent
+task.spawn(function()
+    while task.wait(0.4) do
+        AtualizarLocaisEEsp()
+    end
+end)
+
+-- =========================================================
+-- FLUTUAÇÃO
+-- =========================================================
+RunService.Heartbeat:Connect(function()
+    local ok, err = pcall(function()
+        local char = lp.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+        if getgenv().AutoNatalAtivo and hrp and hum and hum.Health > 0 then
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+            hum.PlatformStand = true
+
+            if not hrp:FindFirstChild("NatalFlutuarBV") then
+                local bv = Instance.new("BodyVelocity")
+                bv.Name = "NatalFlutuarBV"
+                bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+                bv.Velocity = Vector3.zero
+                bv.Parent = hrp
+            end
+
+            if cframeFlutuarTrava then
+                hrp.CFrame = cframeFlutuarTrava
+            end
+
+            for _, v in ipairs(char:GetDescendants()) do
+                if v:IsA("BasePart") then v.CanCollide = false end
+            end
+        else
+            cframeFlutuarTrava = nil
+            if hrp and hrp:FindFirstChild("NatalFlutuarBV") then
+                hrp.NatalFlutuarBV:Destroy()
+            end
         end
-        if node and not seen[node] then
-            seen[node] = true
-            classify(node, origin)
+    end)
+    if not ok then DisparaAlertaErro("FlutuarHeartbeat", err) end
+end)
+
+-- =========================================================
+-- VOO
+-- =========================================================
+local function VoarComTween(targetPos, olharPos)
+    local ok, err = pcall(function()
+        local char = lp.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not hrp or not hum or hum.Health <= 0 then return end
+
+        local targetCF = olharPos and CFrame.lookAt(targetPos, olharPos) or CFrame.new(targetPos)
+        local dist = (targetPos - hrp.Position).Magnitude
+
+        if dist <= 6 then
+            if tweenAtual then
+                tweenAtual:Cancel()
+                tweenAtual = nil
+            end
+            destinoAtual = nil
+            cframeFlutuarTrava = targetCF
+            hrp.CFrame = targetCF
+            return
+        end
+
+        cframeFlutuarTrava = nil
+
+        if tweenAtual and tweenAtual.PlaybackState == Enum.PlaybackState.Playing
+            and destinoAtual and (destinoAtual - targetPos).Magnitude < 4 then
+            return
+        end
+
+        if tweenAtual then tweenAtual:Cancel() end
+        destinoAtual = targetPos
+        tweenAtual = TweenService:Create(hrp, TweenInfo.new(math.max(dist / VELOCIDADE_TWEEN, 0.05), Enum.EasingStyle.Linear), {CFrame = targetCF})
+        tweenAtual:Play()
+    end)
+    if not ok then DisparaAlertaErro("VoarComTween", err) end
+end
+
+-- =========================================================
+-- HAKI + ARMA
+-- =========================================================
+local function AutoHakiEArma()
+    local char = lp.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return end
+
+    if not char:FindFirstChild("HasBuso") then
+        local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+        local commF = remotes and remotes:FindFirstChild("CommF_")
+        if commF then pcall(function() commF:InvokeServer("Buso") end) end
+    end
+
+    local equipada = char:FindFirstChildOfClass("Tool")
+    if not equipada or equipada.ToolTip ~= getgenv().ArmaNatal then
+        local bp = lp:FindFirstChild("Backpack")
+        if bp then
+            for _, item in ipairs(bp:GetChildren()) do
+                if item:IsA("Tool") and item.ToolTip == getgenv().ArmaNatal then
+                    hum:EquipTool(item)
+                    break
+                end
+            end
         end
     end
 end
 
--- varredura profunda: caixas/chamines longe
-local function deepScan()
-    local _, hrp = char()
-    if not hrp then return end
-    local origin = hrp.Position
-    local n = 0
-    for _, d in ipairs(workspace:GetDescendants()) do
-        if not blacklist[d] then
-            local ok, cls = pcall(function() return d.ClassName end)
-            if ok then
-                if cls == "ProximityPrompt" then
-                    if matches((d.ActionText or "") .. " " .. (d.ObjectText or ""), CFG.RingPattern) then
-                        rings[d] = true
+-- =========================================================
+-- SKILLS
+-- =========================================================
+local function AcionarSkillCompleta(letra, keyCode, posAlvo)
+    local cam = Workspace.CurrentCamera
+    local screenPos = cam and cam:WorldToViewportPoint(posAlvo)
+    local mx = (screenPos and screenPos.X) or 400
+    local my = (screenPos and screenPos.Y) or 300
+
+    pcall(function() VirtualInputManager:SendMouseMoveEvent(mx, my, game) end)
+    pcall(function() VirtualInputManager:SendKeyEvent(true, keyCode, false, game) end)
+
+    local playerGui = lp:FindFirstChild("PlayerGui")
+    local skillsGui = playerGui and playerGui:FindFirstChild("Main") and playerGui.Main:FindFirstChild("Skills")
+    if skillsGui then
+        for _, obj in ipairs(skillsGui:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local n = string.upper(obj.Name)
+                local t = string.upper(obj.Text or "")
+                if n == letra or t == letra or n:find("^" .. letra) then
+                    pcall(function() if firesignal then firesignal(obj.MouseButton1Down) end end)
+                end
+            end
+        end
+    end
+
+    task.wait(0.06)
+
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, true, game, 1)
+        task.wait(0.02)
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, false, game, 1)
+    end)
+
+    if skillsGui then
+        for _, obj in ipairs(skillsGui:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local n = string.upper(obj.Name)
+                local t = string.upper(obj.Text or "")
+                if n == letra or t == letra or n:find("^" .. letra) then
+                    pcall(function()
+                        if firesignal then
+                            firesignal(obj.MouseButton1Up)
+                            firesignal(obj.MouseButton1Click)
+                        end
+                    end)
+                end
+            end
+        end
+    end
+end
+
+local function UsarSkillsComMouseNosNPCs(listaNPCs)
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local tool = char and char:FindFirstChildOfClass("Tool")
+
+    if not hrp or not hum or hum.Health <= 0 or not tool or tool.ToolTip ~= getgenv().ArmaNatal or #listaNPCs == 0 then
+        alvoMouseCFrame = nil
+        alvoMousePart = nil
+        return
+    end
+
+    local alvoHrp = listaNPCs[1]:FindFirstChild("HumanoidRootPart")
+    if not alvoHrp then return end
+
+    alvoMouseCFrame = cframeGrupoTravado or alvoHrp.CFrame
+    alvoMousePart = alvoHrp
+    cframeFlutuarTrava = CFrame.lookAt(hrp.Position, alvoMouseCFrame.Position)
+    hrp.CFrame = cframeFlutuarTrava
+
+    local listaSkills = {
+        {letra = "Z", code = Enum.KeyCode.Z},
+        {letra = "X", code = Enum.KeyCode.X},
+        {letra = "C", code = Enum.KeyCode.C}
+    }
+
+    for _, sk in ipairs(listaSkills) do
+        if not getgenv().AutoNatalAtivo or hum.Health <= 0 then break end
+        if os.clock() < (cooldownSkill[sk.letra] or 0) then continue end
+
+        local vivosAgora = ObterApenasNPCsDaMinhaCaixa()
+        if #vivosAgora == 0 then break end
+
+        local tAtual = char:FindFirstChildOfClass("Tool")
+        if not tAtual or tAtual.ToolTip ~= getgenv().ArmaNatal then break end
+
+        local nHrp = vivosAgora[1]:FindFirstChild("HumanoidRootPart")
+        if nHrp then
+            cooldownSkill[sk.letra] = os.clock() + COOLDOWN_SKILL
+            alvoMouseCFrame = cframeGrupoTravado or nHrp.CFrame
+            alvoMousePart = nHrp
+            cframeFlutuarTrava = CFrame.lookAt(hrp.Position, alvoMouseCFrame.Position)
+            hrp.CFrame = cframeFlutuarTrava
+            AcionarSkillCompleta(sk.letra, sk.code, alvoMouseCFrame.Position)
+        end
+        task.wait(0.15)
+    end
+
+    alvoMouseCFrame = nil
+    alvoMousePart = nil
+end
+
+task.spawn(function()
+    while true do
+        if getgenv().AutoNatalAtivo then
+            local ok, err = pcall(function()
+                local char = lp.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local npcsPerto = ObterApenasNPCsDaMinhaCaixa()
+                if #npcsPerto > 0 and hrp and hum and hum.Health > 0 then
+                    local alvoHrp = npcsPerto[1]:FindFirstChild("HumanoidRootPart")
+                    if alvoHrp and (hrp.Position - alvoHrp.Position).Magnitude <= 25 then
+                        UsarSkillsComMouseNosNPCs(npcsPerto)
                     end
                 else
-                    classify(d, origin)
-                end
-            end
-        end
-        n = n + 1
-        if n % 600 == 0 then task.wait() end
-    end
-end
-STATE.deepScan = deepScan
-
-local function scanEnemies()
-    local _, hrp = char()
-    if not hrp then return end
-    local origin = hrp.Position
-    local r = math.max(CFG.SpawnKillRadius, 130)
-    enemies = {}
-
-    local function visit(node, depth)
-        if depth <= 0 or not node then return end
-        local ok, isM = pcall(function() return node:IsA("Model") end)
-        if ok and isM and not blacklist[node] then
-            local hum = node:FindFirstChildOfClass("Humanoid")
-            if hum and hum.Health > 0 and not Players:GetPlayerFromCharacter(node)
-                and matches(node.Name, CFG.EnemyPattern) then
-                local p = partOf(node)
-                if p and sq(p.Position, origin) <= r * r then
-                    table.insert(enemies, {obj = node, pos = p.Position, d = sq(p.Position, origin)})
-                end
-            end
-        end
-        if depth > 1 then
-            for _, c in ipairs(node:GetChildren()) do visit(c, depth - 1) end
-        end
-    end
-    for _, c in ipairs(workspace:GetChildren()) do visit(c, 3) end
-    table.sort(enemies, function(a, b) return a.d < b.d end)
-end
-
-local function nearest(tbl, origin, maxD, skip)
-    local best, bestS
-    bestS = (maxD or math.huge) ^ 2
-    for obj in pairs(tbl) do
-        if not (skip and skip[obj]) then
-            local p = posOf(obj)
-            if p then
-                local s = sq(p, origin)
-                if s < bestS then best, bestS = obj, s end
-            end
-        end
-    end
-    return best
-end
-
-local function nearestEnemy(origin, maxD)
-    local best, bestS
-    bestS = (maxD or math.huge) ^ 2
-    for _, e in ipairs(enemies) do
-        local s = sq(e.pos, origin)
-        if s < bestS then best, bestS = e.obj, s end
-    end
-    return best
-end
-
--- ===== gacha =====
-local function findGachaNpc()
-    for _, d in ipairs(workspace:GetDescendants()) do
-        if d:IsA("Model") and string.find(string.lower(d.Name), "zioles", 1, true) then
-            return d
-        end
-    end
-end
-
-local function findSpinButton()
-    local pg = plr:FindFirstChild("PlayerGui")
-    if not pg then return end
-    for _, d in ipairs(pg:GetDescendants()) do
-        if d:IsA("TextButton") and d.Visible and d.AbsoluteSize.Magnitude > 0 then
-            local t = string.lower(d.Text)
-            if (string.find(t, "250", 1, true) or string.find(t, "candy", 1, true))
-                and not string.find(t, "random", 1, true) then
-                return d
-            end
-        end
-    end
-end
-
-STATE.spin = function()
-    if STATE.busy then return end
-    STATE.busy = true
-    local ok, err = pcall(function()
-        local npc = findGachaNpc()
-        if not npc then error("Zioles nao encontrado") end
-        local _, hrp = char()
-        if not hrp then error("sem char") end
-        local p = partOf(npc)
-        if not p then error("npc sem parte") end
-
-        place(hrp, CFrame.lookAt(p.Position + Vector3.new(0, 3, 0), p.Position))
-        task.wait(0.3)
-        for _, pr in ipairs(npc:GetDescendants()) do
-            if pr:IsA("ProximityPrompt") then pcall(fireproximityprompt, pr, 0) end
-        end
-        task.wait(0.8)
-
-        for _ = 1, 5 do
-            local btn = findSpinButton()
-            if not btn then break end
-            local pos = btn.AbsolutePosition + btn.AbsoluteSize / 2
-            pcall(function()
-                VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 0)
-                task.wait(0.05)
-                VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 0)
-            end)
-            STATE.spins = STATE.spins + 1
-            task.wait(CFG.SpinWait)
-        end
-    end)
-    STATE.busy = false
-    if not ok then
-        notify("Gacha", tostring(err))
-        STATE.gacha = false
-    end
-end
-
--- ===== controle =====
-local function setRunning(v)
-    STATE.running = v
-    STATE.target, STATE.kind, STATE.since, STATE.idle, STATE.fails = nil, nil, 0, 0, 0
-    toggle.Text = v and "PARAR" or "LIGAR"
-    toggle.BackgroundColor3 = v and Color3.fromRGB(232, 92, 92) or Color3.fromRGB(46, 204, 113)
-    status.Text = v and "Procurando..." or "Parado"
-    boost(v)
-end
-STATE.toggle = setRunning
-
-bind(toggle.MouseButton1Click, function() setRunning(not STATE.running) end)
-bind(rescanRow.MouseButton1Click, function()
-    if STATE.running then
-        status.Text = "Varrendo..."
-        task.spawn(function() safe(deepScan) end)
-    end
-end)
-bind(UIS.InputBegan, function(i, gp)
-    if gp then return end
-    if i.KeyCode == Enum.KeyCode.Z then setRunning(not STATE.running) end
-end)
-
-bind(plr.Idled, function()
-    pcall(function() VU:CaptureController() VU:ClickButton2(Vector2.new()) end)
-end)
-bind(plr.CharacterAdded, function()
-    STATE.target, STATE.kind, STATE.since, STATE.idle = nil, nil, 0, 0
-    boxes, drops, chimneys, rings, enemies, santas, blacklist = {}, {}, {}, {}, {}, {}, {}
-    usedHouses = {}
-    if STATE.running then task.wait(1) boost(true) end
-end)
-
--- auto-rejoin
-task.spawn(function()
-    while true do
-        task.wait(5)
-        if STATE.rejoin and STATE.running then
-            if not plr or not plr.Parent or not game:IsLoaded() then
-                task.wait(6)
-                if STATE.rejoin then
-                    pcall(function() TeleportService:Teleport(game.PlaceId, plr) end)
-                end
-            end
-        end
-    end
-end)
-
--- ===== escolha de alvo =====
-local function choose(origin)
-    local mode = MODES[STATE.mode]
-    local pick, kind
-
-    if mode == "Chaminé" then
-        if carrying() then
-            if STATE.npc then
-                pick = nearestEnemy(origin, CFG.HouseEnemyRadius)
-                if pick then return pick, "enemy" end
-            end
-            return nearest(rings, origin, CFG.RingRadius), "ring"
-        end
-        if STATE.batch >= CFG.BatchSize or STATE.waiting then
-            return nearest(santas, origin, CFG.SantaRadius), "santa"
-        end
-        if STATE.santa then
-            local s = nearest(santas, origin, CFG.SantaRadius)
-            if s then return s, "santa" end
-        end
-        if STATE.npc then
-            pick = nearestEnemy(origin, CFG.SpawnKillRadius)
-            if pick then return pick, "enemy" end
-        end
-        if STATE.loot then
-            pick = nearest(drops, origin, CFG.DropRadius)
-            if pick then return pick, "loot" end
-        end
-        return nearest(chimneys, origin, CFG.ChimneyRadius, usedHouses), "chimney"
-    end
-
-    if mode == "Presentes" then
-        if STATE.npc then pick, kind = nearestEnemy(origin, CFG.SpawnKillRadius), "enemy" end
-        if not pick and STATE.loot then pick, kind = nearest(drops, origin, CFG.DropRadius), "loot" end
-        if not pick then pick, kind = nearest(boxes, origin, CFG.BoxRadius), "gift" end
-        return pick, kind
-    end
-
-    if carrying() then return nearest(rings, origin, CFG.RingRadius), "ring" end
-    if STATE.npc then pick, kind = nearestEnemy(origin, CFG.SpawnKillRadius), "enemy" end
-    if not pick and STATE.loot then pick, kind = nearest(drops, origin, CFG.DropRadius), "loot" end
-    if not pick then pick, kind = nearest(boxes, origin, CFG.BoxRadius), "gift" end
-    if not pick then pick, kind = nearest(chimneys, origin, CFG.ChimneyRadius, usedHouses), "chimney" end
-    return pick, kind
-end
-
--- ===== loops =====
-task.spawn(function()
-    while true do
-        task.wait(CFG.DeepRefresh)
-        if STATE.running then safe(deepScan) end
-    end
-end)
-
-task.spawn(function()
-    while true do
-        task.wait(CFG.SpatialInterval)
-        if STATE.running then safe(spatialScan) end
-    end
-end)
-
-task.spawn(function()
-    while true do
-        task.wait(CFG.PruneInterval)
-        if STATE.running then
-            safe(function()
-                local _, hrp = char()
-                if hrp then
-                    prune(boxes, hrp.Position, CFG.BoxRadius)
-                    prune(drops, hrp.Position, CFG.DropRadius * 2)
-                    prune(chimneys, hrp.Position, CFG.ChimneyRadius)
-                    prune(rings, hrp.Position, CFG.RingRadius * 3)
-                    prune(santas, hrp.Position, CFG.SantaRadius)
+                    alvoMouseCFrame = nil
+                    alvoMousePart = nil
                 end
             end)
-            safe(scanEnemies)
+            if not ok then DisparaAlertaErro("AutoSkillsMouse", err) end
+            task.wait(0.25)
+        else
+            alvoMouseCFrame = nil
+            alvoMousePart = nil
+            task.wait(0.15)
         end
     end
 end)
 
+-- =========================================================
+-- FAST ATTACK
+-- =========================================================
 task.spawn(function()
     while true do
-        task.wait(CFG.ScanInterval)
-        if STATE.running and not STATE.busy then
-            safe(function()
-                local _, hrp = char()
-                if not hrp then
-                    STATE.target = nil
-                    status.Text = "Morto, aguardando respawn"
+        if getgenv().AutoNatalAtivo then
+            local ok, err = pcall(function()
+                local char = lp.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local tool = char and char:FindFirstChildOfClass("Tool")
+                if not hrp or not hum or hum.Health <= 0 then return end
+
+                local modules = ReplicatedStorage:FindFirstChild("Modules")
+                local net = modules and modules:FindFirstChild("Net")
+                local regAttack = net and net:FindFirstChild("RE/RegisterAttack")
+                local regHit = net and net:FindFirstChild("RE/RegisterHit")
+
+                if tool then
+                    local remote = tool:FindFirstChild("LeftClickRemote")
+                    if remote and remote:IsA("RemoteEvent") then
+                        local dir = (partAlvoAtual and (partAlvoAtual.Position - hrp.Position).Unit) or Vector3.new(0, -1, 0)
+                        remote:FireServer(dir, 1)
+                    end
+                end
+
+                local npcsDaCaixa = ObterApenasNPCsDaMinhaCaixa()
+                if #npcsDaCaixa > 0 and regAttack and regHit then
+                    local alvo1 = npcsDaCaixa[1]:FindFirstChild("HumanoidRootPart")
+                    local outros = {}
+                    for i = 2, #npcsDaCaixa do
+                        local p = npcsDaCaixa[i]:FindFirstChild("HumanoidRootPart")
+                        if p then table.insert(outros, {npcsDaCaixa[i], p}) end
+                    end
+                    regAttack:FireServer(0)
+                    if alvo1 then regHit:FireServer(alvo1, outros) end
+                end
+
+                if boxAlvoAtual and partAlvoAtual and regAttack and regHit then
+                    local todasPecas = {}
+                    for _, desc in ipairs(boxAlvoAtual:GetDescendants()) do
+                        if desc:IsA("BasePart") and desc ~= partAlvoAtual then
+                            table.insert(todasPecas, {boxAlvoAtual, desc})
+                        end
+                    end
+                    regAttack:FireServer(0)
+                    regHit:FireServer(partAlvoAtual, todasPecas)
+
+                    if fireclickdetector then
+                        for _, cd in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if cd:IsA("ClickDetector") then fireclickdetector(cd) end
+                        end
+                    end
+                    if fireproximityprompt then
+                        for _, pp in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if pp:IsA("ProximityPrompt") then fireproximityprompt(pp) end
+                        end
+                    end
+                    if firetouchinterest then
+                        for _, ti in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if ti:IsA("TouchTransmitter") and ti.Parent then
+                                firetouchinterest(hrp, ti.Parent, 0)
+                                firetouchinterest(hrp, ti.Parent, 1)
+                            end
+                        end
+                    end
+                end
+            end)
+            if not ok then DisparaAlertaErro("SilentFastAttack", err) end
+            task.wait(0.015)
+        else
+            task.wait(0.08)
+        end
+    end
+end)
+
+-- =========================================================
+-- PRESENTE MAIS PRÓXIMO
+-- =========================================================
+local function PegarPresenteMaisProximo()
+    local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil, nil end
+
+    local maisPerto, partMaisPerto = nil, nil
+    local menorDist = math.huge
+    for _, box in ipairs(ColetarTodosPresentes()) do
+        local part = ObterBasePartReal(box)
+        if part and part:IsA("BasePart") then
+            local dist = (hrp.Position - part.Position).Magnitude
+            if dist < menorDist then
+                menorDist = dist
+                maisPerto = box
+                partMaisPerto = part
+            end
+        end
+    end
+    return maisPerto, partMaisPerto
+end
+
+-- =========================================================
+-- LOOP PRINCIPAL
+-- =========================================================
+task.spawn(function()
+    local esperandoSpawnNPC = false
+    local tempoInicioPresente = 0
+    local posUltimoPresente = nil
+
+    if getgenv().AutoNatalAtivo then
+        task.wait(1.5)
+        AtualizarLocaisEEsp()
+    end
+
+    while task.wait(0.05) do
+        if not getgenv().AutoNatalAtivo or trocandoServidorAgora then continue end
+
+        local ok, err = pcall(function()
+            local char = lp.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+            if not hrp or not hum or hum.Health <= 0 then
+                ResetarEstadoParaNovoVida()
+                esperandoSpawnNPC = false
+                tempoInicioPresente = 0
+                statusLbl.Text = "Status: Morreu - Aguardando Respawn"
+                return
+            end
+
+            AutoHakiEArma()
+
+            if boxAlvoAtual and not PresenteAindaFechado(boxAlvoAtual) then
+                if posUltimoPresente then
+                    posCaixaQuebrada = posUltimoPresente
+                    horaCaixaQuebrada = os.clock()
+                end
+                esperandoCaixaQuebrar = false
+                ApagarPresenteAberto(boxAlvoAtual)
+                boxAlvoAtual = nil
+                partAlvoAtual = nil
+                tempoInicioPresente = 0
+
+                Config.PresentesNoServerAtual = Config.PresentesNoServerAtual + 1
+                Config.TotalPresentesGeral = Config.TotalPresentesGeral + 1
+                atualizarContadorUI()
+                SalvarConfiguracaoDelta()
+
+                esperandoSpawnNPC = true
+                AtualizarLocaisEEsp()
+            end
+
+            local listaNPCs = ObterApenasNPCsDaMinhaCaixa()
+            if #listaNPCs > 0 then
+                esperandoSpawnNPC = false
+                if tweenAtual then
+                    tweenAtual:Cancel()
+                    tweenAtual = nil
+                end
+
+                AplicarBringMobEStunReal(listaNPCs)
+
+                local basePos = cframeGrupoTravado and cframeGrupoTravado.Position or listaNPCs[1].HumanoidRootPart.Position
+                local posFlutuarNPC = basePos + Vector3.new(0, ALTURA_EM_CIMA_NPC, 0)
+                VoarComTween(posFlutuarNPC, basePos)
+
+                local distNPC = (hrp.Position - posFlutuarNPC).Magnitude
+                if distNPC <= 14 then
+                    statusLbl.Text = "Status: " .. #listaNPCs .. " NPCs Parados (Batendo)"
+                else
+                    statusLbl.Text = "Status: Indo aos NPCs (" .. math.floor(distNPC) .. "m)"
+                end
+                return
+            end
+
+            if esperandoSpawnNPC then
+                if tweenAtual then
+                    tweenAtual:Cancel()
+                    tweenAtual = nil
+                end
+                cframeFlutuarTrava = hrp.CFrame
+                local inicioEspera = os.clock()
+                while (os.clock() - inicioEspera) < 1.5 and getgenv().AutoNatalAtivo do
+                    local cAtual = lp.Character
+                    local hAtual = cAtual and cAtual:FindFirstChildOfClass("Humanoid")
+                    if not hAtual or hAtual.Health <= 0 then break end
+                    statusLbl.Text = "Status: Aguardando NPCs (" .. string.format("%.1f", 1.5 - (os.clock() - inicioEspera)) .. "s)"
+                    if #ObterApenasNPCsDaMinhaCaixa() > 0 then break end
+                    task.wait(0.08)
+                end
+                esperandoSpawnNPC = false
+
+                if Config.AutoHop20 and Config.PresentesNoServerAtual >= META_PRESENTES_HOP then
+                    statusLbl.Text = "Status: 20 Presentes! Trocando Server..."
+                    task.wait(0.6)
+                    ExecutarServerHop20()
                     return
                 end
+                return
+            end
 
-                if STATE.target and not STATE.target.Parent then
-                    if STATE.kind == "gift" then
-                        STATE.boxes = STATE.boxes + 1
-                        blacklist[STATE.target] = os.clock()
-                        task.spawn(function() safe(deepScan) end)
-                    elseif STATE.kind == "loot" then
-                        local nm = string.lower(STATE.target.Name or "")
-                        if string.find(nm, "stocking", 1, true) then STATE.stock = STATE.stock + 1
-                        elseif string.find(nm, "ornament", 1, true) then STATE.orn = STATE.orn + 1
-                        else STATE.candy = STATE.candy + 1 end
-                    end
-                    STATE.target, STATE.kind = nil, nil
-                end
+            if Config.AutoHop20 and Config.PresentesNoServerAtual >= META_PRESENTES_HOP then
+                statusLbl.Text = "Status: 20 Presentes! Trocando Server..."
+                task.wait(0.6)
+                ExecutarServerHop20()
+                return
+            end
 
-                if STATE.target and os.clock() - STATE.since > CFG.Timeout then
-                    blacklist[STATE.target] = os.clock()
-                    if STATE.kind == "chimney" then
-                        usedHouses[STATE.target] = true
-                        STATE.fails = STATE.fails + 1
-                    end
-                    STATE.target, STATE.kind = nil, nil
-                end
+            if not boxAlvoAtual or not PresenteAindaFechado(boxAlvoAtual) then
+                boxAlvoAtual, partAlvoAtual = PegarPresenteMaisProximo()
+                tempoInicioPresente = 0
+                esperandoCaixaQuebrar = false
+            end
 
-                if not STATE.target then
-                    local pick, kind = choose(hrp.Position)
-                    if pick then
-                        STATE.target, STATE.kind, STATE.idle = pick, kind, 0
-                    else
-                        STATE.idle = STATE.idle + CFG.ScanInterval
-                        status.Text = "Varrendo mapa..."
-                        if STATE.idle >= 0.6 then
-                            STATE.idle = 0
-                            task.spawn(function() safe(deepScan) end)
-                        end
+            if boxAlvoAtual and partAlvoAtual then
+                posUltimoPresente = partAlvoAtual.Position
+                local posFlutuarPresente = partAlvoAtual.Position + Vector3.new(0, ALTURA_EM_CIMA_PRESENTE, 0)
+                VoarComTween(posFlutuarPresente, partAlvoAtual.Position)
+
+                local dist = (hrp.Position - posFlutuarPresente).Magnitude
+                if dist <= 8 then
+                    esperandoCaixaQuebrar = true
+                    posCaixaQuebrada = partAlvoAtual.Position
+                    horaCaixaQuebrada = os.clock()
+                    if tempoInicioPresente == 0 then
+                        tempoInicioPresente = os.clock()
                     end
-                    STATE.since = os.clock()
+
+                    if (os.clock() - tempoInicioPresente) >= TEMPO_MAX_PRESENTE then
+                        ApagarPresenteAberto(boxAlvoAtual)
+                        boxAlvoAtual = nil
+                        partAlvoAtual = nil
+                        tempoInicioPresente = 0
+                        esperandoCaixaQuebrar = false
+
+                        Config.PresentesNoServerAtual = Config.PresentesNoServerAtual + 1
+                        Config.TotalPresentesGeral = Config.TotalPresentesGeral + 1
+                        atualizarContadorUI()
+                        SalvarConfiguracaoDelta()
+
+                        esperandoSpawnNPC = true
+                        AtualizarLocaisEEsp()
+                        return
+                    end
+
+                    cframeFlutuarTrava = CFrame.lookAt(posFlutuarPresente, partAlvoAtual.Position)
+                    hrp.CFrame = cframeFlutuarTrava
+                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", os.clock() - tempoInicioPresente) .. "s / 2.3s)"
+                else
+                    esperandoCaixaQuebrar = false
+                    statusLbl.Text = "Status: Voando 215 (" .. math.floor(dist) .. "m)"
                 end
-            end)
-        end
+            else
+                esperandoCaixaQuebrar = false
+                cframeFlutuarTrava = hrp.CFrame
+                statusLbl.Text = "Status: Nenhum presente fechado!"
+                AtualizarLocaisEEsp()
+            end
+        end)
+
+        if not ok then DisparaAlertaErro("LoopPrincipal", err) end
     end
 end)
 
-task.spawn(function()
-    while true do
-        task.wait(SPEEDS[STATE.speed].d)
-        if STATE.running and not STATE.busy then
-            safe(function()
-                local c, hrp = char()
-                local t, kind = STATE.target, STATE.kind
-                if c and hrp and t and t.Parent then
-                    local p = partOf(t)
-                    if p then
-                        if kind == "gift" then
-                            local aim = p.Position + Vector3.new(0, math.min(STATE.hover, p.Size.Y / 2 + 4), 0)
-                            status.Text = "Quebrando caixa"
-                            place(hrp, CFrame.lookAt(aim, p.Position))
-                            touch(hrp, p)
-                            ensureStyle()
-                            clickAir()
-                            local tool = c:FindFirstChildOfClass("Tool")
-                            if tool then pcall(function() tool:Activate() end) end
-                        elseif kind == "enemy" then
-                            -- kill aura: bate em varios de uma vez
-                            local list = {t}
-                            if STATE.aura then
-                                for i = 2, CFG.AuraMax do
-                                    local e = enemies[i]
-                                    if e and e.obj and e.obj.Parent then
-                                        table.insert(list, e.obj)
-                                    end
-                                end
-                            end
-                            status.Text = "Matando (" .. #list .. ")"
-                            local first = partOf(list[1])
-                            if first then
-                                place(hrp, CFrame.lookAt(first.Position + Vector3.new(0, STATE.hover, 0), first.Position))
-                            end
-                            ensureStyle()
-                            for _, mob in ipairs(list) do
-                                local mp = partOf(mob)
-                                if mp and sq(mp.Position, hrp.Position) <= (CFG.AuraRadius ^ 2) then
-                                    touch(hrp, mp)
-                                end
-                            end
-                            clickAir()
-                            local tool = c:FindFirstChildOfClass("Tool")
-                            if tool then pcall(function() tool:Activate() end) end
-                        elseif kind == "loot" then
-                            status.Text = "Juntando drop"
-                            place(hrp, CFrame.new(p.Position + Vector3.new(0, 1, 0)))
-                            touch(hrp, p)
-                            if t:IsA("ProximityPrompt") then pcall(fireproximityprompt, t, 0) end
-                        elseif kind == "chimney" then
-                            status.Text = "Descendo pela chamine"
-                            place(hrp, CFrame.new(p.Position + Vector3.new(0, p.Size.Y / 2 + 5, 0)))
-                            task.wait(0.06)
-                            place(hrp, CFrame.new(p.Position))
-                            touch(hrp, p)
-                            task.wait(0.09)
-                            if carrying() then
-                                usedHouses[t] = true
-                                STATE.target, STATE.kind = nil, nil
-                            end
-                        elseif kind == "ring" then
-                            status.Text = "Entregando presente"
-                            place(hrp, CFrame.new(p.Position + Vector3.new(0, 1, 0)))
-                            if t:IsA("ProximityPrompt") then pcall(fireproximityprompt, t, 0) end
-                            for _, pr in ipairs(t:GetDescendants()) do
-                                if pr:IsA("ProximityPrompt") then pcall(fireproximityprompt, pr, 0) end
-                            end
-                            task.wait(0.12)
-                            STATE.delivered = STATE.delivered + 1
-                            STATE.batch = STATE.batch + 1
-                            STATE.target, STATE.kind = nil, nil
-                        else
-                            status.Text = "Pegando lote no Papai Noel"
-                            place(hrp, CFrame.lookAt(p.Position + Vector3.new(0, 3, 0), p.Position))
-                            for _, pr in ipairs(t:GetDescendants()) do
-                                if pr:IsA("ProximityPrompt") then pcall(fireproximityprompt, pr, 0) end
-                            end
-                            task.wait(0.35)
-                            if carrying() then
-                                STATE.batch = 0
-                                STATE.waiting = false
-                                usedHouses = {}
-                                blacklist = {}
-                            else
-                                STATE.waiting = true
-                            end
-                            STATE.target, STATE.kind = nil, nil
-                        end
-                    end
-                elseif STATE.running then
-                    status.Text = "Procurando..."
-                end
-                info.Text = ("Box %d | Ent %d | Candy %d | Err %d"):format(
-                    STATE.boxes, STATE.delivered, STATE.candy, STATE.errors)
-            end)
+-- =========================================================
+-- TOGGLE PRINCIPAL
+-- =========================================================
+btn.MouseButton1Click:Connect(function()
+    getgenv().AutoNatalAtivo = not getgenv().AutoNatalAtivo
+    Config.AutoNatalAtivo = getgenv().AutoNatalAtivo
+    SalvarConfiguracaoDelta()
+
+    if getgenv().AutoNatalAtivo then
+        ultimoErroCompleto = ""
+        npcsDaMinhaCaixa = {}
+        ResetarEstadoParaNovoVida()
+        stroke.Color = Color3.fromRGB(55, 65, 85)
+        diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
+        btn.Text = "DESLIGAR FARM"
+        btn.BackgroundColor3 = Color3.fromRGB(35, 165, 85)
+        statusLbl.Text = "Status: Iniciando..."
+        AtualizarLocaisEEsp()
+    else
+        ResetarEstadoParaNovoVida()
+        npcsDaMinhaCaixa = {}
+        btn.Text = "LIGAR FARM"
+        btn.BackgroundColor3 = Color3.fromRGB(185, 45, 55)
+        statusLbl.Text = "Status: Parado (Salvo no Delta)"
+        for _, bb in pairs(espMap) do
+            if bb then bb:Destroy() end
         end
+        espMap = {}
     end
 end)
 
-task.spawn(function()
-    while true do
-        task.wait(1.5)
-        if STATE.running and STATE.gacha and not STATE.busy then
-            safe(STATE.spin)
-            task.wait(1)
-        end
-    end
-end)
-
-notify("Carregado", "Kill aura + varredura espacial. Modo no botao azul.")
-print("[Natal 2026] Pro: aura, GetPartBoundsInRadius, anti-fling, boost e auto-rejoin.")
+if getgenv().AutoNatalAtivo then
+    statusLbl.Text = "Status: Auto-Resume Ativo!"
+end
