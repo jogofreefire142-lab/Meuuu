@@ -2580,7 +2580,7 @@ task.spawn(function()
                             return
                         end
 
-                        statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 2.2s)"
+                        statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 2.1s"
                     else
                         esperandoCaixaQuebrar = false
                         statusLbl.Text = "Status: Voando " .. (Config.VelocidadeTween or VELOCIDADE_PADRAO) .. " (" .. math.floor(dist) .. "m)"
@@ -2678,4 +2678,4 @@ btnLeve.MouseButton1Click:Connect(function()
         LimparESP()
     end
     SalvarConfiguracaoDelta()
-end)
+end)--
