@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (fast click em rajada + gacha automático + guardar fruta nova + ESP de frutas)
+-- Auto Natal 2026 Ultimate (fast click em todos os NPCs + ESP de fruta + ir até a fruta)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -13,7 +13,6 @@ local TeleportService = game:GetService("TeleportService")
 local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 local GuiService = game:GetService("GuiService")
-local UserInputService = game:GetService("UserInputService")
 
 local lp = Players.LocalPlayer or Players.PlayerAdded:Wait()
 local mouse = lp:GetMouse()
@@ -29,8 +28,7 @@ local ConfigPadrao = {
     ArmaNatal = "Melee",
     SkillsInteligentes = true,
     OtimizarJogo = true,
-    GuardarFrutas = true,
-    AutoGacha = true,
+    EspFrutas = true,
     PresentesNoServerAtual = 0,
     TotalPresentesGeral = 0,
     TotalNPCsGeral = 0
@@ -83,7 +81,7 @@ local VELOCIDADE_TWEEN = 214
 local ALTURA_EM_CIMA_PRESENTE = 5.5
 local ALTURA_EM_CIMA_NPC = 15
 local RAIO_SPAWN_CAIXA = 38
-local TEMPO_MAX_PRESENTE = 1.2
+local TEMPO_MAX_PRESENTE = 1.0
 local LIMITE_ESP_OTIMIZADO = 70
 local HITS_POR_FRAME = 10
 local INTERVALO_FRUTAS = 0.12
@@ -111,7 +109,7 @@ local partAlvoAtual = nil
 
 local indoParaFruta = nil
 local frutasConhecidas = {}
-local castandoSkill = false
+local espFrutasAtivo = Config.EspFrutas
 local cooldownsSkill = {Z = 0, X = 0, C = 0}
 local temposSkill = {Z = 4, X = 7, C = 10}
 
@@ -479,7 +477,7 @@ local function RemoverOtimizacao()
 end
 
 local function IntervaloESP()
-    return Config.OtimizarJogo and 0.22 or 0.12
+    return Config.OtimizarJogo and 0.16 or 0.09
 end
 
 -- =========================================================
@@ -611,33 +609,33 @@ local cOtim = Instance.new("UICorner")
 cOtim.CornerRadius = UDim.new(0, 5)
 cOtim.Parent = btnOtimizar
 
-local btnGuardar = Instance.new("TextButton")
-btnGuardar.Size = UDim2.new(0.90, 0, 0, 22)
-btnGuardar.Position = UDim2.new(0.05, 0, 0, 145)
-btnGuardar.BackgroundColor3 = Config.GuardarFrutas and Color3.fromRGB(150, 105, 30) or Color3.fromRGB(45, 48, 58)
-btnGuardar.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnGuardar.Font = Enum.Font.GothamBold
-btnGuardar.TextSize = 9
-btnGuardar.Text = Config.GuardarFrutas and "Guardar fruta nova: ON" or "Guardar fruta nova: OFF"
-btnGuardar.Parent = frame
+local btnEspFruta = Instance.new("TextButton")
+btnEspFruta.Size = UDim2.new(0.90, 0, 0, 22)
+btnEspFruta.Position = UDim2.new(0.05, 0, 0, 145)
+btnEspFruta.BackgroundColor3 = espFrutasAtivo and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+btnEspFruta.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnEspFruta.Font = Enum.Font.GothamBold
+btnEspFruta.TextSize = 9
+btnEspFruta.Text = espFrutasAtivo and "ESP fruta: ON" or "ESP fruta: OFF"
+btnEspFruta.Parent = frame
 
-local cGd = Instance.new("UICorner")
-cGd.CornerRadius = UDim.new(0, 5)
-cGd.Parent = btnGuardar
+local cEf = Instance.new("UICorner")
+cEf.CornerRadius = UDim.new(0, 5)
+cEf.Parent = btnEspFruta
 
-local btnGacha = Instance.new("TextButton")
-btnGacha.Size = UDim2.new(0.90, 0, 0, 22)
-btnGacha.Position = UDim2.new(0.05, 0, 0, 172)
-btnGacha.BackgroundColor3 = Config.AutoGacha and Color3.fromRGB(170, 60, 150) or Color3.fromRGB(45, 48, 58)
-btnGacha.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnGacha.Font = Enum.Font.GothamBold
-btnGacha.TextSize = 9
-btnGacha.Text = Config.AutoGacha and "Gacha automático: ON" or "Gacha automático: OFF"
-btnGacha.Parent = frame
+local btnIrFruta = Instance.new("TextButton")
+btnIrFruta.Size = UDim2.new(0.90, 0, 0, 22)
+btnIrFruta.Position = UDim2.new(0.05, 0, 0, 172)
+btnIrFruta.BackgroundColor3 = Color3.fromRGB(35, 95, 150)
+btnIrFruta.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnIrFruta.Font = Enum.Font.GothamBold
+btnIrFruta.TextSize = 9
+btnIrFruta.Text = "IR ATÉ A FRUTA"
+btnIrFruta.Parent = frame
 
-local cGc = Instance.new("UICorner")
-cGc.CornerRadius = UDim.new(0, 5)
-cGc.Parent = btnGacha
+local cIf = Instance.new("UICorner")
+cIf.CornerRadius = UDim.new(0, 5)
+cIf.Parent = btnIrFruta
 
 local statusLbl = Instance.new("TextLabel")
 statusLbl.Size = UDim2.new(0.92, 0, 0, 18)
@@ -694,20 +692,6 @@ btnOtimizar.MouseButton1Click:Connect(function()
         btnOtimizar.BackgroundColor3 = Color3.fromRGB(45, 48, 58)
     end
 
-    SalvarConfiguracaoDelta()
-end)
-
-btnGuardar.MouseButton1Click:Connect(function()
-    Config.GuardarFrutas = not Config.GuardarFrutas
-    btnGuardar.BackgroundColor3 = Config.GuardarFrutas and Color3.fromRGB(150, 105, 30) or Color3.fromRGB(45, 48, 58)
-    btnGuardar.Text = Config.GuardarFrutas and "Guardar fruta nova: ON" or "Guardar fruta nova: OFF"
-    SalvarConfiguracaoDelta()
-end)
-
-btnGacha.MouseButton1Click:Connect(function()
-    Config.AutoGacha = not Config.AutoGacha
-    btnGacha.BackgroundColor3 = Config.AutoGacha and Color3.fromRGB(170, 60, 150) or Color3.fromRGB(45, 48, 58)
-    btnGacha.Text = Config.AutoGacha and "Gacha automático: ON" or "Gacha automático: OFF"
     SalvarConfiguracaoDelta()
 end)
 
@@ -857,7 +841,6 @@ local function ResetarEstadoParaNovoVida()
     partAlvoAtual = nil
     getgenv().IndoParaFruta = false
     indoParaFruta = nil
-    castandoSkill = false
 end
 
 lp.CharacterAdded:Connect(function(newChar)
@@ -993,10 +976,8 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- HIT NA PILHA INTEIRA (primeiro nome girando)
+-- HIT EM TODOS OS NPCs (um acerto por NPC, estilo clique Buddha)
 -- =========================================================
-local indiceRotacaoHit = 1
-
 local function DispararHitEmTodos(lista)
     local char = lp.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -1012,30 +993,28 @@ local function DispararHitEmTodos(lista)
     lista = lista or ObterApenasNPCsDaMinhaCaixa()
     if #lista == 0 then return end
 
-    if indiceRotacaoHit > #lista then indiceRotacaoHit = 1 end
-    local primeiro = lista[indiceRotacaoHit]
-    indiceRotacaoHit = indiceRotacaoHit + 1
-    if indiceRotacaoHit > #lista then indiceRotacaoHit = 1 end
-
-    local primeiroHrp = primeiro and primeiro:FindFirstChild("HumanoidRootPart")
-    if not primeiroHrp then return end
-
-    local extras = {}
-    for _, npc in ipairs(lista) do
-        if npc ~= primeiro then
-            local h = npc:FindFirstChild("HumanoidRootPart")
-            if h then
-                extras[#extras + 1] = {npc, h}
-            end
-        end
-    end
-
     local sessao = ObterSessaoID()
     regAttack:FireServer(0.4)
-    if sessao then
-        regHit:FireServer(primeiroHrp, extras, nil, sessao)
-    else
-        regHit:FireServer(primeiroHrp, extras)
+
+    for _, npc in ipairs(lista) do
+        local alvoHrp = npc:FindFirstChild("HumanoidRootPart")
+        if alvoHrp then
+            local extras = {}
+            for _, outro in ipairs(lista) do
+                if outro ~= npc then
+                    local h = outro:FindFirstChild("HumanoidRootPart")
+                    if h then
+                        extras[#extras + 1] = {outro, h}
+                    end
+                end
+            end
+
+            if sessao then
+                regHit:FireServer(alvoHrp, extras, nil, sessao)
+            else
+                regHit:FireServer(alvoHrp, extras)
+            end
+        end
     end
 end
 
@@ -1194,7 +1173,7 @@ local function ColetarTodosPresentes()
         end
     end
 
-    if #encontrados == 0 and (tick() - ultimoScanCompleto) >= 1.2 then
+    if #encontrados == 0 and (tick() - ultimoScanCompleto) >= 1.0 then
         ultimoScanCompleto = tick()
         for _, obj in ipairs(Workspace:GetDescendants()) do
             if obj.Name == "ChristmasGiftBox" and not vistos[obj] and PresenteAindaFechado(obj) then
@@ -1307,7 +1286,7 @@ task.spawn(function()
         if refreshSujo then
             refreshSujo = false
             AtualizarLocaisEEsp()
-            task.wait(0.06)
+            task.wait(0.05)
         else
             task.wait(IntervaloESP())
             AtualizarLocaisEEsp()
@@ -1529,9 +1508,31 @@ local function CriarEspFruta(obj, part)
     return bb
 end
 
+local function DefinirEspFrutas(ativo)
+    espFrutasAtivo = ativo
+    Config.EspFrutas = ativo
+    btnEspFruta.Text = ativo and "ESP fruta: ON" or "ESP fruta: OFF"
+    btnEspFruta.BackgroundColor3 = ativo and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+
+    if not ativo then
+        for obj, info in pairs(frutasConhecidas) do
+            if info.bb then pcall(function() info.bb:Destroy() end) end
+        end
+        frutasConhecidas = {}
+    end
+
+    SalvarConfiguracaoDelta()
+end
+
+btnEspFruta.MouseButton1Click:Connect(function()
+    DefinirEspFrutas(not espFrutasAtivo)
+end)
+
 local contadorScanFruta = 0
 
 local function AtualizarFrutas()
+    if not espFrutasAtivo then return end
+
     local ok, err = pcall(function()
         local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 
@@ -1592,11 +1593,8 @@ task.spawn(function()
     end
 end)
 
--- G = ir na fruta mais próxima / G de novo volta pro farm
-UserInputService.InputBegan:Connect(function(input, processado)
-    if processado then return end
-    if input.KeyCode ~= Enum.KeyCode.G then return end
-
+-- botão IR ATÉ A FRUTA (aperta de novo para voltar)
+btnIrFruta.MouseButton1Click:Connect(function()
     if getgenv().IndoParaFruta then
         getgenv().IndoParaFruta = false
         indoParaFruta = nil
@@ -1620,6 +1618,8 @@ UserInputService.InputBegan:Connect(function(input, processado)
 
     if melhor then
         VoarAteFruta(melhor)
+    else
+        statusLbl.Text = "Status: Nenhuma fruta no mapa"
     end
 end)
 
@@ -1855,12 +1855,10 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
 
         cooldownsSkill[sk.letra] = tick() + (temposSkill[sk.letra] or 6)
         usouAlguma = true
-        castandoSkill = true
 
         AcionarSkillCompleta(sk.letra, sk.code, baseAlvo.Position)
         DispararHitEmTodos()
 
-        castandoSkill = false
         task.wait(0.1)
     end
 
@@ -1901,7 +1899,7 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- FAST CLICK EM RAJADA (10 hits por frame, NÃO para no skill)
+-- FAST CLICK EM RAJADA (10 rajadas por frame, em TODOS os NPCs)
 -- =========================================================
 task.spawn(function()
     local ciclo = 0
@@ -1925,8 +1923,9 @@ task.spawn(function()
                     end
                 end
 
+                local listaAgora = ObterApenasNPCsDaMinhaCaixa()
                 for _ = 1, HITS_POR_FRAME do
-                    DispararHitEmTodos()
+                    DispararHitEmTodos(listaAgora)
                 end
 
                 if boxAlvoAtual and partAlvoAtual and (ciclo % 2 == 0) then
@@ -2039,7 +2038,7 @@ task.spawn(function()
             AutoHakiEArma()
 
             if getgenv().IndoParaFruta then
-                statusLbl.Text = "Status: Indo até a fruta (G volta)"
+                statusLbl.Text = "Status: Indo até a fruta (botão volta)"
                 local listaF = ObterApenasNPCsDaMinhaCaixa()
                 if #listaF > 0 then
                     AplicarBringMobEStunReal(listaF)
@@ -2088,7 +2087,7 @@ task.spawn(function()
 
                 local distNPC = (hrp.Position - posFlutuarNPC).Magnitude
                 if distNPC <= 14 then
-                    statusLbl.Text = "Status: Batendo em " .. #listaNPCs .. " NPCs (rajada)"
+                    statusLbl.Text = "Status: Batendo em " .. #listaNPCs .. " NPCs (todos)"
                 else
                     statusLbl.Text = "Status: Indo aos NPCs (" .. math.floor(distNPC) .. "m)"
                 end
@@ -2139,7 +2138,7 @@ task.spawn(function()
 
                     cframeFlutuarTrava = CFrame.lookAt(posFlutuarPresente, partAlvoAtual.Position)
                     hrp.CFrame = cframeFlutuarTrava
-                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 1.2s)"
+                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 1.0s)"
                 else
                     esperandoCaixaQuebrar = false
                     statusLbl.Text = "Status: Voando 214 (" .. math.floor(dist) .. "m)"
@@ -2166,7 +2165,6 @@ btn.MouseButton1Click:Connect(function()
     if getgenv().AutoNatalAtivo then
         ultimoErroCompleto = ""
         npcsDaMinhaCaixa = {}
-        indiceRotacaoHit = 1
         SessaoID = nil
         ObterSessaoID()
         ResetarEstadoParaNovoVida()
