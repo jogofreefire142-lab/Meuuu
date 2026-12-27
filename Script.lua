@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (fast click em rajada + gacha automático + guardar fruta nova)
+-- Auto Natal 2026 Ultimate (fast click em rajada + gacha automático + guardar fruta nova + localizador de frutas)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -75,14 +75,15 @@ CarregarConfiguracaoDelta()
 
 getgenv().AutoNatalAtivo = Config.AutoNatalAtivo
 getgenv().ArmaNatal = Config.ArmaNatal
+getgenv().IndoParaFruta = false
 
 -- Configurações calibradas
 local VELOCIDADE_TWEEN = 214
 local ALTURA_EM_CIMA_PRESENTE = 5.5
 local ALTURA_EM_CIMA_NPC = 15
-local RAIO_SPAWN_CAIXA = 34
-local TEMPO_MAX_PRESENTE = 2.0
-local LIMITE_ESP_OTIMIZADO = 44
+local RAIO_SPAWN_CAIXA = 38
+local TEMPO_MAX_PRESENTE = 1.4
+local LIMITE_ESP_OTIMIZADO = 70
 local HITS_POR_FRAME = 4
 
 local minimizado = false
@@ -105,6 +106,9 @@ local alvoMouseCFrame = nil
 local alvoMousePart = nil
 local boxAlvoAtual = nil
 local partAlvoAtual = nil
+
+local indoParaFruta = nil
+local frutasConhecidas = {}
 
 local function CommF()
     local remotes = ReplicatedStorage:FindFirstChild("Remotes")
@@ -478,7 +482,7 @@ local function RemoverOtimizacao()
 end
 
 local function IntervaloESP()
-    return Config.OtimizarJogo and 0.7 or 0.34
+    return Config.OtimizarJogo and 0.22 or 0.12
 end
 
 -- =========================================================
@@ -506,14 +510,14 @@ cFrame.Parent = frame
 
 local stroke = Instance.new("UIStroke")
 stroke.Color = Color3.fromRGB(55, 65, 85)
-stroke.Thickness = 1.6
+stroke.Thickness = 1.5
 stroke.Parent = frame
 
 local titulo = Instance.new("TextLabel")
 titulo.Size = UDim2.new(0.80, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL 1.3s + GACHA"
+titulo.Text = "NATAL FAST + FRUTAS"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
@@ -839,6 +843,96 @@ btnSword.MouseButton1Click:Connect(function()
 end)
 
 -- =========================================================
+-- PAINEL DE FRUTAS (UI)
+-- =========================================================
+local painelFrutas = Instance.new("Frame")
+painelFrutas.Name = "PainelFrutas"
+painelFrutas.Size = UDim2.new(0, 240, 0, 220)
+painelFrutas.Position = UDim2.new(1, -256, 0.18, 0)
+painelFrutas.BackgroundColor3 = Color3.fromRGB(14, 24, 20)
+painelFrutas.BorderSizePixel = 0
+painelFrutas.Active = true
+painelFrutas.Draggable = true
+painelFrutas.ClipsDescendants = true
+painelFrutas.Parent = gui
+
+local cPainel = Instance.new("UICorner")
+cPainel.CornerRadius = UDim.new(0, 8)
+cPainel.Parent = painelFrutas
+
+local strokePainel = Instance.new("UIStroke")
+strokePainel.Color = Color3.fromRGB(45, 90, 65)
+strokePainel.Thickness = 1.5
+strokePainel.Parent = painelFrutas
+
+local tituloFrutas = Instance.new("TextLabel")
+tituloFrutas.Size = UDim2.new(0.62, 0, 0, 22)
+tituloFrutas.Position = UDim2.new(0.04, 0, 0, 0)
+tituloFrutas.BackgroundTransparency = 1
+tituloFrutas.Text = "FRUTAS NO MAPA"
+tituloFrutas.TextColor3 = Color3.fromRGB(140, 255, 175)
+tituloFrutas.Font = Enum.Font.GothamBold
+tituloFrutas.TextSize = 9
+tituloFrutas.TextXAlignment = Enum.TextXAlignment.Left
+tituloFrutas.Parent = painelFrutas
+
+local contFrutas = Instance.new("TextLabel")
+contFrutas.Size = UDim2.new(0, 26, 0, 20)
+contFrutas.Position = UDim2.new(0.66, 0, 0, 1)
+contFrutas.BackgroundTransparency = 1
+contFrutas.Text = "0"
+contFrutas.TextColor3 = Color3.fromRGB(120, 220, 160)
+contFrutas.Font = Enum.Font.GothamBold
+contFrutas.TextSize = 10
+contFrutas.Parent = painelFrutas
+
+local btnPararFruta = Instance.new("TextButton")
+btnPararFruta.Size = UDim2.new(0, 56, 0, 18)
+btnPararFruta.Position = UDim2.new(1, -60, 0, 2)
+btnPararFruta.BackgroundColor3 = Color3.fromRGB(150, 50, 55)
+btnPararFruta.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnPararFruta.Font = Enum.Font.GothamBold
+btnPararFruta.TextSize = 8
+btnPararFruta.Text = "PARAR"
+btnPararFruta.Parent = painelFrutas
+
+local cPf = Instance.new("UICorner")
+cPf.CornerRadius = UDim.new(0, 4)
+cPf.Parent = btnPararFruta
+
+local listaFrutas = Instance.new("ScrollingFrame")
+listaFrutas.Size = UDim2.new(0.94, 0, 0, 190)
+listaFrutas.Position = UDim2.new(0.03, 0, 0, 24)
+listaFrutas.BackgroundColor3 = Color3.fromRGB(10, 18, 15)
+listaFrutas.BorderSizePixel = 0
+listaFrutas.ScrollBarThickness = 4
+listaFrutas.CanvasSize = UDim2.new(0, 0, 0, 0)
+listaFrutas.AutomaticCanvasSize = Enum.AutomaticSize.Y
+listaFrutas.Parent = painelFrutas
+
+local cLf = Instance.new("UICorner")
+cLf.CornerRadius = UDim.new(0, 5)
+cLf.Parent = listaFrutas
+
+local padFrutas = Instance.new("UIPadding")
+padFrutas.PaddingTop = UDim.new(0, 4)
+padFrutas.PaddingBottom = UDim.new(0, 4)
+padFrutas.PaddingLeft = UDim.new(0, 4)
+padFrutas.PaddingRight = UDim.new(0, 4)
+padFrutas.Parent = listaFrutas
+
+local layFrutas = Instance.new("UIListLayout")
+layFrutas.Padding = UDim.new(0, 3)
+layFrutas.SortOrder = Enum.SortOrder.LayoutOrder
+layFrutas.Parent = listaFrutas
+
+btnPararFruta.MouseButton1Click:Connect(function()
+    getgenv().IndoParaFruta = false
+    indoParaFruta = nil
+    statusLbl.Text = "Status: Retomando farm"
+end)
+
+-- =========================================================
 -- RESPAWN
 -- =========================================================
 local function ResetarEstadoParaNovoVida()
@@ -854,6 +948,8 @@ local function ResetarEstadoParaNovoVida()
     esperandoCaixaQuebrar = false
     boxAlvoAtual = nil
     partAlvoAtual = nil
+    getgenv().IndoParaFruta = false
+    indoParaFruta = nil
 end
 
 lp.CharacterAdded:Connect(function(newChar)
@@ -930,9 +1026,7 @@ task.spawn(function()
         local enemies = Workspace:FindFirstChild("Enemies") or Workspace:WaitForChild("Enemies", 20)
         if enemies then
             local connAdd = enemies.ChildAdded:Connect(function(child)
-                task.spawn(function()
-                    TentarCapturarSpawnDaCaixa(child)
-                end)
+                TentarCapturarSpawnDaCaixa(child)
             end)
             local connRem = enemies.ChildRemoved:Connect(function(child)
                 if npcsDaMinhaCaixa[child] then
@@ -1162,6 +1256,8 @@ local function ApagarPresenteAberto(box)
     end
 end
 
+local ultimoScanCompleto = 0
+
 local function ColetarTodosPresentes()
     local encontrados = {}
     local vistos = {}
@@ -1176,7 +1272,9 @@ local function ColetarTodosPresentes()
         end
     end
 
-    if #encontrados == 0 then
+    -- varredura completa só de vez em quando (bem mais rápido)
+    if #encontrados == 0 and (tick() - ultimoScanCompleto) >= 1.2 then
+        ultimoScanCompleto = tick()
         for _, obj in ipairs(Workspace:GetDescendants()) do
             if obj.Name == "ChristmasGiftBox" and not vistos[obj] and PresenteAindaFechado(obj) then
                 vistos[obj] = true
@@ -1263,10 +1361,253 @@ local function AtualizarLocaisEEsp()
     end
 end
 
+-- detecção instantânea de caixa nova (sem esperar ciclo)
+local refreshSujo = false
+local function MarcarSujo()
+    refreshSujo = true
+end
+
+task.spawn(function()
+    local pasta = Workspace:WaitForChild("ChristmasGiftBoxes", 40)
+    if pasta then
+        pasta.ChildAdded:Connect(function()
+            MarcarSujo()
+        end)
+    end
+end)
+
+Workspace.DescendantAdded:Connect(function(desc)
+    if desc.Name == "ChristmasGiftBox" then
+        MarcarSujo()
+    end
+end)
+
 task.spawn(function()
     while true do
-        task.wait(IntervaloESP())
-        AtualizarLocaisEEsp()
+        if refreshSujo then
+            refreshSujo = false
+            AtualizarLocaisEEsp()
+            task.wait(0.06)
+        else
+            task.wait(IntervaloESP())
+            AtualizarLocaisEEsp()
+        end
+    end
+end)
+
+-- =========================================================
+-- LOCALIZADOR DE FRUTAS
+-- =========================================================
+local function NomePareceFruta(nome)
+    local n = string.lower(nome)
+    return (string.find(n, "fruit") ~= nil) or (string.find(n, "fruta") ~= nil)
+end
+
+local function ParteDaFruta(obj)
+    if not obj or not obj.Parent then return nil end
+    if obj:IsA("BasePart") then return obj end
+    if obj:IsA("Model") then
+        local h = obj:FindFirstChild("Handle")
+        if h and h:IsA("BasePart") then return h end
+        for _, d in ipairs(obj:GetDescendants()) do
+            if d:IsA("BasePart") then return d end
+        end
+    end
+    return nil
+end
+
+local function EhFruta(obj)
+    if not obj or not obj.Parent then return false end
+    if obj == lp.Character then return false end
+    if obj:IsA("Tool") then return false end
+    if not (obj:IsA("Model") or obj:IsA("BasePart")) then return false end
+
+    local n = string.lower(obj.Name)
+    if not (string.find(n, "fruit") or string.find(n, "fruta")) then return false end
+
+    for _, ex in ipairs({"dealer", "gacha", "spawner", "shop", "stand", "vendor", "citizen", "blox fruit"}) do
+        if string.find(n, ex) then return false end
+    end
+
+    if not obj:FindFirstChild("Handle") then
+        if not obj:FindFirstChildOfClass("ProximityPrompt") and not obj:GetAttribute("FruitId") and not obj:GetAttribute("Fruit") then
+            return false
+        end
+    end
+
+    return true
+end
+
+local function VoarAteFruta(obj)
+    local info = frutasConhecidas[obj]
+    if not info or not info.part or not info.part.Parent then return end
+
+    if tweenAtual then
+        pcall(function() tweenAtual:Cancel() end)
+        tweenAtual = nil
+    end
+    destinoAtual = nil
+    cframeFlutuarTrava = nil
+
+    getgenv().IndoParaFruta = true
+    indoParaFruta = obj
+
+    task.spawn(function()
+        local alvo = info.part.Position + Vector3.new(0, 3.2, 0)
+
+        while getgenv().IndoParaFruta and indoParaFruta == obj do
+            local char = lp.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if not hrp or not hum or hum.Health <= 0 then break end
+            if not info.part.Parent then break end
+
+            alvo = info.part.Position + Vector3.new(0, 3.2, 0)
+            local dist = (alvo - hrp.Position).Magnitude
+
+            if dist <= 4 then
+                hrp.CFrame = CFrame.new(alvo)
+                hrp.AssemblyLinearVelocity = Vector3.zero
+                break
+            end
+
+            local passo = math.clamp(300 / math.max(dist, 1) * 0.03, 0.06, 1)
+            hrp.CFrame = hrp.CFrame:Lerp(CFrame.new(alvo), passo)
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            task.wait(0.03)
+        end
+
+        -- fica em cima da fruta até parar ou alguém pegar
+        while getgenv().IndoParaFruta and indoParaFruta == obj do
+            local char = lp.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if not hrp then break end
+            if not info.part.Parent then break end
+            hrp.CFrame = CFrame.new(info.part.Position + Vector3.new(0, 3.2, 0))
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            task.wait(0.05)
+        end
+    end)
+end
+
+local function RemoverFruta(obj, motivo)
+    local info = frutasConhecidas[obj]
+    if not info then return end
+    frutasConhecidas[obj] = nil
+
+    if info.linha then pcall(function() info.linha:Destroy() end) end
+    if info.bb then pcall(function() info.bb:Destroy() end) end
+
+    if indoParaFruta == obj then
+        indoParaFruta = nil
+        getgenv().IndoParaFruta = false
+        if motivo then
+            statusLbl.Text = "Status: " .. motivo
+        end
+    end
+end
+
+local function AtualizarFrutas()
+    local ok, err = pcall(function()
+        local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+
+        -- apaga quem sumiu (alguém pegou)
+        for obj, info in pairs(frutasConhecidas) do
+            if not obj.Parent or not info.part or not info.part.Parent then
+                RemoverFruta(obj, "Fruta pega — retomando farm")
+            end
+        end
+
+        local function avaliar(obj)
+            if frutasConhecidas[obj] then return end
+            if #frutasConhecidas >= 40 then return end
+            if not EhFruta(obj) then return end
+
+            local part = ParteDaFruta(obj)
+            if not part then return end
+
+            local bb = Instance.new("BillboardGui")
+            bb.Name = "FrutaESP"
+            bb.Size = UDim2.new(0, 140, 0, 20)
+            bb.StudsOffset = Vector3.new(0, 3, 0)
+            bb.AlwaysOnTop = true
+            bb.Parent = part
+
+            local lbl = Instance.new("TextLabel")
+            lbl.Name = "Txt"
+            lbl.Size = UDim2.new(1, 0, 1, 0)
+            lbl.BackgroundTransparency = 1
+            lbl.TextColor3 = Color3.fromRGB(120, 240, 255)
+            lbl.TextStrokeTransparency = 0.2
+            lbl.Font = Enum.Font.GothamBold
+            lbl.TextSize = 11
+            lbl.Text = obj.Name
+            lbl.Parent = bb
+
+            local linha = Instance.new("TextButton")
+            linha.Size = UDim2.new(1, 0, 0, 22)
+            linha.BackgroundColor3 = Color3.fromRGB(26, 44, 36)
+            linha.TextColor3 = Color3.fromRGB(150, 255, 180)
+            linha.Font = Enum.Font.GothamSemibold
+            linha.TextSize = 9
+            linha.TextXAlignment = Enum.TextXAlignment.Left
+            linha.TextTruncate = Enum.TextTruncate.AtEnd
+            linha.Text = "  " .. obj.Name
+            linha.Parent = listaFrutas
+
+            local cLinha = Instance.new("UICorner")
+            cLinha.CornerRadius = UDim.new(0, 4)
+            cLinha.Parent = linha
+
+            linha.MouseButton1Click:Connect(function()
+                VoarAteFruta(obj)
+            end)
+
+            frutasConhecidas[obj] = {part = part, linha = linha, bb = bb}
+        end
+
+        local pastaFrutas = Workspace:FindFirstChild("Fruits") or Workspace:FindFirstChild("Fruit")
+        if pastaFrutas then
+            for _, c in ipairs(pastaFrutas:GetChildren()) do
+                avaliar(c)
+            end
+        end
+        for _, c in ipairs(Workspace:GetChildren()) do
+            avaliar(c)
+        end
+
+        -- atualiza distâncias / alvo
+        for obj, info in pairs(frutasConhecidas) do
+            local part = info.part
+            if part and part.Parent then
+                local d = hrp and math.floor((hrp.Position - part.Position).Magnitude) or 0
+                info.linha.Text = "  " .. obj.Name
+                info.bb.Txt.Text = obj.Name .. " [" .. d .. "m]"
+                if indoParaFruta == obj then
+                    info.linha.BackgroundColor3 = Color3.fromRGB(40, 90, 150)
+                    info.bb.Txt.TextColor3 = Color3.fromRGB(255, 215, 90)
+                else
+                    info.linha.BackgroundColor3 = Color3.fromRGB(26, 44, 36)
+                    info.bb.Txt.TextColor3 = Color3.fromRGB(120, 240, 255)
+                end
+            end
+        end
+
+        local total = 0
+        for _ in pairs(frutasConhecidas) do
+            total = total + 1
+        end
+        contFrutas.Text = tostring(total)
+    end)
+    if not ok then
+        DisparaAlertaErro("AtualizarFrutas", err)
+    end
+end
+
+task.spawn(function()
+    while true do
+        task.wait(0.35)
+        AtualizarFrutas()
     end
 end)
 
@@ -1294,7 +1635,7 @@ RunService.Heartbeat:Connect(function()
                 bv.Parent = hrp
             end
 
-            if cframeFlutuarTrava then
+            if cframeFlutuarTrava and not getgenv().IndoParaFruta then
                 hrp.CFrame = cframeFlutuarTrava
             end
 
@@ -1331,7 +1672,7 @@ local function VoarComTween(targetPos, olharPos)
         local targetCF = olharPos and CFrame.lookAt(targetPos, olharPos) or CFrame.new(targetPos)
         local dist = (targetPos - hrp.Position).Magnitude
 
-        if dist <= 6 then
+        if dist <= 9 then
             if tweenAtual then
                 tweenAtual:Cancel()
                 tweenAtual = nil
@@ -1511,7 +1852,7 @@ end
 
 task.spawn(function()
     while true do
-        if getgenv().AutoNatalAtivo and Config.SkillsInteligentes and not getgenv().GirandoGacha then
+        if getgenv().AutoNatalAtivo and Config.SkillsInteligentes and not getgenv().GirandoGacha and not getgenv().IndoParaFruta then
             local ok, err = pcall(function()
                 local char = lp.Character
                 local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -1541,12 +1882,12 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- FAST CLICK EM RAJADA (3 hits por frame)
+-- FAST CLICK EM RAJADA (4 hits por frame)
 -- =========================================================
 task.spawn(function()
     local ciclo = 0
     while true do
-        if getgenv().AutoNatalAtivo and not getgenv().GirandoGacha then
+        if getgenv().AutoNatalAtivo and not getgenv().GirandoGacha and not getgenv().IndoParaFruta then
             ciclo = ciclo + 1
             local ok, err = pcall(function()
                 local char = lp.Character
@@ -1571,8 +1912,8 @@ task.spawn(function()
                     DispararHitEmTodos()
                 end
 
-                -- presente: todas as peças (a cada 3 frames)
-                if boxAlvoAtual and partAlvoAtual and (ciclo % 3 == 0) then
+                -- presente: todas as peças (a cada 2 frames)
+                if boxAlvoAtual and partAlvoAtual and (ciclo % 2 == 0) then
                     local modules = ReplicatedStorage:FindFirstChild("Modules")
                     local net = modules and modules:FindFirstChild("Net")
                     local regAttack = net and net:FindFirstChild("RE/RegisterAttack")
@@ -1654,7 +1995,6 @@ end
 -- LOOP PRINCIPAL
 -- =========================================================
 task.spawn(function()
-    local esperandoSpawnNPC = false
     local tempoInicioPresente = 0
     local posUltimoPresente = nil
 
@@ -1663,7 +2003,7 @@ task.spawn(function()
         AtualizarLocaisEEsp()
     end
 
-    while task.wait(0.04) do
+    while task.wait(0.03) do
         if not getgenv().AutoNatalAtivo then
             continue
         end
@@ -1675,7 +2015,6 @@ task.spawn(function()
 
             if not hrp or not hum or hum.Health <= 0 then
                 ResetarEstadoParaNovoVida()
-                esperandoSpawnNPC = false
                 tempoInicioPresente = 0
                 statusLbl.Text = "Status: Morreu - Aguardando Respawn"
                 return
@@ -1683,11 +2022,17 @@ task.spawn(function()
 
             AutoHakiEArma()
 
+            if getgenv().IndoParaFruta then
+                statusLbl.Text = "Status: Indo até a fruta (PARAR p/ voltar)"
+                return
+            end
+
             if getgenv().GirandoGacha then
                 statusLbl.Text = "Status: Girando gacha..."
                 return
             end
 
+            -- caixa quebrou? já emenda na próxima na hora
             if boxAlvoAtual and not PresenteAindaFechado(boxAlvoAtual) then
                 if posUltimoPresente then
                     posCaixaQuebrada = posUltimoPresente
@@ -1704,13 +2049,12 @@ task.spawn(function()
                 atualizarContadorUI()
                 SalvarConfiguracaoDelta()
 
-                esperandoSpawnNPC = true
                 AtualizarLocaisEEsp()
             end
 
+            -- NPC saiu da caixa: prioridade absoluta e imediata
             local listaNPCs = ObterApenasNPCsDaMinhaCaixa()
             if #listaNPCs > 0 then
-                esperandoSpawnNPC = false
                 if tweenAtual then
                     tweenAtual:Cancel()
                     tweenAtual = nil
@@ -1731,28 +2075,7 @@ task.spawn(function()
                 return
             end
 
-            if esperandoSpawnNPC then
-                if tweenAtual then
-                    tweenAtual:Cancel()
-                    tweenAtual = nil
-                end
-                cframeFlutuarTrava = hrp.CFrame
-                local inicioEspera = tick()
-                while (tick() - inicioEspera) < 1.4 and getgenv().AutoNatalAtivo do
-                    local cAtual = lp.Character
-                    local hAtual = cAtual and cAtual:FindFirstChildOfClass("Humanoid")
-                    if not hAtual or hAtual.Health <= 0 then break end
-
-                    statusLbl.Text = "Status: Aguardando NPCs (" .. string.format("%.1f", 1.4 - (tick() - inicioEspera)) .. "s)"
-                    if #ObterApenasNPCsDaMinhaCaixa() > 0 then
-                        break
-                    end
-                    task.wait(0.05)
-                end
-                esperandoSpawnNPC = false
-                return
-            end
-
+            -- sem NPC: troca de caixa imediata (sem espera travada)
             if not boxAlvoAtual or not PresenteAindaFechado(boxAlvoAtual) then
                 boxAlvoAtual, partAlvoAtual = PegarPresenteMaisProximo()
                 tempoInicioPresente = 0
@@ -1765,7 +2088,7 @@ task.spawn(function()
                 VoarComTween(posFlutuarPresente, partAlvoAtual.Position)
 
                 local dist = (hrp.Position - posFlutuarPresente).Magnitude
-                if dist <= 8 then
+                if dist <= 11 then
                     esperandoCaixaQuebrar = true
                     posCaixaQuebrada = partAlvoAtual.Position
                     horaCaixaQuebrada = tick()
@@ -1786,14 +2109,13 @@ task.spawn(function()
                         atualizarContadorUI()
                         SalvarConfiguracaoDelta()
 
-                        esperandoSpawnNPC = true
                         AtualizarLocaisEEsp()
                         return
                     end
 
                     cframeFlutuarTrava = CFrame.lookAt(posFlutuarPresente, partAlvoAtual.Position)
                     hrp.CFrame = cframeFlutuarTrava
-                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 1.3s)"
+                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 1.4s)"
                 else
                     esperandoCaixaQuebrar = false
                     statusLbl.Text = "Status: Voando 214 (" .. math.floor(dist) .. "m)"
@@ -1842,4 +2164,4 @@ btn.MouseButton1Click:Connect(function()
         end
         espMap = {}
     end
-end)----
+end)
