@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate v3 (busca por índice + voo rápido + quebra rápida + abate imediato)
+-- Auto Natal 2026 Ultimate v3.1 (fix do nil + quebra rápida de presentes)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -22,7 +22,6 @@ local mouse = lp:GetMouse()
 -- COMPATIBILIDADE
 -- =========================================================
 local EH_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local TEM_FIRECLICK = (type(fireclickdetector) == "function") or (type(fireclickdetectorwithargs) == "function")
 
 local function PastaGui()
     if gethui then
@@ -84,16 +83,6 @@ local function FireClick(d)
     return false
 end
 
-local function FireTouch(part, hrp)
-    if type(firetouchinterest) == "function" then
-        return pcall(function()
-            firetouchinterest(hrp, part, 0)
-            firetouchinterest(hrp, part, 1)
-        end)
-    end
-    return false
-end
-
 local function DefinirRadius(valor)
     if type(sethiddenproperty) == "function" then
         if pcall(sethiddenproperty, lp, "SimulationRadius", valor) then return true end
@@ -142,8 +131,9 @@ local MODOS_CLICK = {
 local ORDEM_CLICK = {"LENTO", "NORMAL", "RAPIDO", "MAXIMO"}
 local FRAMES_MODO = {LENTO = 5, NORMAL = 2, RAPIDO = 1, MAXIMO = 1}
 local HITS_MODO = {LENTO = 1, NORMAL = 1, RAPIDO = 2, MAXIMO = 4}
+local CLICKS_QUEBRA = {LENTO = 2, NORMAL = 4, RAPIDO = 7, MAXIMO = 12}
 
-local CAMPOS_SALVAR = {"ArmaNatal", "SkillModo", "OtimizarJogo", "ModoLeve", "FaceClick", "ModoClick", "FaceClickRaio", "VelocidadeTween"}
+local CAMPOS_SALVAR = {"ArmaNatal", "SkillModo", "OtimizarJogo", "ModoLeve", "FaceClick", "ModoClick", "FaceClickRaio", "VelocidadeTween", "QuebraRapida"}
 
 local ConfigPadrao = {
     AutoNatalAtivo = false,
@@ -155,6 +145,7 @@ local ConfigPadrao = {
     ModoClick = "NORMAL",
     FaceClickRaio = 400,
     VelocidadeTween = VELOCIDADE_PADRAO,
+    QuebraRapida = true,
     PresentesNoServerAtual = 0,
     TotalPresentesGeral = 0,
     TotalNPCsGeral = 0
@@ -212,6 +203,7 @@ if not velocidadeValida then Config.VelocidadeTween = VELOCIDADE_PADRAO end
 
 if not MODOS_CLICK[Config.ModoClick or ""] then Config.ModoClick = "NORMAL" end
 if not Config.FaceClickRaio or Config.FaceClickRaio < 1 then Config.FaceClickRaio = 400 end
+if Config.QuebraRapida == nil then Config.QuebraRapida = true end
 
 getgenv().AutoNatalAtivo = false
 getgenv().ArmaNatal = Config.ArmaNatal
@@ -223,7 +215,6 @@ getgenv().ModoViagem = false
 local ALTURA_EM_CIMA_PRESENTE = 4.5
 local ALTURA_EM_CIMA_NPC = 13
 local RAIO_SPAWN_CAIXA = 45
-local TEMPO_MAX_PRESENTE = 1.0
 local TEMPO_ESPERA_NPC = 1.2
 local LIMITE_ESP_OTIMIZADO = 40
 local DIST_CHEGADA_NATAL = 7
@@ -242,6 +233,7 @@ local INTERVALO_VARREDURA = 1.0
 local INTERVALO_VARREDURA_TOTAL = 2.0
 local RAIO_CLIQUE_CAIXA = 40
 local RAIO_MUNDO_FARM = 50
+local RAIO_QUEBRA_RAPIDA = 22
 
 local minimizado = false
 local ultimoErroCompleto = ""
@@ -270,6 +262,7 @@ local cacheAlvos = {}
 local cacheHoraAlvos = 0
 local extrasBuffer = {}
 local frameClick = 0
+local acumuladorQuebra = 0
 
 local vooDestino = nil
 local vooOlhar = nil
@@ -645,7 +638,7 @@ gui.DisplayOrder = 100
 gui.Parent = PASTA_GUI
 
 local LARGURA = EH_MOBILE and 268 or 240
-local ALTURA_BASE = 336
+local ALTURA_BASE = 358
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, LARGURA, 0, ALTURA_BASE)
@@ -670,7 +663,7 @@ local titulo = Instance.new("TextLabel")
 titulo.Size = UDim2.new(0.80, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL 2026 — AUTO FARM v3"
+titulo.Text = "NATAL 2026 — AUTO FARM v3.1"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
@@ -919,9 +912,24 @@ local cVel = Instance.new("UICorner")
 cVel.CornerRadius = UDim.new(0, 6)
 cVel.Parent = btnVelocidade
 
+-- NOVO: QUEBRA RÁPIDA
+local btnQuebra = Instance.new("TextButton")
+btnQuebra.Size = UDim2.new(0.90, 0, 0, 18)
+btnQuebra.Position = UDim2.new(0.05, 0, 0, 260)
+btnQuebra.BackgroundColor3 = Config.QuebraRapida and Color3.fromRGB(205, 55, 55) or Color3.fromRGB(45, 48, 58)
+btnQuebra.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnQuebra.Font = Enum.Font.GothamBold
+btnQuebra.TextSize = 9
+btnQuebra.Text = Config.QuebraRapida and "QUEBRA RÁPIDA: ON" or "QUEBRA RÁPIDA: OFF"
+btnQuebra.Parent = frame
+
+local cQb = Instance.new("UICorner")
+cQb.CornerRadius = UDim.new(0, 6)
+cQb.Parent = btnQuebra
+
 local btnIrNatal = Instance.new("TextButton")
 btnIrNatal.Size = UDim2.new(0.90, 0, 0, 18)
-btnIrNatal.Position = UDim2.new(0.05, 0, 0, 260)
+btnIrNatal.Position = UDim2.new(0.05, 0, 0, 282)
 btnIrNatal.BackgroundColor3 = Color3.fromRGB(35, 130, 165)
 btnIrNatal.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnIrNatal.Font = Enum.Font.GothamBold
@@ -935,7 +943,7 @@ cIr.Parent = btnIrNatal
 
 local statusLbl = Instance.new("TextLabel")
 statusLbl.Size = UDim2.new(0.92, 0, 0, 16)
-statusLbl.Position = UDim2.new(0.04, 0, 0, 282)
+statusLbl.Position = UDim2.new(0.04, 0, 0, 304)
 statusLbl.BackgroundTransparency = 1
 statusLbl.TextColor3 = Color3.fromRGB(130, 235, 255)
 statusLbl.Font = Enum.Font.GothamSemibold
@@ -945,7 +953,7 @@ statusLbl.Parent = frame
 
 local diagLbl = Instance.new("TextLabel")
 diagLbl.Size = UDim2.new(0.92, 0, 0, 14)
-diagLbl.Position = UDim2.new(0.04, 0, 0, 300)
+diagLbl.Position = UDim2.new(0.04, 0, 0, 322)
 diagLbl.BackgroundTransparency = 1
 diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
 diagLbl.Font = Enum.Font.Gotham
@@ -955,7 +963,7 @@ diagLbl.Parent = frame
 
 local contLbl = Instance.new("TextLabel")
 contLbl.Size = UDim2.new(0.92, 0, 0, 14)
-contLbl.Position = UDim2.new(0.04, 0, 0, 316)
+contLbl.Position = UDim2.new(0.04, 0, 0, 338)
 contLbl.BackgroundTransparency = 1
 contLbl.TextColor3 = Color3.fromRGB(190, 195, 210)
 contLbl.Font = Enum.Font.Gotham
@@ -1028,6 +1036,14 @@ btnVelocidade.MouseButton1Click:Connect(function()
     local proximo = VELOCIDADES_TWEEN[idx and ((idx % #VELOCIDADES_TWEEN) + 1) or 1]
     Config.VelocidadeTween = proximo
     btnVelocidade.Text = "VELOCIDADE DO VOO: " .. proximo
+    SalvarConfiguracaoDelta()
+end)
+
+btnQuebra.MouseButton1Click:Connect(function()
+    Config.QuebraRapida = not Config.QuebraRapida
+    btnQuebra.BackgroundColor3 = Config.QuebraRapida and Color3.fromRGB(205, 55, 55) or Color3.fromRGB(45, 48, 58)
+    btnQuebra.Text = Config.QuebraRapida and "QUEBRA RÁPIDA: ON" or "QUEBRA RÁPIDA: OFF"
+    cacheClickaveis = setmetatable({}, {__mode = "k"})
     SalvarConfiguracaoDelta()
 end)
 
@@ -1973,29 +1989,33 @@ local function DispararHits(alvos, hits, char, hrp)
     end
 end
 
+-- helper de cache de clickáveis (reutilizado pela quebra rápida)
+local function ObterClickaveis(box)
+    local lista = cacheClickaveis[box]
+    if lista then return lista end
+    lista = {}
+    for _, d in ipairs(box:GetDescendants()) do
+        if d:IsA("ClickDetector") then
+            pcall(function() d.MaxActivationDistance = DIST_MAX_CLIQUE end)
+            lista[#lista + 1] = d
+        elseif d:IsA("ProximityPrompt") then
+            pcall(function()
+                d.MaxActivationDistance = DIST_MAX_CLIQUE
+                d.RequiresLineOfSight = false
+                d.HoldDuration = 0
+            end)
+            lista[#lista + 1] = d
+        end
+    end
+    cacheClickaveis[box] = lista
+    return lista
+end
+
 local function QueimarCaixas(hrp, vezes, raio)
     for box, part in pairs(indiceCaixas) do
         if part and part.Parent and PresenteAindaFechado(box) then
             if (hrp.Position - part.Position).Magnitude <= raio then
-                local lista = cacheClickaveis[box]
-                if not lista then
-                    lista = {}
-                    for _, d in ipairs(box:GetDescendants()) do
-                        if d:IsA("ClickDetector") then
-                            pcall(function() d.MaxActivationDistance = DIST_MAX_CLIQUE end)
-                            lista[#lista + 1] = d
-                        elseif d:IsA("ProximityPrompt") then
-                            pcall(function()
-                                d.MaxActivationDistance = DIST_MAX_CLIQUE
-                                d.RequiresLineOfSight = false
-                                d.HoldDuration = 0
-                            end)
-                            lista[#lista + 1] = d
-                        end
-                    end
-                    cacheClickaveis[box] = lista
-                end
-
+                local lista = ObterClickaveis(box)
                 for _ = 1, vezes do
                     for _, d in ipairs(lista) do
                         if d.Parent then
@@ -2011,6 +2031,73 @@ local function QueimarCaixas(hrp, vezes, raio)
         end
     end
 end
+
+-- =========================================================
+-- QUEBRA RÁPIDA (novo): espama clicks + hits direto na caixa
+-- =========================================================
+local function QuebrarRapido()
+    if not Config.QuebraRapida then return end
+    if not (getgenv().AutoNatalAtivo or Config.FaceClick) then return end
+
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hrp.Parent or not hum or hum.Health <= 0 then return end
+
+    local modo = Config.ModoClick or "NORMAL"
+    local vezes = CLICKS_QUEBRA[modo] or 4
+    if Config.ModoLeve then vezes = math.max(2, math.floor(vezes / 2)) end
+
+    local regAttack, regHit = ObterRemotes()
+    local sessao = ObterSessaoID()
+    local tool = char:FindFirstChildOfClass("Tool")
+
+    for box, part in pairs(indiceCaixas) do
+        if part and part.Parent and PresenteAindaFechado(box) then
+            local dist = (hrp.Position - part.Position).Magnitude
+            local alcance = (box == boxAlvoAtual) and math.huge or RAIO_QUEBRA_RAPIDA
+            if dist <= alcance then
+                local lista = ObterClickaveis(box)
+                for _ = 1, vezes do
+                    for _, d in ipairs(lista) do
+                        if d.Parent then
+                            if d:IsA("ClickDetector") then
+                                FireClick(d)
+                            elseif d.Enabled then
+                                FirePrompt(d)
+                            end
+                        end
+                    end
+                end
+
+                alvoMouseCFrame = CFrame.lookAt(hrp.Position, part.Position)
+                alvoMousePart = part
+
+                if regAttack and regHit and sessao then
+                    regAttack:FireServer(0.5)
+                    for _ = 1, 2 do
+                        regHit:FireServer(part, {}, nil, sessao)
+                    end
+                end
+                if tool then
+                    pcall(function() tool:Activate() end)
+                end
+            end
+        end
+    end
+end
+
+RunService.Heartbeat:Connect(function(dt)
+    if not Vivo() then return end
+    if not Config.QuebraRapida then return end
+    acumuladorQuebra = acumuladorQuebra + dt
+    if acumuladorQuebra < 0.02 then return end
+    acumuladorQuebra = 0
+    local ok, err = pcall(QuebrarRapido)
+    if not ok then
+        DisparaAlertaErro("QuebrarRapido", err)
+    end
+end)
 
 local function Clickar(modoFarm)
     local char = lp.Character
@@ -2335,10 +2422,20 @@ end)
 -- =========================================================
 -- LOOP PRINCIPAL
 -- =========================================================
+-- FIX: declaração antecipada (antes era usada antes de existir -> nil)
+local AtualizarLocaisEEsp
+
 local estadoFarm = "PROCURA"
 local estadoAte = 0
 local tempoInicioCaixa = 0
 local posUltimaCaixa = nil
+
+local function TempoMaxPresente()
+    if Config.QuebraRapida then
+        return Config.ModoLeve and 0.6 or 0.35
+    end
+    return 1.0
+end
 
 local function ContarPresente()
     Config.PresentesNoServerAtual = Config.PresentesNoServerAtual + 1
@@ -2430,7 +2527,8 @@ task.spawn(function()
                             tempoInicioCaixa = tick()
                         end
 
-                        if (tick() - tempoInicioCaixa) >= TEMPO_MAX_PRESENTE then
+                        local tempoMax = TempoMaxPresente()
+                        if (tick() - tempoInicioCaixa) >= tempoMax then
                             ApagarPresenteAberto(boxAlvoAtual)
                             ContarPresente()
                             boxAlvoAtual = nil
@@ -2443,7 +2541,7 @@ task.spawn(function()
                             return
                         end
 
-                        statusLbl.Text = string.format("Status: Quebrando (%.1f/%.1fs)", tick() - tempoInicioCaixa, TEMPO_MAX_PRESENTE)
+                        statusLbl.Text = string.format("Status: Quebrando (%.1f/%.1fs)", tick() - tempoInicioCaixa, tempoMax)
                     else
                         esperandoCaixaQuebrar = false
                         statusLbl.Text = "Status: Voando " .. (Config.VelocidadeTween or VELOCIDADE_PADRAO) .. " (" .. math.floor(dist) .. "m)"
@@ -2472,7 +2570,7 @@ local function LimparESP()
     end
 end
 
-local function AtualizarLocaisEEsp()
+AtualizarLocaisEEsp = function()
     local ok, err = pcall(function()
         if Config.ModoLeve then
             if next(espMap) then LimparESP() end
