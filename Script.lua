@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (fast click em rajada + gacha automático + guardar fruta nova + localizador de frutas)
+-- Auto Natal 2026 Ultimate (fast click em rajada + gacha automático + guardar fruta nova + ESP de frutas)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -13,6 +13,7 @@ local TeleportService = game:GetService("TeleportService")
 local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 
 local lp = Players.LocalPlayer or Players.PlayerAdded:Wait()
 local mouse = lp:GetMouse()
@@ -85,6 +86,7 @@ local RAIO_SPAWN_CAIXA = 38
 local TEMPO_MAX_PRESENTE = 1.2
 local LIMITE_ESP_OTIMIZADO = 70
 local HITS_POR_FRAME = 6
+local INTERVALO_FRUTAS = 0.12
 
 local minimizado = false
 local ultimoErroCompleto = ""
@@ -109,18 +111,13 @@ local partAlvoAtual = nil
 
 local indoParaFruta = nil
 local frutasConhecidas = {}
+local castandoSkill = false
+local cooldownsSkill = {Z = 0, X = 0, C = 0}
+local temposSkill = {Z = 4, X = 7, C = 10}
 
 local function CommF()
     local remotes = ReplicatedStorage:FindFirstChild("Remotes")
     return remotes and remotes:FindFirstChild("CommF_")
-end
-
-local function ClicarEm(x, y)
-    pcall(function() VirtualInputManager:SendMouseMoveEvent(x, y, game) end)
-    task.wait(0.04)
-    pcall(function() VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1) end)
-    task.wait(0.04)
-    pcall(function() VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1) end)
 end
 
 -- =========================================================
@@ -517,7 +514,7 @@ local titulo = Instance.new("TextLabel")
 titulo.Size = UDim2.new(0.80, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL FAST + FRUTAS"
+titulo.Text = "NATAL FAST + ESP FRUTA"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
@@ -843,76 +840,6 @@ btnSword.MouseButton1Click:Connect(function()
 end)
 
 -- =========================================================
--- PAINEL DE FRUTAS (UI)
--- =========================================================
-local painelFrutas = Instance.new("Frame")
-painelFrutas.Name = "PainelFrutas"
-painelFrutas.Size = UDim2.new(0, 240, 0, 220)
-painelFrutas.Position = UDim2.new(1, -256, 0.18, 0)
-painelFrutas.BackgroundColor3 = Color3.fromRGB(14, 24, 20)
-painelFrutas.BorderSizePixel = 0
-painelFrutas.Active = true
-painelFrutas.Draggable = true
-painelFrutas.ClipsDescendants = true
-painelFrutas.Parent = gui
-
-local cPainel = Instance.new("UICorner")
-cPainel.CornerRadius = UDim.new(0, 8)
-cPainel.Parent = painelFrutas
-
-local strokePainel = Instance.new("UIStroke")
-strokePainel.Color = Color3.fromRGB(45, 90, 65)
-strokePainel.Thickness = 1.5
-strokePainel.Parent = painelFrutas
-
-local tituloFrutas = Instance.new("TextLabel")
-tituloFrutas.Size = UDim2.new(0.72, 0, 0, 22)
-tituloFrutas.Position = UDim2.new(0.04, 0, 0, 0)
-tituloFrutas.BackgroundTransparency = 1
-tituloFrutas.Text = "FRUTAS NO MAPA"
-tituloFrutas.TextColor3 = Color3.fromRGB(140, 255, 175)
-tituloFrutas.Font = Enum.Font.GothamBold
-tituloFrutas.TextSize = 9
-tituloFrutas.TextXAlignment = Enum.TextXAlignment.Left
-tituloFrutas.Parent = painelFrutas
-
-local contFrutas = Instance.new("TextLabel")
-contFrutas.Size = UDim2.new(0, 40, 0, 20)
-contFrutas.Position = UDim2.new(1, -46, 0, 1)
-contFrutas.BackgroundTransparency = 1
-contFrutas.Text = "0"
-contFrutas.TextColor3 = Color3.fromRGB(120, 220, 160)
-contFrutas.Font = Enum.Font.GothamBold
-contFrutas.TextSize = 10
-contFrutas.Parent = painelFrutas
-
-local listaFrutas = Instance.new("ScrollingFrame")
-listaFrutas.Size = UDim2.new(0.94, 0, 0, 190)
-listaFrutas.Position = UDim2.new(0.03, 0, 0, 24)
-listaFrutas.BackgroundColor3 = Color3.fromRGB(10, 18, 15)
-listaFrutas.BorderSizePixel = 0
-listaFrutas.ScrollBarThickness = 4
-listaFrutas.CanvasSize = UDim2.new(0, 0, 0, 0)
-listaFrutas.AutomaticCanvasSize = Enum.AutomaticSize.Y
-listaFrutas.Parent = painelFrutas
-
-local cLf = Instance.new("UICorner")
-cLf.CornerRadius = UDim.new(0, 5)
-cLf.Parent = listaFrutas
-
-local padFrutas = Instance.new("UIPadding")
-padFrutas.PaddingTop = UDim.new(0, 4)
-padFrutas.PaddingBottom = UDim.new(0, 4)
-padFrutas.PaddingLeft = UDim.new(0, 4)
-padFrutas.PaddingRight = UDim.new(0, 4)
-padFrutas.Parent = listaFrutas
-
-local layFrutas = Instance.new("UIListLayout")
-layFrutas.Padding = UDim.new(0, 3)
-layFrutas.SortOrder = Enum.SortOrder.LayoutOrder
-layFrutas.Parent = listaFrutas
-
--- =========================================================
 -- RESPAWN
 -- =========================================================
 local function ResetarEstadoParaNovoVida()
@@ -930,6 +857,7 @@ local function ResetarEstadoParaNovoVida()
     partAlvoAtual = nil
     getgenv().IndoParaFruta = false
     indoParaFruta = nil
+    castandoSkill = false
 end
 
 lp.CharacterAdded:Connect(function(newChar)
@@ -1227,7 +1155,6 @@ local function PresenteAindaFechado(box)
     return true
 end
 
--- sinal extra de quebra (sem depender de transparência)
 local function PresenteJaQuebrou(box)
     if not box or not box.Parent then return true end
     if presentesAbertosCache[box] then return true end
@@ -1389,8 +1316,83 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- LOCALIZADOR DE FRUTAS
+-- ESP DE FRUTAS (nome, raridade, direção, distância, coordenada)
 -- =========================================================
+local RARIDADES = {
+    {"kitsune", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"dragon", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"leopard", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"yeti", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"gas", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"dough", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"venom", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"spirit", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"control", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"shadow", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"mammoth", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"rex", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"quake", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"gravity", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"paw", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"portal", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"rumble", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"blizzard", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"phoenix", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"sound", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"spider", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"buddha", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"love", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"magma", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"barrier", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"ghost", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"light", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"rubber", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"diamond", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"dark", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"sand", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"ice", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"falcon", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"flame", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"spike", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"smoke", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"bomb", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"spring", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"chop", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"spin", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"rocket", "COMUM", Color3.fromRGB(210, 210, 210)}
+}
+
+local function ObterRaridade(nome)
+    local n = string.lower(nome)
+    for _, item in ipairs(RARIDADES) do
+        if string.find(n, item[1], 1, true) then
+            return item[2], item[3]
+        end
+    end
+    return "FRUTA", Color3.fromRGB(220, 220, 220)
+end
+
+local function DirecaoFlecha(de, para)
+    local dir = Vector3.new(para.X - de.X, 0, para.Z - de.Z)
+    if dir.Magnitude < 0.05 then return "•" end
+    local cam = Workspace.CurrentCamera
+    if not cam then return "•" end
+    local look = cam.CFrame.LookVector
+    local flatLook = Vector3.new(look.X, 0, look.Z)
+    if flatLook.Magnitude < 0.05 then flatLook = Vector3.new(0, 0, -1) end
+    local cross = flatLook:Cross(dir).Y
+    local dot = flatLook:Dot(dir)
+    local ang = math.deg(math.atan2(cross, dot))
+    if ang > -22.5 and ang <= 22.5 then return "↑"
+    elseif ang > 22.5 and ang <= 67.5 then return "↖"
+    elseif ang > 67.5 and ang <= 112.5 then return "←"
+    elseif ang > 112.5 and ang <= 157.5 then return "↙"
+    elseif ang > 157.5 or ang <= -157.5 then return "↓"
+    elseif ang > -67.5 and ang <= -22.5 then return "↗"
+    elseif ang > -112.5 and ang <= -67.5 then return "→"
+    else return "↘" end
+end
+
 local function ParteDaFruta(obj)
     if not obj or not obj.Parent then return nil end
     if obj:IsA("BasePart") then return obj end
@@ -1482,7 +1484,6 @@ local function RemoverFruta(obj, motivo)
     if not info then return end
     frutasConhecidas[obj] = nil
 
-    if info.linha then pcall(function() info.linha:Destroy() end) end
     if info.bb then pcall(function() info.bb:Destroy() end) end
 
     if indoParaFruta == obj then
@@ -1494,6 +1495,42 @@ local function RemoverFruta(obj, motivo)
     end
 end
 
+local function CriarEspFruta(obj, part)
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "FrutaESP"
+    bb.Size = UDim2.new(0, 230, 0, 32)
+    bb.StudsOffset = Vector3.new(0, 3.4, 0)
+    bb.AlwaysOnTop = true
+    bb.MaxDistance = 6000
+    bb.Parent = part
+
+    local tit = Instance.new("TextLabel")
+    tit.Name = "Tit"
+    tit.Size = UDim2.new(1, 0, 0, 16)
+    tit.BackgroundTransparency = 1
+    tit.TextStrokeTransparency = 0.15
+    tit.Font = Enum.Font.GothamBold
+    tit.TextSize = 11
+    tit.Text = obj.Name
+    tit.Parent = bb
+
+    local inf = Instance.new("TextLabel")
+    inf.Name = "Inf"
+    inf.Size = UDim2.new(1, 0, 0, 14)
+    inf.Position = UDim2.new(0, 0, 0, 16)
+    inf.BackgroundTransparency = 1
+    inf.TextColor3 = Color3.fromRGB(255, 255, 255)
+    inf.TextStrokeTransparency = 0.15
+    inf.Font = Enum.Font.GothamSemibold
+    inf.TextSize = 10
+    inf.Text = "--"
+    inf.Parent = bb
+
+    return bb
+end
+
+local contadorScanFruta = 0
+
 local function AtualizarFrutas()
     local ok, err = pcall(function()
         local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
@@ -1504,87 +1541,44 @@ local function AtualizarFrutas()
             end
         end
 
-        local function avaliar(obj)
-            if frutasConhecidas[obj] then return end
-            if #frutasConhecidas >= 40 then return end
-            if not EhFruta(obj) then return end
+        contadorScanFruta = contadorScanFruta + 1
+        if contadorScanFruta % 3 == 0 or #frutasConhecidas == 0 then
+            local function avaliar(obj)
+                if frutasConhecidas[obj] then return end
+                if #frutasConhecidas >= 40 then return end
+                if not EhFruta(obj) then return end
+                local part = ParteDaFruta(obj)
+                if not part then return end
 
-            local part = ParteDaFruta(obj)
-            if not part then return end
+                frutasConhecidas[obj] = {part = part, bb = CriarEspFruta(obj, part)}
+            end
 
-            local bb = Instance.new("BillboardGui")
-            bb.Name = "FrutaESP"
-            bb.Size = UDim2.new(0, 140, 0, 20)
-            bb.StudsOffset = Vector3.new(0, 3, 0)
-            bb.AlwaysOnTop = true
-            bb.Parent = part
-
-            local lbl = Instance.new("TextLabel")
-            lbl.Name = "Txt"
-            lbl.Size = UDim2.new(1, 0, 1, 0)
-            lbl.BackgroundTransparency = 1
-            lbl.TextColor3 = Color3.fromRGB(120, 240, 255)
-            lbl.TextStrokeTransparency = 0.2
-            lbl.Font = Enum.Font.GothamBold
-            lbl.TextSize = 11
-            lbl.Text = obj.Name
-            lbl.Parent = bb
-
-            local linha = Instance.new("TextButton")
-            linha.Size = UDim2.new(1, 0, 0, 22)
-            linha.BackgroundColor3 = Color3.fromRGB(26, 44, 36)
-            linha.TextColor3 = Color3.fromRGB(150, 255, 180)
-            linha.Font = Enum.Font.GothamSemibold
-            linha.TextSize = 9
-            linha.TextXAlignment = Enum.TextXAlignment.Left
-            linha.TextTruncate = Enum.TextTruncate.AtEnd
-            linha.Text = "  " .. obj.Name
-            linha.Parent = listaFrutas
-
-            local cLinha = Instance.new("UICorner")
-            cLinha.CornerRadius = UDim.new(0, 4)
-            cLinha.Parent = linha
-
-            linha.MouseButton1Click:Connect(function()
-                VoarAteFruta(obj)
-            end)
-
-            frutasConhecidas[obj] = {part = part, linha = linha, bb = bb}
-        end
-
-        local pastaFrutas = Workspace:FindFirstChild("Fruits") or Workspace:FindFirstChild("Fruit")
-        if pastaFrutas then
-            for _, c in ipairs(pastaFrutas:GetChildren()) do
+            local pastaFrutas = Workspace:FindFirstChild("Fruits") or Workspace:FindFirstChild("Fruit")
+            if pastaFrutas then
+                for _, c in ipairs(pastaFrutas:GetChildren()) do
+                    avaliar(c)
+                end
+            end
+            for _, c in ipairs(Workspace:GetChildren()) do
                 avaliar(c)
             end
-        end
-        for _, c in ipairs(Workspace:GetChildren()) do
-            avaliar(c)
         end
 
         for obj, info in pairs(frutasConhecidas) do
             local part = info.part
-            if part and part.Parent then
+            if part and part.Parent and info.bb and info.bb.Parent then
                 local pos = part.Position
                 local d = hrp and math.floor((hrp.Position - pos).Magnitude) or 0
-                local cx, cy, cz = math.floor(pos.X), math.floor(pos.Y), math.floor(pos.Z)
-                info.linha.Text = "  " .. obj.Name .. "  (" .. cx .. ", " .. cy .. ", " .. cz .. ")"
-                info.bb.Txt.Text = obj.Name .. " [" .. d .. "m] (" .. cx .. ", " .. cy .. ", " .. cz .. ")"
-                if indoParaFruta == obj then
-                    info.linha.BackgroundColor3 = Color3.fromRGB(40, 90, 150)
-                    info.bb.Txt.TextColor3 = Color3.fromRGB(255, 215, 90)
-                else
-                    info.linha.BackgroundColor3 = Color3.fromRGB(26, 44, 36)
-                    info.bb.Txt.TextColor3 = Color3.fromRGB(120, 240, 255)
-                end
+                local rar, cor = ObterRaridade(obj.Name)
+                local alvoAtual = (indoParaFruta == obj)
+
+                info.bb.Tit.Text = obj.Name .. "  [" .. rar .. "]"
+                info.bb.Tit.TextColor3 = alvoAtual and Color3.fromRGB(255, 230, 120) or cor
+                info.bb.Inf.Text = DirecaoFlecha(hrp and hrp.Position or pos, pos)
+                    .. " " .. d .. "m  ("
+                    .. math.floor(pos.X) .. ", " .. math.floor(pos.Y) .. ", " .. math.floor(pos.Z) .. ")"
             end
         end
-
-        local total = 0
-        for _ in pairs(frutasConhecidas) do
-            total = total + 1
-        end
-        contFrutas.Text = tostring(total)
     end)
     if not ok then
         DisparaAlertaErro("AtualizarFrutas", err)
@@ -1593,8 +1587,39 @@ end
 
 task.spawn(function()
     while true do
-        task.wait(0.25)
+        task.wait(INTERVALO_FRUTAS)
         AtualizarFrutas()
+    end
+end)
+
+-- G = ir na fruta mais próxima / G de novo volta pro farm
+UserInputService.InputBegan:Connect(function(input, processado)
+    if processado then return end
+    if input.KeyCode ~= Enum.KeyCode.G then return end
+
+    if getgenv().IndoParaFruta then
+        getgenv().IndoParaFruta = false
+        indoParaFruta = nil
+        statusLbl.Text = "Status: Retomando farm"
+        return
+    end
+
+    local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local melhor, menor = nil, math.huge
+    for obj, info in pairs(frutasConhecidas) do
+        if info.part and info.part.Parent then
+            local d = (info.part.Position - hrp.Position).Magnitude
+            if d < menor then
+                menor = d
+                melhor = obj
+            end
+        end
+    end
+
+    if melhor then
+        VoarAteFruta(melhor)
     end
 end)
 
@@ -1724,7 +1749,7 @@ local function AutoHakiEArma()
 end
 
 -- =========================================================
--- SKILLS (mira na pilha + hit em todos)
+-- SKILLS COM COOLDOWN (não atropela o clique)
 -- =========================================================
 local function AcionarSkillCompleta(letra, keyCode, posAlvo)
     local cam = Workspace.CurrentCamera
@@ -1797,15 +1822,14 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
     local tool = char and char:FindFirstChildOfClass("Tool")
 
     if not hrp or not hum or hum.Health <= 0 or not tool or tool.ToolTip ~= getgenv().ArmaNatal or #listaNPCs == 0 then
-        alvoMouseCFrame = nil
-        alvoMousePart = nil
-        return
+        return false
     end
 
     local refHrp = listaNPCs[1]:FindFirstChild("HumanoidRootPart")
-    if not refHrp then return end
+    if not refHrp then return false end
 
     local centro = cframeGrupoTravado or refHrp.CFrame
+    local usouAlguma = false
 
     local listaSkills = {
         {letra = "Z", code = Enum.KeyCode.Z},
@@ -1815,6 +1839,7 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
 
     for _, sk in ipairs(listaSkills) do
         if not getgenv().AutoNatalAtivo or hum.Health <= 0 then break end
+        if tick() < (cooldownsSkill[sk.letra] or 0) then continue end
 
         local vivosAgora = ObterApenasNPCsDaMinhaCaixa()
         if #vivosAgora == 0 then break end
@@ -1828,13 +1853,20 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
         cframeFlutuarTrava = CFrame.lookAt(hrp.Position, baseAlvo.Position)
         hrp.CFrame = cframeFlutuarTrava
 
+        cooldownsSkill[sk.letra] = tick() + (temposSkill[sk.letra] or 6)
+        usouAlguma = true
+        castandoSkill = true
+
         AcionarSkillCompleta(sk.letra, sk.code, baseAlvo.Position)
         DispararHitEmTodos()
-        task.wait(0.14)
+
+        castandoSkill = false
+        task.wait(0.12)
     end
 
     alvoMouseCFrame = nil
     alvoMousePart = nil
+    return usouAlguma
 end
 
 task.spawn(function()
@@ -1859,7 +1891,7 @@ task.spawn(function()
             if not ok then
                 DisparaAlertaErro("AutoSkillsMouse", err)
             end
-            task.wait(0.2)
+            task.wait(0.35)
         else
             alvoMouseCFrame = nil
             alvoMousePart = nil
@@ -1869,12 +1901,12 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- FAST CLICK EM RAJADA (6 hits por frame, continua no voo da fruta)
+-- FAST CLICK EM RAJADA (6 hits por frame, pausa só no cast)
 -- =========================================================
 task.spawn(function()
     local ciclo = 0
     while true do
-        if getgenv().AutoNatalAtivo and not getgenv().GirandoGacha then
+        if getgenv().AutoNatalAtivo and not getgenv().GirandoGacha and not castandoSkill then
             ciclo = ciclo + 1
             local ok, err = pcall(function()
                 local char = lp.Character
@@ -1944,7 +1976,7 @@ task.spawn(function()
             end
             task.wait()
         else
-            task.wait(0.04)
+            task.wait(0.02)
         end
     end
 end)
@@ -2006,9 +2038,8 @@ task.spawn(function()
 
             AutoHakiEArma()
 
-            -- voando até a fruta: só o deslocamento para, clique e acerto seguem
             if getgenv().IndoParaFruta then
-                statusLbl.Text = "Status: Indo até a fruta..."
+                statusLbl.Text = "Status: Indo até a fruta (G volta)"
                 local listaF = ObterApenasNPCsDaMinhaCaixa()
                 if #listaF > 0 then
                     AplicarBringMobEStunReal(listaF)
@@ -2037,7 +2068,6 @@ task.spawn(function()
                 atualizarContadorUI()
                 SalvarConfiguracaoDelta()
 
-                -- emenda já na próxima caixa
                 boxAlvoAtual, partAlvoAtual = PegarPresenteMaisProximo()
 
                 AtualizarLocaisEEsp()
