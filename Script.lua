@@ -513,7 +513,7 @@ local titulo = Instance.new("TextLabel")
 titulo.Size = UDim2.new(0.80, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL 2.2s + GACHA"
+titulo.Text = "NATAL 1.5s + GACHA"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
@@ -1793,7 +1793,7 @@ task.spawn(function()
 
                     cframeFlutuarTrava = CFrame.lookAt(posFlutuarPresente, partAlvoAtual.Position)
                     hrp.CFrame = cframeFlutuarTrava
-                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 2.2s)"
+                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 1.5s)"
                 else
                     esperandoCaixaQuebrar = false
                     statusLbl.Text = "Status: Voando 214 (" .. math.floor(dist) .. "m)"
