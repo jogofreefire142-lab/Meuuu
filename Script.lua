@@ -85,7 +85,7 @@ local ALTURA_EM_CIMA_NPC = 15
 local RAIO_SPAWN_CAIXA = 38
 local TEMPO_MAX_PRESENTE = 1.2
 local LIMITE_ESP_OTIMIZADO = 70
-local HITS_POR_FRAME = 6
+local HITS_POR_FRAME = 10
 local INTERVALO_FRUTAS = 0.12
 
 local minimizado = false
@@ -1749,7 +1749,7 @@ local function AutoHakiEArma()
 end
 
 -- =========================================================
--- SKILLS COM COOLDOWN (não atropela o clique)
+-- SKILLS COM COOLDOWN (clique continua durante o cast)
 -- =========================================================
 local function AcionarSkillCompleta(letra, keyCode, posAlvo)
     local cam = Workspace.CurrentCamera
@@ -1861,7 +1861,7 @@ local function UsarSkillsComMouseNosNPCs(listaNPCs)
         DispararHitEmTodos()
 
         castandoSkill = false
-        task.wait(0.12)
+        task.wait(0.1)
     end
 
     alvoMouseCFrame = nil
@@ -1891,7 +1891,7 @@ task.spawn(function()
             if not ok then
                 DisparaAlertaErro("AutoSkillsMouse", err)
             end
-            task.wait(0.35)
+            task.wait(0.3)
         else
             alvoMouseCFrame = nil
             alvoMousePart = nil
@@ -1901,12 +1901,12 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- FAST CLICK EM RAJADA (6 hits por frame, pausa só no cast)
+-- FAST CLICK EM RAJADA (10 hits por frame, NÃO para no skill)
 -- =========================================================
 task.spawn(function()
     local ciclo = 0
     while true do
-        if getgenv().AutoNatalAtivo and not getgenv().GirandoGacha and not castandoSkill then
+        if getgenv().AutoNatalAtivo and not getgenv().GirandoGacha then
             ciclo = ciclo + 1
             local ok, err = pcall(function()
                 local char = lp.Character
@@ -1976,7 +1976,7 @@ task.spawn(function()
             end
             task.wait()
         else
-            task.wait(0.02)
+            task.wait(0.04)
         end
     end
 end)
