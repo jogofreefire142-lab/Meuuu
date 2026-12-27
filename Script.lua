@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate v2 (farm de presentes + fast attack de longe + voo suave)
+-- Auto Natal 2026 Ultimate v3 (busca por índice + voo rápido + quebra rápida + abate imediato)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -107,7 +107,7 @@ end
 local PASTA_GUI = PastaGui()
 
 -- =========================================================
--- INSTANCIA UNICA + GERACAO
+-- INSTÂNCIA ÚNICA + GERAÇÃO
 -- =========================================================
 getgenv().AutoNatalGeracao = (getgenv().AutoNatalGeracao or 0) + 1
 local MINHA_GERACAO = getgenv().AutoNatalGeracao
@@ -130,16 +130,18 @@ getgenv().AutoNatalInstancia = true
 local PASTA_DELTA = "AutoNatal2026_Config"
 local ARQUIVO_CONFIG = PASTA_DELTA .. "/config.json"
 
-local VELOCIDADES_TWEEN = {180, 240, 300, 380}
-local VELOCIDADE_PADRAO = 240
+local VELOCIDADES_TWEEN = {240, 300, 360, 440}
+local VELOCIDADE_PADRAO = 300
 
 local MODOS_CLICK = {
-    LENTO  = {delay = 0.25,  hits = 1, cliques = 1, nome = "LENTO"},
-    NORMAL = {delay = 0.09,  hits = 1, cliques = 2, nome = "NORMAL"},
-    RAPIDO = {delay = 0.035, hits = 2, cliques = 3, nome = "RÁPIDO"},
-    MAXIMO = {delay = 0.00,  hits = 4, cliques = 5, nome = "MÁXIMO"}
+    LENTO  = {nome = "LENTO"},
+    NORMAL = {nome = "NORMAL"},
+    RAPIDO = {nome = "RÁPIDO"},
+    MAXIMO = {nome = "MÁXIMO"}
 }
 local ORDEM_CLICK = {"LENTO", "NORMAL", "RAPIDO", "MAXIMO"}
+local FRAMES_MODO = {LENTO = 5, NORMAL = 2, RAPIDO = 1, MAXIMO = 1}
+local HITS_MODO = {LENTO = 1, NORMAL = 1, RAPIDO = 2, MAXIMO = 4}
 
 local CAMPOS_SALVAR = {"ArmaNatal", "SkillModo", "OtimizarJogo", "ModoLeve", "FaceClick", "ModoClick", "FaceClickRaio", "VelocidadeTween"}
 
@@ -215,26 +217,31 @@ getgenv().AutoNatalAtivo = false
 getgenv().ArmaNatal = Config.ArmaNatal
 getgenv().ModoViagem = false
 
+-- =========================================================
+-- CONSTANTES DE DESEMPENHO
+-- =========================================================
 local ALTURA_EM_CIMA_PRESENTE = 4.5
 local ALTURA_EM_CIMA_NPC = 13
-local RAIO_SPAWN_CAIXA = 40
-local TEMPO_MAX_PRESENTE = 1.1
+local RAIO_SPAWN_CAIXA = 45
+local TEMPO_MAX_PRESENTE = 1.0
 local TEMPO_ESPERA_NPC = 1.2
 local LIMITE_ESP_OTIMIZADO = 40
-local HITS_POR_FRAME = 2
 local DIST_CHEGADA_NATAL = 7
 local SIM_RADIUS = 1000
 local DIST_MAX_CLIQUE = 400
 local MAX_ALVOS_CLIQUE = 32
 local TAMANHO_HITBOX = Vector3.new(20, 20, 20)
+local TAMANHO_HITBOX_ANDANDO = Vector3.new(10, 10, 10)
 local VALIDADE_CACHE_ALVOS = 0.2
 local INCLINACAO_MAX = math.rad(38)
 local VOO_ACEL = 12.0
 local VOO_CURVA = 9.0
-local VOO_FREIO = 300
+local VOO_FREIO = 320
 local VOO_PARADA = 1.5
 local INTERVALO_VARREDURA = 1.0
 local INTERVALO_VARREDURA_TOTAL = 2.0
+local RAIO_CLIQUE_CAIXA = 40
+local RAIO_MUNDO_FARM = 50
 
 local minimizado = false
 local ultimoErroCompleto = ""
@@ -243,6 +250,7 @@ local horaInicioRejoin = 0
 
 local presentesAbertosCache = setmetatable({}, {__mode = "k"})
 local indiceCaixas = {}
+local cacheClickaveis = setmetatable({}, {__mode = "k"})
 local ultimaVarreduraTotal = 0
 local npcsDaMinhaCaixa = setmetatable({}, {__mode = "k"})
 local esperandoCaixaQuebrar = false
@@ -260,6 +268,8 @@ local cframeGrupoTravado = nil
 
 local cacheAlvos = {}
 local cacheHoraAlvos = 0
+local extrasBuffer = {}
+local frameClick = 0
 
 local vooDestino = nil
 local vooOlhar = nil
@@ -388,7 +398,9 @@ task.spawn(function()
         if getgenv().AutoNatalAtivo or getgenv().ModoViagem then
             pcall(function()
                 local commF = CommF()
-                if commF then commF:InvokeServer("Buso") end
+                if commF then
+                    commF:InvokeServer("Buso")
+                end
             end)
             task.wait(math.random(1200, 2600) / 1000)
         end
@@ -403,7 +415,7 @@ task.spawn(function()
             local hrp = char and char:FindFirstChild("HumanoidRootPart")
             local hum = char and char:FindFirstChildOfClass("Humanoid")
             if hrp and hrp.Parent and hum and hum.Health > 0 then
-                if hrp.AssemblyLinearVelocity.Magnitude > 700 then
+                if hrp.AssemblyLinearVelocity.Magnitude > 800 then
                     hrp.AssemblyLinearVelocity = Vector3.zero
                 end
                 if hum.WalkSpeed ~= 16 then
@@ -438,12 +450,10 @@ pcall(function()
         oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
             local method = getnamecallmethod()
             local totalArgs = select("#", ...)
-            if totalArgs > 0 and not checkcaller() and alvoMouseCFrame then
+            if totalArgs > 0 and not checkcaller() and alvoMouseCFrame and self ~= CommRemote then
                 local primeiro = ...
                 local tipo = typeof(primeiro)
-                if (method == "InvokeServer" or method == "FireServer")
-                    and (tipo == "Vector3" or tipo == "CFrame")
-                    and self ~= CommRemote then
+                if (method == "InvokeServer" or method == "FireServer") and (tipo == "Vector3" or tipo == "CFrame") then
                     local args = table.pack(...)
                     if tipo == "Vector3" then
                         args[1] = alvoMouseCFrame.Position
@@ -459,7 +469,7 @@ pcall(function()
 end)
 
 -- =========================================================
--- OTIMIZACAO
+-- OTIMIZAÇÃO
 -- =========================================================
 local otimizacaoAtiva = false
 local guardado = setmetatable({}, {__mode = "k"})
@@ -524,7 +534,9 @@ local function RestaurarTudo()
     for inst, props in pairs(guardado) do
         if inst then
             for prop, dados in pairs(props) do
-                pcall(function() inst[prop] = dados.valor end)
+                pcall(function()
+                    inst[prop] = dados.valor
+                end)
             end
         end
     end
@@ -544,12 +556,14 @@ local function AplicarOtimizacao()
             Efeitos = {},
             Terreno = {}
         }
+
         for _, eff in ipairs(Lighting:GetChildren()) do
             if eff:IsA("PostEffect") then
                 luzGuardada.Efeitos[eff] = eff.Enabled
                 eff.Enabled = false
             end
         end
+
         settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
         Lighting.GlobalShadows = false
         Lighting.FogEnd = 9e9
@@ -576,8 +590,11 @@ local function AplicarOtimizacao()
 
     if conexaoOtimizacao then
         conexaoOtimizacao:Disconnect()
+        conexaoOtimizacao = nil
     end
-    conexaoOtimizacao = Workspace.DescendantAdded:Connect(OtimizarObjeto)
+    conexaoOtimizacao = Workspace.DescendantAdded:Connect(function(desc)
+        OtimizarObjeto(desc)
+    end)
 end
 
 local function RemoverOtimizacao()
@@ -598,7 +615,9 @@ local function RemoverOtimizacao()
             Lighting.FogEnd = luzGuardada.FogEnd
             Lighting.Brightness = luzGuardada.Brilho
             for eff, estado in pairs(luzGuardada.Efeitos) do
-                if eff and eff.Parent then eff.Enabled = estado end
+                if eff and eff.Parent then
+                    eff.Enabled = estado
+                end
             end
             local terreno = Workspace:FindFirstChildOfClass("Terrain")
             if terreno then
@@ -626,7 +645,7 @@ gui.DisplayOrder = 100
 gui.Parent = PASTA_GUI
 
 local LARGURA = EH_MOBILE and 268 or 240
-local ALTURA_BASE = 358
+local ALTURA_BASE = 336
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, LARGURA, 0, ALTURA_BASE)
@@ -651,7 +670,7 @@ local titulo = Instance.new("TextLabel")
 titulo.Size = UDim2.new(0.80, 0, 0, 24)
 titulo.Position = UDim2.new(0.05, 0, 0, 0)
 titulo.BackgroundTransparency = 1
-titulo.Text = "NATAL 2026 — AUTO FARM v2"
+titulo.Text = "NATAL 2026 — AUTO FARM v3"
 titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
 titulo.Font = Enum.Font.GothamBold
 titulo.TextSize = 9
@@ -801,7 +820,7 @@ btnFaceClick.BackgroundColor3 = Config.FaceClick and Color3.fromRGB(225, 130, 35
 btnFaceClick.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnFaceClick.Font = Enum.Font.GothamBold
 btnFaceClick.TextSize = 9
-btnFaceClick.Text = Config.FaceClick and "FAST ATTACK: ON" or "FAST ATTACK: OFF"
+btnFaceClick.Text = Config.FaceClick and "CLICK LIVRE: ON" or "CLICK LIVRE: OFF"
 btnFaceClick.Parent = frame
 
 local cFC = Instance.new("UICorner")
@@ -851,7 +870,6 @@ for i, chave in ipairs(ORDEM_CLICK) do
     b.MouseButton1Click:Connect(function()
         Config.ModoClick = chave
         AtualizarBotoesModo()
-        cacheAlvos = {}
         cacheHoraAlvos = 0
         SalvarConfiguracaoDelta()
     end)
@@ -936,13 +954,12 @@ diagLbl.Text = "Arma: -- | Alvos: --"
 diagLbl.Parent = frame
 
 local contLbl = Instance.new("TextLabel")
-contLbl.Size = UDim2.new(0.92, 0, 0, 26)
+contLbl.Size = UDim2.new(0.92, 0, 0, 14)
 contLbl.Position = UDim2.new(0.04, 0, 0, 316)
 contLbl.BackgroundTransparency = 1
 contLbl.TextColor3 = Color3.fromRGB(190, 195, 210)
 contLbl.Font = Enum.Font.Gotham
 contLbl.TextSize = 8
-contLbl.TextWrapped = true
 contLbl.Text = ""
 contLbl.Parent = frame
 
@@ -968,6 +985,7 @@ end)
 
 btnOtimizar.MouseButton1Click:Connect(function()
     Config.OtimizarJogo = not Config.OtimizarJogo
+
     if Config.OtimizarJogo then
         AplicarOtimizacao()
         btnOtimizar.Text = "Otimizar: ON (Farm Leve)"
@@ -977,6 +995,7 @@ btnOtimizar.MouseButton1Click:Connect(function()
         btnOtimizar.Text = "Otimizar: OFF"
         btnOtimizar.BackgroundColor3 = Color3.fromRGB(45, 48, 58)
     end
+
     SalvarConfiguracaoDelta()
 end)
 
@@ -996,7 +1015,6 @@ btnAlcance.MouseButton1Click:Connect(function()
     end
     Config.FaceClickRaio = proximo
     btnAlcance.Text = "ALCANCE: " .. proximo .. "m"
-    cacheAlvos = {}
     cacheHoraAlvos = 0
     SalvarConfiguracaoDelta()
 end)
@@ -1143,6 +1161,13 @@ end)
 -- =========================================================
 -- HITBOX
 -- =========================================================
+local function TamanhoHitboxAtual()
+    if getgenv().AutoNatalAtivo or getgenv().ModoViagem then
+        return TAMANHO_HITBOX
+    end
+    return TAMANHO_HITBOX_ANDANDO
+end
+
 local function AplicarHitboxGrande()
     local char = lp.Character
     if not char or not char.Parent then return end
@@ -1152,18 +1177,27 @@ local function AplicarHitboxGrande()
     if not hitboxOriginal then
         hitboxOriginal = {size = hrp.Size, collide = hrp.CanCollide}
     end
-    if hrp.Size ~= TAMANHO_HITBOX then
-        pcall(function() hrp.Size = TAMANHO_HITBOX end)
+
+    local alvo = TamanhoHitboxAtual()
+    if hrp.Size ~= alvo then
+        pcall(function()
+            hrp.Size = alvo
+        end)
     end
 end
 
 local function RestaurarHitbox()
     local char = lp.Character
     local hrp = char and char.Parent and char:FindFirstChild("HumanoidRootPart")
-    if hrp and hrp.Parent and hitboxOriginal then
+
+    if hrp and hrp.Parent then
+        if hitboxOriginal then
+            pcall(function()
+                hrp.Size = hitboxOriginal.size
+            end)
+        end
         pcall(function()
-            hrp.Size = hitboxOriginal.size
-            hrp.CanCollide = hitboxOriginal.collide
+            hrp.CanCollide = true
         end)
     end
     hitboxOriginal = nil
@@ -1255,24 +1289,30 @@ lp.CharacterAdded:Connect(function(newChar)
         if getgenv().AutoNatalAtivo and Vivo() then
             pcall(function()
                 local commF = CommF()
-                if commF then commF:InvokeServer("Buso") end
+                if commF then
+                    commF:InvokeServer("Buso")
+                end
             end)
         end
     end
 end)
 
 -- =========================================================
--- INDICE DE PRESENTES (rapido, sem varredura pesada)
+-- ÍNDICE DE PRESENTES
 -- =========================================================
 local function ObterBasePartReal(obj)
     if not obj then return nil end
-    if obj:IsA("BasePart") then return obj end
+    if obj:IsA("BasePart") then
+        return obj
+    end
     if obj:IsA("Model") then
         if obj.PrimaryPart and obj.PrimaryPart:IsA("BasePart") then
             return obj.PrimaryPart
         end
         for _, desc in obj:GetDescendants() do
-            if desc:IsA("BasePart") then return desc end
+            if desc:IsA("BasePart") then
+                return desc
+            end
         end
     end
     return nil
@@ -1282,7 +1322,7 @@ local function EhCaixa(obj)
     if not obj then return false end
     if obj.Name == "ChristmasGiftBox" then return true end
     local n = string.lower(obj.Name)
-    if n:find("giftbox") or n:find("giftbox") then return true end
+    if n:find("giftbox") then return true end
     return false
 end
 
@@ -1312,7 +1352,7 @@ local function VarrerCaixas(forcar)
     ultimaVarreduraTotal = agora
 
     local pastaExiste = false
-    for _, nome in ipairs({"ChristmasGiftBoxes", "GiftBoxes", "ChristmasGiftBox"}) do
+    for _, nome in ipairs({"ChristmasGiftBoxes", "GiftBoxes"}) do
         local pasta = Workspace:FindFirstChild(nome)
         if pasta then
             pastaExiste = true
@@ -1334,6 +1374,7 @@ end
 local function PresenteAindaFechado(box)
     if not box or not box.Parent then return false end
     if presentesAbertosCache[box] then return false end
+    if not EhCaixa(box) then return false end
 
     if box:GetAttribute("Opened") == true or box:GetAttribute("Broken") == true then
         presentesAbertosCache[box] = true
@@ -1345,17 +1386,13 @@ local function PresenteAindaFechado(box)
         presentesAbertosCache[box] = true
         return false
     end
-    local hpVal = box:FindFirstChild("Health") or box:FindFirstChild("Hp")
-    if hpVal and hpVal:IsA("ValueBase") and type(hpVal.Value) == "number" and hpVal.Value <= 0 then
-        presentesAbertosCache[box] = true
-        return false
-    end
 
     local part = indiceCaixas[box]
     if part and not part.Parent then
         presentesAbertosCache[box] = true
         return false
     end
+
     return true
 end
 
@@ -1410,7 +1447,6 @@ local function PegarPresenteMaisProximo()
     return maisPerto, partMaisPerto
 end
 
--- hooks de pasta (registro instantaneo)
 task.spawn(function()
     while Vivo() do
         for _, nome in ipairs({"ChristmasGiftBoxes", "GiftBoxes"}) do
@@ -1470,7 +1506,7 @@ local function TentarCapturarSpawnDaCaixa(npc)
     if not npc or not npc:IsA("Model") or npc == lp.Character then return end
     if npcsDaMinhaCaixa[npc] then return end
 
-    local janelaValida = esperandoCaixaQuebrar or (posCaixaQuebrada ~= nil and (tick() - horaCaixaQuebrada) <= 5.0)
+    local janelaValida = esperandoCaixaQuebrar or (posCaixaQuebrada ~= nil and (tick() - horaCaixaQuebrada) <= 6.0)
     if not janelaValida then return end
 
     local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
@@ -1494,7 +1530,9 @@ task.spawn(function()
         local enemies = Workspace:FindFirstChild("Enemies")
         if enemies then
             local connAdd = enemies.ChildAdded:Connect(function(child)
-                task.spawn(function() TentarCapturarSpawnDaCaixa(child) end)
+                task.spawn(function()
+                    TentarCapturarSpawnDaCaixa(child)
+                end)
             end)
             local connRem = enemies.ChildRemoved:Connect(function(child)
                 if npcsDaMinhaCaixa[child] then
@@ -1514,7 +1552,9 @@ end)
 
 pcall(function()
     Workspace.ChildAdded:Connect(function(child)
-        task.spawn(function() TentarCapturarSpawnDaCaixa(child) end)
+        task.spawn(function()
+            TentarCapturarSpawnDaCaixa(child)
+        end)
     end)
 end)
 
@@ -1533,7 +1573,7 @@ local function ObterApenasNPCsDaMinhaCaixa()
 end
 
 -- =========================================================
--- SESSAO
+-- SESSÃO
 -- =========================================================
 local SessaoID = nil
 
@@ -1560,7 +1600,51 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- BRING MOB (com cache de trava)
+-- HIT NA PILHA
+-- =========================================================
+local indiceRotacaoHit = 1
+
+local function DispararHitEmTodos()
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum or hum.Health <= 0 then return end
+
+    local regAttack, regHit = ObterRemotes()
+    if not regAttack or not regHit then return end
+
+    local lista = ObterApenasNPCsDaMinhaCaixa()
+    if #lista == 0 then return end
+
+    if indiceRotacaoHit > #lista then indiceRotacaoHit = 1 end
+    local primeiro = lista[indiceRotacaoHit]
+    indiceRotacaoHit = indiceRotacaoHit + 1
+    if indiceRotacaoHit > #lista then indiceRotacaoHit = 1 end
+
+    local primeiroHrp = primeiro and primeiro:FindFirstChild("HumanoidRootPart")
+    if not primeiroHrp then return end
+
+    local extras = {}
+    for _, npc in ipairs(lista) do
+        if npc ~= primeiro then
+            local h = npc:FindFirstChild("HumanoidRootPart")
+            if h then
+                extras[#extras + 1] = {npc, h}
+            end
+        end
+    end
+
+    local sessao = ObterSessaoID()
+    regAttack:FireServer(0.5)
+    if sessao then
+        regHit:FireServer(primeiroHrp, extras, nil, sessao)
+    else
+        regHit:FireServer(primeiroHrp, extras)
+    end
+end
+
+-- =========================================================
+-- BRING MOB
 -- =========================================================
 local function AplicarBringMobEStunReal(listaNPCs)
     if #listaNPCs == 0 then
@@ -1574,6 +1658,7 @@ local function AplicarBringMobEStunReal(listaNPCs)
             cframeGrupoTravado = CFrame.new(baseHrp.Position)
         end
     end
+
     if not cframeGrupoTravado then return end
 
     DefinirRadius(SIM_RADIUS)
@@ -1610,6 +1695,15 @@ local function AplicarBringMobEStunReal(listaNPCs)
                 end
                 bp.Position = cframeGrupoTravado.Position
 
+                local bv = nHrp:FindFirstChild("NatalMobLockBV")
+                if not bv then
+                    bv = Instance.new("BodyVelocity")
+                    bv.Name = "NatalMobLockBV"
+                    bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+                    bv.Velocity = Vector3.zero
+                    bv.Parent = nHrp
+                end
+
                 nHrp.CFrame = cframeGrupoTravado
             end)
         end
@@ -1630,105 +1724,7 @@ RunService.Stepped:Connect(function()
 end)
 
 -- =========================================================
--- ESP
--- =========================================================
-local function LimparESP()
-    for obj, bb in pairs(espMap) do
-        if bb then pcall(function() bb:Destroy() end) end
-        espMap[obj] = nil
-    end
-end
-
-local function AtualizarLocaisEEsp()
-    local ok, err = pcall(function()
-        if Config.ModoLeve then
-            if next(espMap) then LimparESP() end
-        end
-
-        local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
-
-        for obj, bb in pairs(espMap) do
-            if not obj.Parent or not PresenteAindaFechado(obj) then
-                ApagarPresenteAberto(obj)
-            end
-        end
-
-        local npcsVivos = ObterApenasNPCsDaMinhaCaixa()
-        if not getgenv().AutoNatalAtivo then return end
-
-        local lista = ColetarPresentesFechados()
-        if ultimoErroCompleto == "" then
-            diagLbl.Text = "Mapa: " .. #lista .. " Pres. | Alvos: " .. #npcsVivos
-        end
-
-        if Config.ModoLeve then return end
-
-        local itens = {}
-        for _, box in ipairs(lista) do
-            local part = indiceCaixas[box]
-            if part and part.Parent then
-                local d = hrp and (hrp.Position - part.Position).Magnitude or 0
-                table.insert(itens, {box = box, part = part, dist = d})
-            end
-        end
-
-        if Config.OtimizarJogo and #itens > LIMITE_ESP_OTIMIZADO then
-            table.sort(itens, function(a, b) return a.dist < b.dist end)
-            for i = #itens, LIMITE_ESP_OTIMIZADO + 1, -1 do
-                local sobra = itens[i]
-                if espMap[sobra.box] then
-                    pcall(function() espMap[sobra.box]:Destroy() end)
-                    espMap[sobra.box] = nil
-                end
-                itens[i] = nil
-            end
-        end
-
-        for _, item in ipairs(itens) do
-            local box, part = item.box, item.part
-            if not espMap[box] then
-                local bb = Instance.new("BillboardGui")
-                bb.Name = "PresenteESP"
-                bb.Size = UDim2.new(0, 105, 0, 20)
-                bb.StudsOffset = Vector3.new(0, 3, 0)
-                bb.AlwaysOnTop = true
-                bb.Parent = part
-
-                local lbl = Instance.new("TextLabel")
-                lbl.Name = "Dist"
-                lbl.Size = UDim2.new(1, 0, 1, 0)
-                lbl.BackgroundTransparency = 1
-                lbl.TextColor3 = Color3.fromRGB(0, 255, 130)
-                lbl.TextStrokeTransparency = 0.2
-                lbl.Font = Enum.Font.GothamBold
-                lbl.TextSize = 11
-                lbl.Text = "PRESENTE"
-                lbl.Parent = bb
-
-                espMap[box] = bb
-            end
-            local bb = espMap[box]
-            local lbl = bb and bb:FindFirstChild("Dist")
-            if lbl and hrp then
-                lbl.Text = "[" .. math.floor((hrp.Position - part.Position).Magnitude) .. "m]"
-            end
-        end
-    end)
-    if not ok then
-        DisparaAlertaErro("AtualizarESP", err)
-    end
-end
-
-task.spawn(function()
-    while true do
-        task.wait(IntervaloESP())
-        if not Vivo() then return end
-        AtualizarLocaisEEsp()
-    end
-end)
-
--- =========================================================
--- VOO SUAVE (frenagem por aproximacao, sem BodyVelocity)
+-- VOO
 -- =========================================================
 local function VoarPara(destino, olhar)
     if not destino then return end
@@ -1750,7 +1746,6 @@ local function CFrameUpright(pos, dir)
 end
 
 local function ProcessarVoo(hrp, dt)
-    if not vooDestino then return end
     local paraAlvo = vooDestino - hrp.Position
     local dist = paraAlvo.Magnitude
 
@@ -1785,9 +1780,11 @@ local function ProcessarVoo(hrp, dt)
     vooVel = vooVel + (velAlvo - vooVel) * math.clamp(dt * VOO_ACEL, 0, 1)
     if vooVel > velMax then vooVel = velMax end
 
-    if vooVel > 120 then vooBob = vooBob + dt * 5 end
-    local bob = (vooVel > 120) and 0 or (math.sin(vooBob) * 0.18)
+    if vooVel > 120 then
+        vooBob = vooBob + dt * 5
+    end
 
+    local bob = (vooVel > 120) and 0 or (math.sin(vooBob) * 0.18)
     local passo = math.min(vooVel * dt, dist)
     local novaPos = hrp.Position + vooDirecao * passo + Vector3.new(0, bob, 0)
 
@@ -1799,6 +1796,9 @@ local function ProcessarVoo(hrp, dt)
     cframeFlutuarTrava = nil
 end
 
+-- =========================================================
+-- FLUTUAÇÃO
+-- =========================================================
 RunService.Heartbeat:Connect(function(dt)
     if not Vivo() then return end
     local ok, err = pcall(function()
@@ -1856,7 +1856,9 @@ local function AutoHakiEArma()
 
         if not char:FindFirstChild("HasBuso") then
             local commF = CommF()
-            if commF then commF:InvokeServer("Buso") end
+            if commF then
+                commF:InvokeServer("Buso")
+            end
         end
 
         local equipada = char:FindFirstChildOfClass("Tool")
@@ -1878,150 +1880,214 @@ local function AutoHakiEArma()
 end
 
 -- =========================================================
--- CICLO DE ATAQUE UNIFICADO (caixa + NPCs no mesmo pacote)
+-- ALVOS DE CLIQUE
 -- =========================================================
-local function CicloAtaque()
+local function ColetarAlvosMundo()
+    local agora = tick()
+    if (agora - cacheHoraAlvos) < VALIDADE_CACHE_ALVOS and #cacheAlvos > 0 then
+        return cacheAlvos
+    end
+    cacheHoraAlvos = agora
+    cacheAlvos = {}
+
     local char = lp.Character
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not hrp or not hrp.Parent or not hum or hum.Health <= 0 then return 0 end
+    if not hrp or not hrp.Parent then return cacheAlvos end
 
-    local cfgModo = MODOS_CLICK[Config.ModoClick or "NORMAL"] or MODOS_CLICK.NORMAL
-    local hits = cfgModo.hits
-    local cliques = cfgModo.cliques
-    if Config.ModoLeve then
-        hits = math.min(hits, 2)
-        cliques = math.min(cliques, 2)
+    local raio = Config.FaceClickRaio or 400
+
+    local function considerar(modelo)
+        if not modelo or not modelo.Parent or modelo == char then return end
+        local hum = modelo:FindFirstChildOfClass("Humanoid")
+        if not hum or hum.Health <= 0 then return end
+        local h = modelo:FindFirstChild("HumanoidRootPart")
+        if not h or not h.Parent then return end
+        local d = (hrp.Position - h.Position).Magnitude
+        if d > raio then return end
+        table.insert(cacheAlvos, {parte = h, modelo = modelo, dist = d})
     end
 
-    local box, part = nil, nil
-    if boxAlvoAtual and PresenteAindaFechado(boxAlvoAtual) then
-        box = boxAlvoAtual
-        part = indiceCaixas[boxAlvoAtual] or ObterBasePartReal(boxAlvoAtual)
+    local enemies = Workspace:FindFirstChild("Enemies")
+    if enemies then
+        for _, npc in ipairs(enemies:GetChildren()) do
+            considerar(npc)
+        end
     end
 
-    local alvos = {}
-    if part and part.Parent then alvos[#alvos + 1] = part end
-
-    for _, npc in ipairs(ObterApenasNPCsDaMinhaCaixa()) do
-        local h = npc:FindFirstChild("HumanoidRootPart")
-        if h then alvos[#alvos + 1] = h end
+    for _, obj in ipairs(Workspace:GetChildren()) do
+        if obj:IsA("Model") then
+            considerar(obj)
+        end
     end
 
-    if #alvos == 0 then return 0 end
+    table.sort(cacheAlvos, function(a, b)
+        return a.dist < b.dist
+    end)
+    while #cacheAlvos > MAX_ALVOS_CLIQUE do
+        table.remove(cacheAlvos)
+    end
+    return cacheAlvos
+end
 
+-- =========================================================
+-- CICLO DE CLIQUE (farm e livre)
+-- =========================================================
+local function PreencherExtras(alvos)
+    for i = #extrasBuffer, 1, -1 do
+        extrasBuffer[i] = nil
+    end
+    for i = 2, #alvos do
+        extrasBuffer[#extrasBuffer + 1] = {alvos[i].Parent, alvos[i]}
+    end
+end
+
+local function DispararHits(alvos, hits, char, hrp)
     alvoMouseCFrame = CFrame.lookAt(hrp.Position, alvos[1].Position)
     alvoMousePart = alvos[1]
 
-    local extras = {}
-    if box then
-        local contadas = 0
-        for _, d in ipairs(box:GetDescendants()) do
-            if contadas >= 6 then break end
-            if d:IsA("BasePart") and d ~= part then
-                extras[#extras + 1] = {box, d}
-                contadas = contadas + 1
-            end
-        end
-    end
-    for i = 2, #alvos do
-        extras[#extras + 1] = {alvos[i].Parent, alvos[i]}
-    end
-
     local regAttack, regHit = ObterRemotes()
-    if regAttack and regHit then
-        local sessao = ObterSessaoID()
-        for _ = 1, hits do
-            regAttack:FireServer(0.5)
-            if sessao then
-                regHit:FireServer(alvos[1], extras, nil, sessao)
-            else
-                regHit:FireServer(alvos[1], extras)
-            end
-        end
-    end
-
+    local sessao = ObterSessaoID()
     local tool = char:FindFirstChildOfClass("Tool")
+    local remote = tool and tool:FindFirstChild("LeftClickRemote")
+    local dir = (alvos[1].Position - hrp.Position).Unit
+
+    if regAttack and regHit and sessao then
+        regAttack:FireServer(0.5)
+        for _ = 1, hits do
+            regHit:FireServer(alvos[1], extrasBuffer, nil, sessao)
+        end
+    end
+
+    if remote and remote:IsA("RemoteEvent") then
+        for _ = 1, hits do
+            pcall(function()
+                remote:FireServer(dir, 1)
+            end)
+        end
+    end
+
     if tool then
-        local remote = tool:FindFirstChild("LeftClickRemote")
-        if remote and remote:IsA("RemoteEvent") then
-            local dir = (alvos[1].Position - hrp.Position).Unit
-            for _ = 1, hits do
-                pcall(function() remote:FireServer(dir, 1) end)
-            end
-        end
-        pcall(function() tool:Activate() end)
+        pcall(function()
+            tool:Activate()
+        end)
     end
-
-    if box then
-        for _ = 1, cliques do
-            for _, d in ipairs(box:GetDescendants()) do
-                if d:IsA("ClickDetector") then
-                    pcall(function() d.MaxActivationDistance = DIST_MAX_CLIQUE end)
-                    FireClick(d)
-                elseif d:IsA("ProximityPrompt") then
-                    pcall(function()
-                        d.MaxActivationDistance = DIST_MAX_CLIQUE
-                        d.RequiresLineOfSight = false
-                        d.HoldDuration = 0
-                    end)
-                    if d.Enabled then FirePrompt(d) end
-                end
-            end
-        end
-        local tocadas = 0
-        for _, d in ipairs(box:GetDescendants()) do
-            if tocadas >= 3 then break end
-            if d:IsA("BasePart") then
-                FireTouch(d, hrp)
-                tocadas = tocadas + 1
-            end
-        end
-    end
-
-    return #alvos
 end
 
-task.spawn(function()
-    while Vivo() do
-        if Config.FaceClick then
-            local cfgModo = MODOS_CLICK[Config.ModoClick or "NORMAL"] or MODOS_CLICK.NORMAL
-            local ok, err = pcall(function()
-                local char = lp.Character
-                local hrp = char and char:FindFirstChild("HumanoidRootPart")
-                local hum = char and char:FindFirstChildOfClass("Humanoid")
-                if not char or not char.Parent or not hrp or not hrp.Parent or not hum or hum.Health <= 0 then
-                    return
+local function QueimarCaixas(hrp, vezes, raio)
+    for box, part in pairs(indiceCaixas) do
+        if part and part.Parent and PresenteAindaFechado(box) then
+            if (hrp.Position - part.Position).Magnitude <= raio then
+                local lista = cacheClickaveis[box]
+                if not lista then
+                    lista = {}
+                    for _, d in ipairs(box:GetDescendants()) do
+                        if d:IsA("ClickDetector") then
+                            pcall(function() d.MaxActivationDistance = DIST_MAX_CLIQUE end)
+                            lista[#lista + 1] = d
+                        elseif d:IsA("ProximityPrompt") then
+                            pcall(function()
+                                d.MaxActivationDistance = DIST_MAX_CLIQUE
+                                d.RequiresLineOfSight = false
+                                d.HoldDuration = 0
+                            end)
+                            lista[#lista + 1] = d
+                        end
+                    end
+                    cacheClickaveis[box] = lista
                 end
 
-                AplicarHitboxGrande()
-                AutoHakiEArma()
-
-                local total = 0
-                for i = 1, HITS_POR_FRAME do
-                    total = CicloAtaque()
-                end
-
-                if ultimoErroCompleto == "" then
-                    if total > 0 then
-                        statusLbl.Text = "Status: ATTACK [" .. cfgModo.nome .. "] em " .. total
-                    else
-                        statusLbl.Text = "Status: ATTACK [" .. cfgModo.nome .. "] sem alvo"
+                for _ = 1, vezes do
+                    for _, d in ipairs(lista) do
+                        if d.Parent then
+                            if d:IsA("ClickDetector") then
+                                FireClick(d)
+                            elseif d.Enabled then
+                                FirePrompt(d)
+                            end
+                        end
                     end
                 end
-            end)
-            if not ok then
-                DisparaAlertaErro("FastAttack", err)
             end
-
-            if cfgModo.delay <= 0 then
-                RunService.Heartbeat:Wait()
-            else
-                task.wait(cfgModo.delay)
-            end
-        else
-            task.wait(0.08)
         end
+    end
+end
+
+local function Clickar(modoFarm)
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hrp.Parent or not hum or hum.Health <= 0 then return end
+
+    AplicarHitboxGrande()
+    AutoHakiEArma()
+
+    local modo = Config.ModoClick or "NORMAL"
+    local hits = HITS_MODO[modo] or 1
+    local vezesCaixa = (modo == "LENTO" or modo == "NORMAL") and 1 or hits
+    if Config.ModoLeve then
+        hits = math.min(hits, 2)
+        vezesCaixa = 1
+    end
+
+    local alvos = {}
+    local visto = {}
+
+    if boxAlvoAtual and PresenteAindaFechado(boxAlvoAtual) then
+        local bp = indiceCaixas[boxAlvoAtual] or ObterBasePartReal(boxAlvoAtual)
+        if bp and bp.Parent then
+            alvos[#alvos + 1] = bp
+            visto[bp] = true
+        end
+    end
+
+    for _, npc in ipairs(ObterApenasNPCsDaMinhaCaixa()) do
+        local h = npc:FindFirstChild("HumanoidRootPart")
+        if h and not visto[h] then
+            visto[h] = true
+            alvos[#alvos + 1] = h
+        end
+    end
+
+    for _, item in ipairs(ColetarAlvosMundo()) do
+        if #alvos >= MAX_ALVOS_CLIQUE then break end
+        if not visto[item.parte] then
+            if modoFarm then
+                if item.dist <= RAIO_MUNDO_FARM then
+                    visto[item.parte] = true
+                    alvos[#alvos + 1] = item.parte
+                end
+            else
+                visto[item.parte] = true
+                alvos[#alvos + 1] = item.parte
+            end
+        end
+    end
+
+    if #alvos > 0 then
+        PreencherExtras(alvos)
+        DispararHits(alvos, hits, char, hrp)
+        if ultimoErroCompleto == "" then
+            statusLbl.Text = (modoFarm and "Status: CLICK FARM [" or "Status: CLICK LIVRE [") .. modo .. "] em " .. #alvos
+        end
+    end
+
+    QueimarCaixas(hrp, vezesCaixa, modoFarm and RAIO_CLIQUE_CAIXA or 60)
+end
+
+RunService.Heartbeat:Connect(function()
+    if not Vivo() then return end
+    if not (getgenv().AutoNatalAtivo or Config.FaceClick) then return end
+
+    local char = lp.Character
+    if not char or not char.Parent then return end
+
+    frameClick = frameClick + 1
+    local passo = FRAMES_MODO[Config.ModoClick or "NORMAL"] or 2
+    if frameClick % passo ~= 0 then return end
+
+    local ok, err = pcall(Clickar, getgenv().AutoNatalAtivo and true or false)
+    if not ok then
+        DisparaAlertaErro("Clickar", err)
     end
 end)
 
@@ -2073,9 +2139,13 @@ local function AcionarSkill(letra, keyCode)
     end
 
     if not usouGui then
-        pcall(function() VirtualInputManager:SendKeyEvent(true, keyCode, false, game) end)
+        pcall(function()
+            VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+        end)
         task.wait(0.03)
-        pcall(function() VirtualInputManager:SendKeyEvent(false, keyCode, false, game) end)
+        pcall(function()
+            VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+        end)
     end
 end
 
@@ -2111,6 +2181,7 @@ local function UsarSkillsNosNPCs(listaNPCs)
         if EnergiaBaixa(char) then break end
 
         AcionarSkill(letra, KEYCODE_SKILL[letra])
+        DispararHitEmTodos()
         task.wait(cfgModo.delay)
     end
 
@@ -2146,7 +2217,7 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- PONTO DO NATAL (com cache)
+-- PONTO DO NATAL
 -- =========================================================
 local function AcharPorNome(nome)
     local achado = nil
@@ -2181,13 +2252,17 @@ local function PontoDoEvento()
     if not ponto then
         local pilha = AcharPorNome("SantasGiftPile")
         if pilha then
-            local ok, cf = pcall(function() return pilha:GetBoundingBox() end)
+            local ok, cf = pcall(function()
+                return pilha:GetBoundingBox()
+            end)
             if ok and cf then ponto = cf.Position end
         end
     end
     if not ponto then
         local pad = AcharPorNome("PresentPad")
-        if pad and pad:IsA("BasePart") then ponto = pad.Position end
+        if pad and pad:IsA("BasePart") then
+            ponto = pad.Position
+        end
     end
 
     cachePontoEvento = ponto
@@ -2196,7 +2271,7 @@ local function PontoDoEvento()
 end
 
 -- =========================================================
--- IR ATE NATAL
+-- IR ATÉ NATAL
 -- =========================================================
 btnIrNatal.MouseButton1Click:Connect(function()
     if getgenv().ModoViagem then
@@ -2224,7 +2299,11 @@ btnIrNatal.MouseButton1Click:Connect(function()
                 local destino = PontoDoEvento()
                 if not destino then
                     local commF = CommF()
-                    if commF then pcall(function() commF:InvokeServer("NorthPole") end) end
+                    if commF then
+                        pcall(function()
+                            commF:InvokeServer("NorthPole")
+                        end)
+                    end
                     tentativas = tentativas + 1
                     statusLbl.Text = "Status: Abrindo caminho (" .. tentativas .. ")"
                     task.wait(2)
@@ -2235,10 +2314,10 @@ btnIrNatal.MouseButton1Click:Connect(function()
                 if dist <= DIST_CHEGADA_NATAL then
                     PararVoo()
                     cframeFlutuarTrava = CFrameUpright(hrp.Position, vooDirecaoAnt)
-                    statusLbl.Text = "Status: Chegou no evento"
+                    statusLbl.Text = "Status: Chegou no evento de Natal"
                     getgenv().ModoViagem = false
                 else
-                    statusLbl.Text = "Status: Voando " .. Config.VelocidadeTween .. " (" .. math.floor(dist) .. "m)"
+                    statusLbl.Text = "Status: Voando " .. (Config.VelocidadeTween or VELOCIDADE_PADRAO) .. " ate o Natal (" .. math.floor(dist) .. "m)"
                     VoarPara(destino + Vector3.new(0, 3, 0), destino)
                 end
             end)
@@ -2254,7 +2333,7 @@ btnIrNatal.MouseButton1Click:Connect(function()
 end)
 
 -- =========================================================
--- LOOP PRINCIPAL (maquina de estados, sem bloqueio)
+-- LOOP PRINCIPAL
 -- =========================================================
 local estadoFarm = "PROCURA"
 local estadoAte = 0
@@ -2269,7 +2348,7 @@ end
 
 task.spawn(function()
     while Vivo() do
-        task.wait(0.04)
+        task.wait(0.035)
 
         if getgenv().AutoNatalAtivo then
             local ok, err = pcall(function()
@@ -2278,13 +2357,14 @@ task.spawn(function()
                 local hum = char and char:FindFirstChildOfClass("Humanoid")
 
                 if not char or not char.Parent or not hrp or not hrp.Parent or not hum or hum.Health <= 0 then
+                    estadoFarm = "PROCURA"
+                    tempoInicioCaixa = 0
                     return
                 end
 
                 AutoHakiEArma()
                 if getgenv().ModoViagem then return end
 
-                -- caixa quebrou
                 if boxAlvoAtual and not PresenteAindaFechado(boxAlvoAtual) then
                     if posUltimaCaixa then
                         posCaixaQuebrada = posUltimaCaixa
@@ -2341,7 +2421,7 @@ task.spawn(function()
                     VoarPara(posFlutuar, partAlvoAtual.Position)
 
                     local dist = (hrp.Position - posFlutuar).Magnitude
-                    if dist <= 7 then
+                    if dist <= 8 then
                         esperandoCaixaQuebrar = true
                         posCaixaQuebrada = partAlvoAtual.Position
                         horaCaixaQuebrada = tick()
@@ -2366,7 +2446,7 @@ task.spawn(function()
                         statusLbl.Text = string.format("Status: Quebrando (%.1f/%.1fs)", tick() - tempoInicioCaixa, TEMPO_MAX_PRESENTE)
                     else
                         esperandoCaixaQuebrar = false
-                        statusLbl.Text = "Status: Voando " .. Config.VelocidadeTween .. " (" .. math.floor(dist) .. "m)"
+                        statusLbl.Text = "Status: Voando " .. (Config.VelocidadeTween or VELOCIDADE_PADRAO) .. " (" .. math.floor(dist) .. "m)"
                     end
                 else
                     esperandoCaixaQuebrar = false
@@ -2383,7 +2463,108 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- BOTOES
+-- ESP
+-- =========================================================
+local function LimparESP()
+    for obj, bb in pairs(espMap) do
+        if bb then pcall(function() bb:Destroy() end) end
+        espMap[obj] = nil
+    end
+end
+
+local function AtualizarLocaisEEsp()
+    local ok, err = pcall(function()
+        if Config.ModoLeve then
+            if next(espMap) then LimparESP() end
+        end
+
+        local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+
+        for obj, bb in pairs(espMap) do
+            if not obj.Parent or not PresenteAindaFechado(obj) then
+                ApagarPresenteAberto(obj)
+            end
+        end
+
+        local npcsVivos = ObterApenasNPCsDaMinhaCaixa()
+
+        if not getgenv().AutoNatalAtivo then return end
+
+        local lista = ColetarPresentesFechados()
+
+        if ultimoErroCompleto == "" then
+            diagLbl.Text = "Mapa: " .. #lista .. " Pres. | Alvos: " .. #npcsVivos
+        end
+
+        if Config.ModoLeve then return end
+
+        local itens = {}
+        for _, box in ipairs(lista) do
+            local part = indiceCaixas[box]
+            if part and part.Parent then
+                local d = hrp and (hrp.Position - part.Position).Magnitude or 0
+                table.insert(itens, {box = box, part = part, dist = d})
+            end
+        end
+
+        if Config.OtimizarJogo and #itens > LIMITE_ESP_OTIMIZADO then
+            table.sort(itens, function(a, b)
+                return a.dist < b.dist
+            end)
+            for i = #itens, LIMITE_ESP_OTIMIZADO + 1, -1 do
+                local sobra = itens[i]
+                if espMap[sobra.box] then
+                    pcall(function() espMap[sobra.box]:Destroy() end)
+                    espMap[sobra.box] = nil
+                end
+                itens[i] = nil
+            end
+        end
+
+        for _, item in ipairs(itens) do
+            local box, part = item.box, item.part
+            if not espMap[box] then
+                local bb = Instance.new("BillboardGui")
+                bb.Name = "PresenteESP"
+                bb.Size = UDim2.new(0, 105, 0, 20)
+                bb.StudsOffset = Vector3.new(0, 3, 0)
+                bb.AlwaysOnTop = true
+                bb.Parent = part
+
+                local lbl = Instance.new("TextLabel")
+                lbl.Name = "Dist"
+                lbl.Size = UDim2.new(1, 0, 1, 0)
+                lbl.BackgroundTransparency = 1
+                lbl.TextColor3 = Color3.fromRGB(0, 255, 130)
+                lbl.TextStrokeTransparency = 0.2
+                lbl.Font = Enum.Font.GothamBold
+                lbl.TextSize = 11
+                lbl.Text = "PRESENTE"
+                lbl.Parent = bb
+
+                espMap[box] = bb
+            end
+            if hrp and espMap[box]:FindFirstChild("Dist") then
+                local d = math.floor((hrp.Position - item.part.Position).Magnitude)
+                espMap[box].Dist.Text = "[" .. d .. "m]"
+            end
+        end
+    end)
+    if not ok then
+        DisparaAlertaErro("AtualizarESP", err)
+    end
+end
+
+task.spawn(function()
+    while true do
+        task.wait(IntervaloESP())
+        if not Vivo() then return end
+        AtualizarLocaisEEsp()
+    end
+end)
+
+-- =========================================================
+-- BOTÕES DE LIGA/DESLIGA
 -- =========================================================
 btn.MouseButton1Click:Connect(function()
     getgenv().AutoNatalAtivo = not getgenv().AutoNatalAtivo
@@ -2392,11 +2573,12 @@ btn.MouseButton1Click:Connect(function()
     if getgenv().AutoNatalAtivo then
         ultimoErroCompleto = ""
         npcsDaMinhaCaixa = setmetatable({}, {__mode = "k"})
-        estadoFarm = "PROCURA"
-        estadoAte = 0
+        indiceRotacaoHit = 1
         SessaoID = nil
         ObterSessaoID()
         horaUltimaRotacaoSkill = 0
+        estadoFarm = "PROCURA"
+        estadoAte = 0
         LimparEstadoCombate()
         VarrerCaixas(true)
         stroke.Color = Color3.fromRGB(55, 65, 85)
@@ -2417,7 +2599,7 @@ btn.MouseButton1Click:Connect(function()
         LimparESP()
 
         if Config.FaceClick then
-            statusLbl.Text = "Status: Farm off - ATTACK segue ligado"
+            statusLbl.Text = "Status: Farm off - CLICK LIVRE segue ligado"
             task.spawn(function()
                 task.wait(0.3)
                 AplicarHitboxGrande()
@@ -2434,20 +2616,21 @@ end)
 btnFaceClick.MouseButton1Click:Connect(function()
     Config.FaceClick = not Config.FaceClick
     btnFaceClick.BackgroundColor3 = Config.FaceClick and Color3.fromRGB(225, 130, 35) or Color3.fromRGB(45, 48, 58)
-    btnFaceClick.Text = Config.FaceClick and "FAST ATTACK: ON" or "FAST ATTACK: OFF"
+    btnFaceClick.Text = Config.FaceClick and "CLICK LIVRE: ON" or "CLICK LIVRE: OFF"
 
-    cacheAlvos = {}
     cacheHoraAlvos = 0
 
     if Config.FaceClick then
         DefinirRadius(SIM_RADIUS)
         AplicarHitboxGrande()
-        statusLbl.Text = "Status: ATTACK ligado (de longe)"
+        statusLbl.Text = "Status: CLICK LIVRE ligado"
     else
         alvoMouseCFrame = nil
         alvoMousePart = nil
-        RestaurarHitbox()
-        statusLbl.Text = "Status: ATTACK desligado"
+        if not getgenv().AutoNatalAtivo then
+            RestaurarHitbox()
+        end
+        statusLbl.Text = "Status: CLICK LIVRE desligado"
     end
 
     SalvarConfiguracaoDelta()
@@ -2457,8 +2640,9 @@ btnLeve.MouseButton1Click:Connect(function()
     Config.ModoLeve = not Config.ModoLeve
     btnLeve.BackgroundColor3 = Config.ModoLeve and Color3.fromRGB(120, 80, 190) or Color3.fromRGB(45, 48, 58)
     btnLeve.Text = Config.ModoLeve and "MODO LEVE: ON" or "MODO LEVE: OFF"
-    cacheAlvos = {}
     cacheHoraAlvos = 0
-    if Config.ModoLeve then LimparESP() end
+    if Config.ModoLeve then
+        LimparESP()
+    end
     SalvarConfiguracaoDelta()
 end)
