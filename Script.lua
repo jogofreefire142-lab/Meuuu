@@ -1,4 +1,4 @@
--- Auto Natal 2026 Ultimate (fast click em rajada + gacha automático + localizador de frutas)
+-- Auto Natal 2026 Ultimate (fast click em rajada + gacha automático + guardar fruta nova + localizador de frutas)
 repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
@@ -26,7 +26,9 @@ local ARQUIVO_CONFIG = PASTA_DELTA .. "/config.json"
 local ConfigPadrao = {
     AutoNatalAtivo = false,
     ArmaNatal = "Melee",
+    SkillsInteligentes = true,
     OtimizarJogo = true,
+    GuardarFrutas = true,
     AutoGacha = true,
     PresentesNoServerAtual = 0,
     TotalPresentesGeral = 0,
@@ -80,9 +82,9 @@ local VELOCIDADE_TWEEN = 214
 local ALTURA_EM_CIMA_PRESENTE = 5.5
 local ALTURA_EM_CIMA_NPC = 15
 local RAIO_SPAWN_CAIXA = 38
-local TEMPO_MAX_PRESENTE = 0.6
+local TEMPO_MAX_PRESENTE = 1.2
 local LIMITE_ESP_OTIMIZADO = 70
-local HITS_POR_FRAME = 8
+local HITS_POR_FRAME = 6
 
 local minimizado = false
 local ultimoErroCompleto = ""
@@ -105,14 +107,20 @@ local alvoMousePart = nil
 local boxAlvoAtual = nil
 local partAlvoAtual = nil
 
-local pecasAlvo, cdsAlvo, ppsAlvo, tisAlvo = {}, {}, {}, {}
-
 local indoParaFruta = nil
 local frutasConhecidas = {}
 
 local function CommF()
     local remotes = ReplicatedStorage:FindFirstChild("Remotes")
     return remotes and remotes:FindFirstChild("CommF_")
+end
+
+local function ClicarEm(x, y)
+    pcall(function() VirtualInputManager:SendMouseMoveEvent(x, y, game) end)
+    task.wait(0.04)
+    pcall(function() VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1) end)
+    task.wait(0.04)
+    pcall(function() VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1) end)
 end
 
 -- =========================================================
@@ -269,7 +277,7 @@ task.spawn(function()
 end)
 
 -- =========================================================
--- HOOK DE MIRA (sempre apontado na pilha)
+-- HOOK DE MIRA
 -- =========================================================
 pcall(function()
     if hookmetamethod and getnamecallmethod and checkcaller then
@@ -487,7 +495,7 @@ gui.DisplayOrder = 100
 gui.Parent = gethui and gethui() or lp:WaitForChild("PlayerGui")
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 240, 0, 210)
+frame.Size = UDim2.new(0, 240, 0, 258)
 frame.Position = UDim2.new(0.04, 0, 0.18, 0)
 frame.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
 frame.BorderSizePixel = 0
@@ -532,7 +540,7 @@ cMin.Parent = btnMin
 
 btnMin.MouseButton1Click:Connect(function()
     minimizado = not minimizado
-    frame.Size = minimizado and UDim2.new(0, 240, 0, 25) or UDim2.new(0, 240, 0, 210)
+    frame.Size = minimizado and UDim2.new(0, 240, 0, 25) or UDim2.new(0, 240, 0, 258)
     btnMin.Text = minimizado and "+" or "-"
 end)
 
@@ -578,9 +586,23 @@ local cSword = Instance.new("UICorner")
 cSword.CornerRadius = UDim.new(0, 5)
 cSword.Parent = btnSword
 
+local btnSkills = Instance.new("TextButton")
+btnSkills.Size = UDim2.new(0.90, 0, 0, 22)
+btnSkills.Position = UDim2.new(0.05, 0, 0, 91)
+btnSkills.BackgroundColor3 = Config.SkillsInteligentes and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+btnSkills.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnSkills.Font = Enum.Font.GothamBold
+btnSkills.TextSize = 9
+btnSkills.Text = Config.SkillsInteligentes and "Skills: ON" or "Skills: OFF"
+btnSkills.Parent = frame
+
+local cSk = Instance.new("UICorner")
+cSk.CornerRadius = UDim.new(0, 5)
+cSk.Parent = btnSkills
+
 local btnOtimizar = Instance.new("TextButton")
 btnOtimizar.Size = UDim2.new(0.90, 0, 0, 22)
-btnOtimizar.Position = UDim2.new(0.05, 0, 0, 91)
+btnOtimizar.Position = UDim2.new(0.05, 0, 0, 118)
 btnOtimizar.BackgroundColor3 = Config.OtimizarJogo and Color3.fromRGB(55, 115, 195) or Color3.fromRGB(45, 48, 58)
 btnOtimizar.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnOtimizar.Font = Enum.Font.GothamBold
@@ -592,9 +614,23 @@ local cOtim = Instance.new("UICorner")
 cOtim.CornerRadius = UDim.new(0, 5)
 cOtim.Parent = btnOtimizar
 
+local btnGuardar = Instance.new("TextButton")
+btnGuardar.Size = UDim2.new(0.90, 0, 0, 22)
+btnGuardar.Position = UDim2.new(0.05, 0, 0, 145)
+btnGuardar.BackgroundColor3 = Config.GuardarFrutas and Color3.fromRGB(150, 105, 30) or Color3.fromRGB(45, 48, 58)
+btnGuardar.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnGuardar.Font = Enum.Font.GothamBold
+btnGuardar.TextSize = 9
+btnGuardar.Text = Config.GuardarFrutas and "Guardar fruta nova: ON" or "Guardar fruta nova: OFF"
+btnGuardar.Parent = frame
+
+local cGd = Instance.new("UICorner")
+cGd.CornerRadius = UDim.new(0, 5)
+cGd.Parent = btnGuardar
+
 local btnGacha = Instance.new("TextButton")
 btnGacha.Size = UDim2.new(0.90, 0, 0, 22)
-btnGacha.Position = UDim2.new(0.05, 0, 0, 118)
+btnGacha.Position = UDim2.new(0.05, 0, 0, 172)
 btnGacha.BackgroundColor3 = Config.AutoGacha and Color3.fromRGB(170, 60, 150) or Color3.fromRGB(45, 48, 58)
 btnGacha.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnGacha.Font = Enum.Font.GothamBold
@@ -608,7 +644,7 @@ cGc.Parent = btnGacha
 
 local statusLbl = Instance.new("TextLabel")
 statusLbl.Size = UDim2.new(0.92, 0, 0, 18)
-statusLbl.Position = UDim2.new(0.04, 0, 0, 145)
+statusLbl.Position = UDim2.new(0.04, 0, 0, 199)
 statusLbl.BackgroundTransparency = 1
 statusLbl.TextColor3 = Color3.fromRGB(130, 235, 255)
 statusLbl.Font = Enum.Font.GothamSemibold
@@ -618,7 +654,7 @@ statusLbl.Parent = frame
 
 local diagLbl = Instance.new("TextLabel")
 diagLbl.Size = UDim2.new(0.92, 0, 0, 18)
-diagLbl.Position = UDim2.new(0.04, 0, 0, 165)
+diagLbl.Position = UDim2.new(0.04, 0, 0, 219)
 diagLbl.BackgroundTransparency = 1
 diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
 diagLbl.Font = Enum.Font.Gotham
@@ -628,7 +664,7 @@ diagLbl.Parent = frame
 
 local contLbl = Instance.new("TextLabel")
 contLbl.Size = UDim2.new(0.92, 0, 0, 18)
-contLbl.Position = UDim2.new(0.04, 0, 0, 185)
+contLbl.Position = UDim2.new(0.04, 0, 0, 237)
 contLbl.BackgroundTransparency = 1
 contLbl.TextColor3 = Color3.fromRGB(190, 195, 210)
 contLbl.Font = Enum.Font.Gotham
@@ -640,6 +676,13 @@ local function atualizarContadorUI()
     contLbl.Text = "Presentes: " .. Config.PresentesNoServerAtual .. " | Total: " .. Config.TotalPresentesGeral
 end
 atualizarContadorUI()
+
+btnSkills.MouseButton1Click:Connect(function()
+    Config.SkillsInteligentes = not Config.SkillsInteligentes
+    btnSkills.BackgroundColor3 = Config.SkillsInteligentes and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+    btnSkills.Text = Config.SkillsInteligentes and "Skills: ON" or "Skills: OFF"
+    SalvarConfiguracaoDelta()
+end)
 
 btnOtimizar.MouseButton1Click:Connect(function()
     Config.OtimizarJogo = not Config.OtimizarJogo
@@ -654,6 +697,13 @@ btnOtimizar.MouseButton1Click:Connect(function()
         btnOtimizar.BackgroundColor3 = Color3.fromRGB(45, 48, 58)
     end
 
+    SalvarConfiguracaoDelta()
+end)
+
+btnGuardar.MouseButton1Click:Connect(function()
+    Config.GuardarFrutas = not Config.GuardarFrutas
+    btnGuardar.BackgroundColor3 = Config.GuardarFrutas and Color3.fromRGB(150, 105, 30) or Color3.fromRGB(45, 48, 58)
+    btnGuardar.Text = Config.GuardarFrutas and "Guardar fruta nova: ON" or "Guardar fruta nova: OFF"
     SalvarConfiguracaoDelta()
 end)
 
@@ -816,7 +866,7 @@ strokePainel.Thickness = 1.5
 strokePainel.Parent = painelFrutas
 
 local tituloFrutas = Instance.new("TextLabel")
-tituloFrutas.Size = UDim2.new(0.62, 0, 0, 22)
+tituloFrutas.Size = UDim2.new(0.72, 0, 0, 22)
 tituloFrutas.Position = UDim2.new(0.04, 0, 0, 0)
 tituloFrutas.BackgroundTransparency = 1
 tituloFrutas.Text = "FRUTAS NO MAPA"
@@ -827,28 +877,14 @@ tituloFrutas.TextXAlignment = Enum.TextXAlignment.Left
 tituloFrutas.Parent = painelFrutas
 
 local contFrutas = Instance.new("TextLabel")
-contFrutas.Size = UDim2.new(0, 26, 0, 20)
-contFrutas.Position = UDim2.new(0.66, 0, 0, 1)
+contFrutas.Size = UDim2.new(0, 40, 0, 20)
+contFrutas.Position = UDim2.new(1, -46, 0, 1)
 contFrutas.BackgroundTransparency = 1
 contFrutas.Text = "0"
 contFrutas.TextColor3 = Color3.fromRGB(120, 220, 160)
 contFrutas.Font = Enum.Font.GothamBold
 contFrutas.TextSize = 10
 contFrutas.Parent = painelFrutas
-
-local btnPararFruta = Instance.new("TextButton")
-btnPararFruta.Size = UDim2.new(0, 56, 0, 18)
-btnPararFruta.Position = UDim2.new(1, -60, 0, 2)
-btnPararFruta.BackgroundColor3 = Color3.fromRGB(150, 50, 55)
-btnPararFruta.TextColor3 = Color3.fromRGB(255, 255, 255)
-btnPararFruta.Font = Enum.Font.GothamBold
-btnPararFruta.TextSize = 8
-btnPararFruta.Text = "PARAR"
-btnPararFruta.Parent = painelFrutas
-
-local cPf = Instance.new("UICorner")
-cPf.CornerRadius = UDim.new(0, 4)
-cPf.Parent = btnPararFruta
 
 local listaFrutas = Instance.new("ScrollingFrame")
 listaFrutas.Size = UDim2.new(0.94, 0, 0, 190)
@@ -876,31 +912,9 @@ layFrutas.Padding = UDim.new(0, 3)
 layFrutas.SortOrder = Enum.SortOrder.LayoutOrder
 layFrutas.Parent = listaFrutas
 
-btnPararFruta.MouseButton1Click:Connect(function()
-    getgenv().IndoParaFruta = false
-    indoParaFruta = nil
-    statusLbl.Text = "Status: Retomando farm"
-end)
-
 -- =========================================================
 -- RESPAWN
 -- =========================================================
-local function DefinirBoxAlvo(box, part)
-    boxAlvoAtual = box
-    partAlvoAtual = part
-    pecasAlvo, cdsAlvo, ppsAlvo, tisAlvo = {}, {}, {}, {}
-    if box then
-        for _, d in ipairs(box:GetDescendants()) do
-            if d:IsA("BasePart") and d ~= part then
-                pecasAlvo[#pecasAlvo + 1] = {box, d}
-            end
-            if d:IsA("ClickDetector") then cdsAlvo[#cdsAlvo + 1] = d end
-            if d:IsA("ProximityPrompt") then ppsAlvo[#ppsAlvo + 1] = d end
-            if d:IsA("TouchTransmitter") then tisAlvo[#tisAlvo + 1] = d end
-        end
-    end
-end
-
 local function ResetarEstadoParaNovoVida()
     if tweenAtual then
         pcall(function() tweenAtual:Cancel() end)
@@ -912,7 +926,8 @@ local function ResetarEstadoParaNovoVida()
     alvoMouseCFrame = nil
     alvoMousePart = nil
     esperandoCaixaQuebrar = false
-    DefinirBoxAlvo(nil, nil)
+    boxAlvoAtual = nil
+    partAlvoAtual = nil
     getgenv().IndoParaFruta = false
     indoParaFruta = nil
 end
@@ -1212,7 +1227,7 @@ local function PresenteAindaFechado(box)
     return true
 end
 
--- detector rápido de quebra (sem esperar o modelo sumir)
+-- sinal extra de quebra (sem depender de transparência)
 local function PresenteJaQuebrou(box)
     if not box or not box.Parent then return true end
     if presentesAbertosCache[box] then return true end
@@ -1220,11 +1235,6 @@ local function PresenteJaQuebrou(box)
     if box:GetAttribute("Opened") == true or box:GetAttribute("Broken") == true or box:GetAttribute("Open") == true then
         return true
     end
-
-    local part = ObterBasePartReal(box)
-    if not part then return true end
-    if part.Transparency >= 0.5 then return true end
-
     for _, d in ipairs(box:GetChildren()) do
         if d.Name == "Opened" or d.Name == "Broken" or d.Name == "Open" then return true end
         if d:IsA("ProximityPrompt") and d.Enabled == false then return true end
@@ -1583,7 +1593,7 @@ end
 
 task.spawn(function()
     while true do
-        task.wait(0.3)
+        task.wait(0.25)
         AtualizarFrutas()
     end
 end)
@@ -1714,96 +1724,228 @@ local function AutoHakiEArma()
 end
 
 -- =========================================================
--- CLIQUE + REGISTRO DE ACERTO (todo frame, sem pausa)
+-- SKILLS (mira na pilha + hit em todos)
 -- =========================================================
-local cicloClique = 0
+local function AcionarSkillCompleta(letra, keyCode, posAlvo)
+    local cam = Workspace.CurrentCamera
+    local screenPos = cam and cam:WorldToViewportPoint(posAlvo)
+    local mx = (screenPos and screenPos.X) or 400
+    local my = (screenPos and screenPos.Y) or 300
 
-RunService.Heartbeat:Connect(function()
-    if not getgenv().AutoNatalAtivo or getgenv().GirandoGacha then
+    if screenPos then
+        MoverMiniMouse(mx, my)
+        PulsarMiniMouse()
+    end
+
+    pcall(function()
+        VirtualInputManager:SendMouseMoveEvent(mx, my, game)
+    end)
+
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+    end)
+
+    local playerGui = lp:FindFirstChild("PlayerGui")
+    local skillsGui = playerGui and playerGui:FindFirstChild("Main") and playerGui.Main:FindFirstChild("Skills")
+    if skillsGui then
+        for _, obj in ipairs(skillsGui:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local n = string.upper(obj.Name)
+                local t = string.upper(obj.Text or "")
+                if n == letra or t == letra or string.find(n, "^" .. letra) then
+                    pcall(function()
+                        if firesignal then
+                            firesignal(obj.MouseButton1Down)
+                        end
+                    end)
+                end
+            end
+        end
+    end
+
+    task.wait(0.05)
+
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, true, game, 1)
+        task.wait(0.03)
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, false, game, 1)
+    end)
+
+    if skillsGui then
+        for _, obj in ipairs(skillsGui:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local n = string.upper(obj.Name)
+                local t = string.upper(obj.Text or "")
+                if n == letra or t == letra or string.find(n, "^" .. letra) then
+                    pcall(function()
+                        if firesignal then
+                            firesignal(obj.MouseButton1Up)
+                            firesignal(obj.MouseButton1Click)
+                        end
+                    end)
+                end
+            end
+        end
+    end
+end
+
+local function UsarSkillsComMouseNosNPCs(listaNPCs)
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local tool = char and char:FindFirstChildOfClass("Tool")
+
+    if not hrp or not hum or hum.Health <= 0 or not tool or tool.ToolTip ~= getgenv().ArmaNatal or #listaNPCs == 0 then
         alvoMouseCFrame = nil
         alvoMousePart = nil
         return
     end
 
-    local ok, err = pcall(function()
-        local char = lp.Character
-        local hrp = char and char:FindFirstChild("HumanoidRootPart")
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local tool = char and char:FindFirstChildOfClass("Tool")
-        if not hrp or not hum or hum.Health <= 0 then return end
+    local refHrp = listaNPCs[1]:FindFirstChild("HumanoidRootPart")
+    if not refHrp then return end
 
-        cicloClique = cicloClique + 1
+    local centro = cframeGrupoTravado or refHrp.CFrame
 
-        local lista = ObterApenasNPCsDaMinhaCaixa()
+    local listaSkills = {
+        {letra = "Z", code = Enum.KeyCode.Z},
+        {letra = "X", code = Enum.KeyCode.X},
+        {letra = "C", code = Enum.KeyCode.C}
+    }
 
-        if #lista > 0 then
-            local h = lista[1]:FindFirstChild("HumanoidRootPart")
-            if h then
-                alvoMouseCFrame = cframeGrupoTravado or CFrame.new(h.Position)
-                alvoMousePart = h
+    for _, sk in ipairs(listaSkills) do
+        if not getgenv().AutoNatalAtivo or hum.Health <= 0 then break end
+
+        local vivosAgora = ObterApenasNPCsDaMinhaCaixa()
+        if #vivosAgora == 0 then break end
+
+        local tAtual = char:FindFirstChildOfClass("Tool")
+        if not tAtual or tAtual.ToolTip ~= getgenv().ArmaNatal then break end
+
+        local baseAlvo = cframeGrupoTravado or centro
+        alvoMouseCFrame = baseAlvo
+        alvoMousePart = refHrp
+        cframeFlutuarTrava = CFrame.lookAt(hrp.Position, baseAlvo.Position)
+        hrp.CFrame = cframeFlutuarTrava
+
+        AcionarSkillCompleta(sk.letra, sk.code, baseAlvo.Position)
+        DispararHitEmTodos()
+        task.wait(0.14)
+    end
+
+    alvoMouseCFrame = nil
+    alvoMousePart = nil
+end
+
+task.spawn(function()
+    while true do
+        if getgenv().AutoNatalAtivo and Config.SkillsInteligentes and not getgenv().GirandoGacha and not getgenv().IndoParaFruta then
+            local ok, err = pcall(function()
+                local char = lp.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local npcsPerto = ObterApenasNPCsDaMinhaCaixa()
+
+                if #npcsPerto > 0 and hrp and hum and hum.Health > 0 then
+                    local alvoHrp = npcsPerto[1]:FindFirstChild("HumanoidRootPart")
+                    if alvoHrp and (hrp.Position - alvoHrp.Position).Magnitude <= 25 then
+                        UsarSkillsComMouseNosNPCs(npcsPerto)
+                    end
+                else
+                    alvoMouseCFrame = nil
+                    alvoMousePart = nil
+                end
+            end)
+            if not ok then
+                DisparaAlertaErro("AutoSkillsMouse", err)
             end
+            task.wait(0.2)
         else
             alvoMouseCFrame = nil
             alvoMousePart = nil
+            task.wait(0.1)
         end
+    end
+end)
 
-        if tool then
-            local remote = tool:FindFirstChild("LeftClickRemote")
-            if remote and remote:IsA("RemoteEvent") then
-                local alvoPos = partAlvoAtual and partAlvoAtual.Position
-                    or (cframeGrupoTravado and cframeGrupoTravado.Position)
-                local dir = alvoPos and (alvoPos - hrp.Position).Unit or Vector3.new(0, -1, 0)
-                remote:FireServer(dir, 1)
-            end
-        end
+-- =========================================================
+-- FAST CLICK EM RAJADA (6 hits por frame, continua no voo da fruta)
+-- =========================================================
+task.spawn(function()
+    local ciclo = 0
+    while true do
+        if getgenv().AutoNatalAtivo and not getgenv().GirandoGacha then
+            ciclo = ciclo + 1
+            local ok, err = pcall(function()
+                local char = lp.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local tool = char and char:FindFirstChildOfClass("Tool")
+                if not hrp or not hum or hum.Health <= 0 then return end
 
-        for _ = 1, HITS_POR_FRAME do
-            DispararHitEmTodos(lista)
-        end
-
-        if cicloClique % 5 == 0 and alvoMousePart then
-            local cam = Workspace.CurrentCamera
-            local sp = cam and cam:WorldToViewportPoint(alvoMousePart.Position)
-            if sp and sp.Z > 0 then
-                MoverMiniMouse(sp.X, sp.Y)
-                PulsarMiniMouse()
-            end
-        end
-
-        if boxAlvoAtual and partAlvoAtual then
-            local modules = ReplicatedStorage:FindFirstChild("Modules")
-            local net = modules and modules:FindFirstChild("Net")
-            local regAttack = net and net:FindFirstChild("RE/RegisterAttack")
-            local regHit = net and net:FindFirstChild("RE/RegisterHit")
-
-            if regAttack and regHit then
-                local sessao = ObterSessaoID()
-                regAttack:FireServer(0.4)
-                if sessao then
-                    regHit:FireServer(partAlvoAtual, pecasAlvo, nil, sessao)
-                else
-                    regHit:FireServer(partAlvoAtual, pecasAlvo)
-                end
-            end
-
-            if fireclickdetector then
-                for _, cd in ipairs(cdsAlvo) do fireclickdetector(cd) end
-            end
-            if fireproximityprompt then
-                for _, pp in ipairs(ppsAlvo) do fireproximityprompt(pp) end
-            end
-            if firetouchinterest then
-                for _, ti in ipairs(tisAlvo) do
-                    if ti.Parent then
-                        firetouchinterest(hrp, ti.Parent, 0)
-                        firetouchinterest(hrp, ti.Parent, 1)
+                if tool then
+                    local remote = tool:FindFirstChild("LeftClickRemote")
+                    if remote and remote:IsA("RemoteEvent") then
+                        local alvoPos = partAlvoAtual and partAlvoAtual.Position
+                            or (cframeGrupoTravado and cframeGrupoTravado.Position)
+                        local dir = alvoPos and (alvoPos - hrp.Position).Unit or Vector3.new(0, -1, 0)
+                        remote:FireServer(dir, 1)
                     end
                 end
+
+                for _ = 1, HITS_POR_FRAME do
+                    DispararHitEmTodos()
+                end
+
+                if boxAlvoAtual and partAlvoAtual and (ciclo % 2 == 0) then
+                    local modules = ReplicatedStorage:FindFirstChild("Modules")
+                    local net = modules and modules:FindFirstChild("Net")
+                    local regAttack = net and net:FindFirstChild("RE/RegisterAttack")
+                    local regHit = net and net:FindFirstChild("RE/RegisterHit")
+
+                    if regAttack and regHit then
+                        local todasPecas = {}
+                        for _, desc in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if desc:IsA("BasePart") and desc ~= partAlvoAtual then
+                                table.insert(todasPecas, {boxAlvoAtual, desc})
+                            end
+                        end
+                        local sessao = ObterSessaoID()
+                        regAttack:FireServer(0.4)
+                        if sessao then
+                            regHit:FireServer(partAlvoAtual, todasPecas, nil, sessao)
+                        else
+                            regHit:FireServer(partAlvoAtual, todasPecas)
+                        end
+                    end
+
+                    if fireclickdetector then
+                        for _, cd in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if cd:IsA("ClickDetector") then fireclickdetector(cd) end
+                        end
+                    end
+                    if fireproximityprompt then
+                        for _, pp in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if pp:IsA("ProximityPrompt") then fireproximityprompt(pp) end
+                        end
+                    end
+                    if firetouchinterest then
+                        for _, ti in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if ti:IsA("TouchTransmitter") and ti.Parent then
+                                firetouchinterest(hrp, ti.Parent, 0)
+                                firetouchinterest(hrp, ti.Parent, 1)
+                            end
+                        end
+                    end
+                end
+            end)
+            if not ok then
+                DisparaAlertaErro("FastClick", err)
             end
+            task.wait()
+        else
+            task.wait(0.04)
         end
-    end)
-    if not ok then
-        DisparaAlertaErro("FastClick", err)
     end
 end)
 
@@ -1864,9 +2006,9 @@ task.spawn(function()
 
             AutoHakiEArma()
 
-            -- indo na fruta: clique e acerto continuam, só o deslocamento de caixa/NPC para
+            -- voando até a fruta: só o deslocamento para, clique e acerto seguem
             if getgenv().IndoParaFruta then
-                statusLbl.Text = "Status: Indo até a fruta (PARAR p/ voltar)"
+                statusLbl.Text = "Status: Indo até a fruta..."
                 local listaF = ObterApenasNPCsDaMinhaCaixa()
                 if #listaF > 0 then
                     AplicarBringMobEStunReal(listaF)
@@ -1879,7 +2021,6 @@ task.spawn(function()
                 return
             end
 
-            -- quebrou: já sai e emenda na próxima caixa no MESMO frame
             if boxAlvoAtual and (not PresenteAindaFechado(boxAlvoAtual) or PresenteJaQuebrou(boxAlvoAtual)) then
                 if posUltimoPresente then
                     posCaixaQuebrada = posUltimoPresente
@@ -1887,7 +2028,8 @@ task.spawn(function()
                 end
                 esperandoCaixaQuebrar = false
                 ApagarPresenteAberto(boxAlvoAtual)
-                DefinirBoxAlvo(nil, nil)
+                boxAlvoAtual = nil
+                partAlvoAtual = nil
                 tempoInicioPresente = 0
 
                 Config.PresentesNoServerAtual = Config.PresentesNoServerAtual + 1
@@ -1895,8 +2037,8 @@ task.spawn(function()
                 atualizarContadorUI()
                 SalvarConfiguracaoDelta()
 
-                local proxBox, proxPart = PegarPresenteMaisProximo()
-                DefinirBoxAlvo(proxBox, proxPart)
+                -- emenda já na próxima caixa
+                boxAlvoAtual, partAlvoAtual = PegarPresenteMaisProximo()
 
                 AtualizarLocaisEEsp()
             end
@@ -1924,8 +2066,7 @@ task.spawn(function()
             end
 
             if not boxAlvoAtual or not PresenteAindaFechado(boxAlvoAtual) then
-                local b, p = PegarPresenteMaisProximo()
-                DefinirBoxAlvo(b, p)
+                boxAlvoAtual, partAlvoAtual = PegarPresenteMaisProximo()
                 tempoInicioPresente = 0
                 esperandoCaixaQuebrar = false
             end
@@ -1948,7 +2089,8 @@ task.spawn(function()
                     if (tick() - tempoInicioPresente) >= TEMPO_MAX_PRESENTE then
                         local posRef = partAlvoAtual.Position
                         ApagarPresenteAberto(boxAlvoAtual)
-                        DefinirBoxAlvo(nil, nil)
+                        boxAlvoAtual = nil
+                        partAlvoAtual = nil
                         tempoInicioPresente = 0
                         esperandoCaixaQuebrar = false
                         posCaixaQuebrada = posRef
@@ -1959,8 +2101,7 @@ task.spawn(function()
                         atualizarContadorUI()
                         SalvarConfiguracaoDelta()
 
-                        local proxBox, proxPart = PegarPresenteMaisProximo()
-                        DefinirBoxAlvo(proxBox, proxPart)
+                        boxAlvoAtual, partAlvoAtual = PegarPresenteMaisProximo()
 
                         AtualizarLocaisEEsp()
                         return
@@ -1968,7 +2109,7 @@ task.spawn(function()
 
                     cframeFlutuarTrava = CFrame.lookAt(posFlutuarPresente, partAlvoAtual.Position)
                     hrp.CFrame = cframeFlutuarTrava
-                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 0.6s)"
+                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 1.2s)"
                 else
                     esperandoCaixaQuebrar = false
                     statusLbl.Text = "Status: Voando 214 (" .. math.floor(dist) .. "m)"
