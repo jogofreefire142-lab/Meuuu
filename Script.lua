@@ -46,17 +46,17 @@ end
 local MODOS = {
     Economico = {
         esp = 0.75, frutas = 1.0, reancorar = 0.40, stun = 0.70,
-        loteMin = 8, loteMax = 20, visualClique = 0.16, limiteEsp = 16,
+        loteMin = 8, loteMax = 20, visualClique = 0.16, limiteEsp = 32,
         hits = 220, orcamentoNPC = 6
     },
     Equilibrado = {
         esp = 0.50, frutas = 0.70, reancorar = 0.28, stun = 0.50,
-        loteMin = 16, loteMax = 40, visualClique = 0.12, limiteEsp = 30,
+        loteMin = 16, loteMax = 40, visualClique = 0.12, limiteEsp = 32,
         hits = 340, orcamentoNPC = 10
     },
     Desempenho = {
         esp = 0.38, frutas = 0.50, reancorar = 0.20, stun = 0.35,
-        loteMin = 24, loteMax = 70, visualClique = 0.09, limiteEsp = 45,
+        loteMin = 24, loteMax = 70, visualClique = 0.09, limiteEsp = 32,
         hits = 400, orcamentoNPC = 14
     }
 }
@@ -77,12 +77,18 @@ function Perf.Lote()
     return math.clamp(math.floor(Perf.fps * 0.5), cfg.loteMin, cfg.loteMax)
 end
 
--- amostra de FPS barata (EMA), sem alocar
-RunService.Heartbeat:Connect(function(dt)
+-- Amostra de FPS barata (EMA). Guarda a conexao para nao acumular amostras em reexecucoes.
+local CHAVE_CONEXAO_FPS = "__AutoNatalV4_ConexaoFPS"
+local conexaoFPSAnterior = getgenv()[CHAVE_CONEXAO_FPS]
+if conexaoFPSAnterior then
+    pcall(function() conexaoFPSAnterior:Disconnect() end)
+end
+local conexaoFPSAtual = RunService.Heartbeat:Connect(function(dt)
     if dt > 0 then
         Perf.fps = Perf.fps * 0.92 + (1 / math.max(dt, 0.001)) * 0.08
     end
 end)
+getgenv()[CHAVE_CONEXAO_FPS] = conexaoFPSAtual
 
 local Modulos = {}
 
@@ -195,20 +201,84 @@ local espFrutasAtivo = Config.EspFrutas
 local cooldownsSkill = {Z = 0, X = 0, C = 0}
 local temposSkill = {Z = 4, X = 7, C = 10}
 
+-- Identifica a execucao visual atual. Uma nova execucao invalida apenas os ciclos visuais antigos.
+local CHAVE_GERACAO_VISUAL = "__AutoNatalV4_GeracaoVisual"
+local geracaoVisualAtual = (tonumber(getgenv()[CHAVE_GERACAO_VISUAL]) or 0) + 1
+getgenv()[CHAVE_GERACAO_VISUAL] = geracaoVisualAtual
+
+-- Limpa indicadores registrados pela versao anterior, sem tocar no estado do farm.
+local limpezaVisualAnterior = getgenv().__AutoNatalV4_LimparVisuais
+if type(limpezaVisualAnterior) == "function" then
+    pcall(limpezaVisualAnterior)
+end
+getgenv().__AutoNatalV4_LimparVisuais = nil
+
+local interfaceAtiva = true
+local function ExecucaoVisualAtiva()
+    return interfaceAtiva and getgenv()[CHAVE_GERACAO_VISUAL] == geracaoVisualAtual
+end
+
+local conexoesInterface = {}
+local function ConectarInterface(sinal, callback)
+    local conexao = sinal:Connect(callback)
+    conexoesInterface[#conexoesInterface + 1] = conexao
+    return conexao
+end
+
+local function DesconectarInterface()
+    if not interfaceAtiva then return end
+    interfaceAtiva = false
+    for i = #conexoesInterface, 1, -1 do
+        local conexao = conexoesInterface[i]
+        if conexao then
+            pcall(function() conexao:Disconnect() end)
+        end
+        conexoesInterface[i] = nil
+    end
+end
+
 local function CommF()
     local remotes = ReplicatedStorage:FindFirstChild("Remotes")
     return remotes and remotes:FindFirstChild("CommF_")
 end
 
+-- Limpa somente BillboardGuis desta execucao; nao altera os registros usados pelo farm.
+local function LimparVisuaisDaExecucao()
+    for obj, bb in pairs(espMap) do
+        if bb then pcall(function() bb:Destroy() end) end
+        espMap[obj] = nil
+    end
+    for obj, info in pairs(frutasConhecidas) do
+        if info and info.bb then pcall(function() info.bb:Destroy() end) end
+        frutasConhecidas[obj] = nil
+    end
+    totalFrutasConhecidas = 0
+end
+
+-- A proxima execucao pode chamar esta funcao para limpar os indicadores anteriores.
+getgenv().__AutoNatalV4_LimparVisuais = LimparVisuaisDaExecucao
+
 -- =========================================================
--- MINI MOUSE
+-- MINI MOUSE + LIMPEZA DE INTERFACES DE EXECUCOES ANTERIORES
 -- =========================================================
+local raizInterface = (gethui and gethui()) or lp:WaitForChild("PlayerGui")
+
+-- Evita acumular ScreenGuis duplicadas quando o script for executado novamente.
+for _, nomeGui in ipairs({"AutoNatalMiniMouse", "AutoNatalUltimateSave"}) do
+    local guiAntiga = raizInterface:FindFirstChild(nomeGui)
+    if guiAntiga then
+        pcall(function()
+            guiAntiga:Destroy()
+        end)
+    end
+end
+
 local guiMouse = Instance.new("ScreenGui")
 guiMouse.Name = "AutoNatalMiniMouse"
 guiMouse.ResetOnSpawn = false
 guiMouse.IgnoreGuiInset = true
 guiMouse.DisplayOrder = 5000
-guiMouse.Parent = gethui and gethui() or lp:WaitForChild("PlayerGui")
+guiMouse.Parent = raizInterface
 
 local miniMouse = Instance.new("Frame")
 miniMouse.Name = "MiniMouse"
@@ -249,28 +319,70 @@ sAnel.Thickness = 1.4
 sAnel.Transparency = 0.3
 sAnel.Parent = anelMouse
 
+-- Reutiliza as configuracoes das animacoes e mantem no maximo um tween ativo por propriedade.
+local MINI_MOUSE_TWEEN_MOVIMENTO = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local MINI_MOUSE_TWEEN_REDUZIR = TweenInfo.new(0.09, Enum.EasingStyle.Quad)
+local MINI_MOUSE_TWEEN_RESTAURAR = TweenInfo.new(0.12, Enum.EasingStyle.Quad)
+local tweenMiniMouseMovimento = nil
+local tweenMiniMouseTamanho = nil
+local geracaoPulsoMiniMouse = 0
+
+local function CancelarTweenMiniMouse(tween)
+    if tween then
+        pcall(function()
+            tween:Cancel()
+        end)
+    end
+end
+
 local function MoverMiniMouse(x, y)
+    if not miniMouse.Parent then return end
     miniMouse.Visible = true
-    TweenService:Create(miniMouse, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+
+    CancelarTweenMiniMouse(tweenMiniMouseMovimento)
+    tweenMiniMouseMovimento = TweenService:Create(miniMouse, MINI_MOUSE_TWEEN_MOVIMENTO, {
         Position = UDim2.new(0, math.floor(x) - 8, 0, math.floor(y) - 8)
-    }):Play()
+    })
+    tweenMiniMouseMovimento:Play()
 end
 
 local function PosicionarMiniMouseDireto(x, y)
+    if not miniMouse.Parent then return end
+    CancelarTweenMiniMouse(tweenMiniMouseMovimento)
+    tweenMiniMouseMovimento = nil
     miniMouse.Visible = true
     miniMouse.Position = UDim2.new(0, math.floor(x) - 8, 0, math.floor(y) - 8)
 end
 
 local function PulsarMiniMouse()
-    TweenService:Create(miniMouse, TweenInfo.new(0.09, Enum.EasingStyle.Quad), {
+    if not miniMouse.Parent then return end
+    geracaoPulsoMiniMouse = geracaoPulsoMiniMouse + 1
+    local minhaGeracao = geracaoPulsoMiniMouse
+
+    CancelarTweenMiniMouse(tweenMiniMouseTamanho)
+    tweenMiniMouseTamanho = TweenService:Create(miniMouse, MINI_MOUSE_TWEEN_REDUZIR, {
         Size = UDim2.new(0, 10, 0, 10)
-    }):Play()
+    })
+    tweenMiniMouseTamanho:Play()
+
     task.delay(0.12, function()
-        TweenService:Create(miniMouse, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
+        -- Ignora o retorno de um pulso antigo ou de uma interface que ja foi destruida.
+        if minhaGeracao ~= geracaoPulsoMiniMouse or not miniMouse.Parent then return end
+        CancelarTweenMiniMouse(tweenMiniMouseTamanho)
+        tweenMiniMouseTamanho = TweenService:Create(miniMouse, MINI_MOUSE_TWEEN_RESTAURAR, {
             Size = UDim2.new(0, 16, 0, 16)
-        }):Play()
+        })
+        tweenMiniMouseTamanho:Play()
     end)
 end
+
+guiMouse.Destroying:Connect(function()
+    geracaoPulsoMiniMouse = geracaoPulsoMiniMouse + 1
+    CancelarTweenMiniMouse(tweenMiniMouseMovimento)
+    CancelarTweenMiniMouse(tweenMiniMouseTamanho)
+    tweenMiniMouseMovimento = nil
+    tweenMiniMouseTamanho = nil
+end)
 
 -- =========================================================
 -- ANTI-AFK + REJOIN
@@ -420,8 +532,9 @@ local function Guardar(inst, prop, valor)
         t = {}
         guardado[inst] = t
     end
+    -- Guarda o valor diretamente: evita uma tabela extra por propriedade.
     if t[prop] == nil then
-        t[prop] = {valor = valor}
+        t[prop] = valor
     end
 end
 
@@ -524,19 +637,40 @@ local function PassadaCompleta()
     if passadaEmAndamento then return end
     passadaEmAndamento = true
     task.spawn(function()
-        local descs = Workspace:GetDescendants()
-        local i = 1
-        while i <= #descs do
+        -- Percorre em profundidade para nao criar uma lista gigante com
+        -- todos os descendentes do Workspace de uma so vez.
+        local pilha = {{itens = Workspace:GetChildren(), indice = 1}}
+        local processados = 0
+        local lote = Perf.Lote()
+
+        while #pilha > 0 do
             if not otimizacaoAtiva then break end
-            local lote = Perf.Lote()
-            local fim = math.min(i + lote - 1, #descs)
-            for k = i, fim do
-                OtimizarObjeto(descs[k])
+
+            local quadro = pilha[#pilha]
+            local obj = quadro.itens[quadro.indice]
+
+            if obj then
+                quadro.indice = quadro.indice + 1
+                OtimizarObjeto(obj)
+                processados = processados + 1
+
+                local filhos = obj:GetChildren()
+                if #filhos > 0 then
+                    pilha[#pilha + 1] = {itens = filhos, indice = 1}
+                end
+
+                if processados >= lote then
+                    processados = 0
+                    task.wait()
+                    lote = Perf.Lote()
+                end
+            else
+                pilha[#pilha] = nil
             end
-            i = fim + 1
-            task.wait()
         end
-        descs = nil
+
+        table.clear(pilha)
+        pilha = nil
         passadaEmAndamento = false
     end)
 end
@@ -555,9 +689,9 @@ local function RestaurarEmLotes(callback)
             for k = i, fim do
                 local inst, props = lista[k][1], lista[k][2]
                 if inst then
-                    for prop, dados in pairs(props) do
+                    for prop, valor in pairs(props) do
                         pcall(function()
-                            inst[prop] = dados.valor
+                            inst[prop] = valor
                         end)
                     end
                 end
@@ -565,6 +699,7 @@ local function RestaurarEmLotes(callback)
             i = fim + 1
             task.wait()
         end
+        table.clear(lista)
         lista = nil
         if callback then callback() end
     end)
@@ -631,7 +766,10 @@ local function AplicarOtimizacao()
         conexaoOtimizacao:Disconnect()
         conexaoOtimizacao = nil
     end
-    conexaoOtimizacao = Workspace.DescendantAdded:Connect(Enfileirar)
+    conexaoOtimizacao = Workspace.DescendantAdded:Connect(function(obj)
+        Enfileirar(obj)
+        DrenarFila()
+    end)
 
     if conexaoLuz then
         conexaoLuz:Disconnect()
@@ -674,7 +812,7 @@ local function RemoverOtimizacao()
             Lighting.Ambient = luzGuardada.Ambiente
             Lighting.OutdoorAmbient = luzGuardada.AmbienteExterno
             Lighting.EnvironmentDiffuseScale = luzGuardada.Difusa
-            Lighting.EnvironmentSpecularScale = luzGuardada.Especificar
+            Lighting.EnvironmentSpecularScale = luzGuardada.Especular
             for eff, estado in pairs(luzGuardada.Efeitos) do
                 if eff and eff.Parent then
                     eff.Enabled = estado
@@ -706,7 +844,12 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "AutoNatalUltimateSave"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 100
-gui.Parent = gethui and gethui() or lp:WaitForChild("PlayerGui")
+gui.Parent = raizInterface
+
+gui.Destroying:Connect(function()
+    DesconectarInterface()
+    LimparVisuaisDaExecucao()
+end)
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, 240, 0, 292)
@@ -752,7 +895,7 @@ local cMin = Instance.new("UICorner")
 cMin.CornerRadius = UDim.new(0, 4)
 cMin.Parent = btnMin
 
-btnMin.MouseButton1Click:Connect(function()
+ConectarInterface(btnMin.MouseButton1Click, function()
     minimizado = not minimizado
     frame.Size = minimizado and UDim2.new(0, 240, 0, 25) or UDim2.new(0, 240, 0, 292)
     btnMin.Text = minimizado and "+" or "-"
@@ -901,18 +1044,21 @@ contLbl.Text = ""
 contLbl.Parent = frame
 
 local function atualizarContadorUI()
-    contLbl.Text = "Presentes: " .. Config.PresentesNoServerAtual .. " | Total: " .. Config.TotalPresentesGeral
+    local textoContador = "Presentes: " .. Config.PresentesNoServerAtual .. " | Total: " .. Config.TotalPresentesGeral
+    if contLbl.Text ~= textoContador then
+        contLbl.Text = textoContador
+    end
 end
 atualizarContadorUI()
 
-btnSkills.MouseButton1Click:Connect(function()
+ConectarInterface(btnSkills.MouseButton1Click, function()
     Config.SkillsInteligentes = not Config.SkillsInteligentes
     btnSkills.BackgroundColor3 = Config.SkillsInteligentes and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
     btnSkills.Text = Config.SkillsInteligentes and "Skills: ON" or "Skills: OFF"
     SolicitarSalvamento()
 end)
 
-btnOtimizar.MouseButton1Click:Connect(function()
+ConectarInterface(btnOtimizar.MouseButton1Click, function()
     Config.OtimizarJogo = not Config.OtimizarJogo
 
     if Config.OtimizarJogo then
@@ -928,7 +1074,7 @@ btnOtimizar.MouseButton1Click:Connect(function()
     SolicitarSalvamento()
 end)
 
-btnModo.MouseButton1Click:Connect(function()
+ConectarInterface(btnModo.MouseButton1Click, function()
     local idx = 1
     for i, nome in ipairs(ORDEM_MODOS) do
         if nome == Perf.modo then idx = i break end
@@ -1084,6 +1230,7 @@ cFec.CornerRadius = UDim.new(0, 5)
 cFec.Parent = btnFecharAlerta
 
 local function DisparaAlertaErro(origem, msg)
+    if not ExecucaoVisualAtiva() or not gui.Parent then return end
     local textoErro = "[" .. origem .. "] " .. tostring(msg)
     if textoErro == ultimoErroCompleto then return end
     ultimoErroCompleto = textoErro
@@ -1098,20 +1245,22 @@ end
 
 Modulos.ErrorManager = { Alertar = DisparaAlertaErro }
 
-btnCopiarErro.MouseButton1Click:Connect(function()
+ConectarInterface(btnCopiarErro.MouseButton1Click, function()
     if setclipboard then
         setclipboard(boxErro.Text)
         btnCopiarErro.Text = "COPIADO!"
         task.wait(1)
-        btnCopiarErro.Text = "COPIAR ERRO"
+        if btnCopiarErro.Parent then
+            btnCopiarErro.Text = "COPIAR ERRO"
+        end
     end
 end)
 
-btnFecharAlerta.MouseButton1Click:Connect(function()
+ConectarInterface(btnFecharAlerta.MouseButton1Click, function()
     alertaFrame.Visible = false
 end)
 
-btnMelee.MouseButton1Click:Connect(function()
+ConectarInterface(btnMelee.MouseButton1Click, function()
     getgenv().ArmaNatal = "Melee"
     Config.ArmaNatal = "Melee"
     btnMelee.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
@@ -1121,7 +1270,7 @@ btnMelee.MouseButton1Click:Connect(function()
     SolicitarSalvamento()
 end)
 
-btnSword.MouseButton1Click:Connect(function()
+ConectarInterface(btnSword.MouseButton1Click, function()
     getgenv().ArmaNatal = "Sword"
     Config.ArmaNatal = "Sword"
     btnSword.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
@@ -1606,7 +1755,10 @@ local function LigarRegistroPresentes()
             while atual and atual ~= Workspace and voltas < 4 do
                 local info = presentesVivos[atual]
                 if info then
-                    if not info.part then info.part = desc end
+                    if not info.part then
+                        info.part = desc
+                        MarcarSujo()
+                    end
                     break
                 end
                 atual = atual.Parent
@@ -1654,12 +1806,34 @@ task.spawn(function()
     end
 end)
 
+-- Pool fixo de 32 registros temporarios: evita criar uma tabela para cada
+-- presente em cada atualizacao do ESP.
+local LIMITE_ESP_PRESENTES = 32
+local itensESPReuso = {}
+for i = 1, LIMITE_ESP_PRESENTES do
+    itensESPReuso[i] = {box = nil, part = nil, dist = math.huge}
+end
+
+-- Validacao leve exclusiva do ESP: usa a BasePart ja armazenada e evita
+-- chamar ObterBasePartReal/GetDescendants repetidamente durante cada atualizacao.
+local function PresenteValidoParaESP(obj, part)
+    if not obj or not obj.Parent or not part or not part.Parent then return false end
+    if presentesAbertosCache[obj] then return false end
+    if obj.Name ~= "ChristmasGiftBox" then return false end
+    if obj:GetAttribute("Opened") == true or obj:GetAttribute("Broken") == true then
+        return false
+    end
+    return true
+end
+
 local function AtualizarLocaisEEsp()
+    if not ExecucaoVisualAtiva() then return end
     local ok, err = pcall(function()
         local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 
         for obj, bb in pairs(espMap) do
-            if not presentesVivos[obj] or not PresenteAindaFechado(obj) then
+            local info = presentesVivos[obj]
+            if not info or not PresenteValidoParaESP(obj, info.part) then
                 pcall(function() bb:Destroy() end)
                 espMap[obj] = nil
             end
@@ -1667,33 +1841,79 @@ local function AtualizarLocaisEEsp()
 
         if not getgenv().AutoNatalAtivo then return end
 
-        local itens = {}
+        -- Mantem os 32 presentes mais proximos sem montar uma lista temporaria
+        -- de todos os presentes encontrados.
+        local limite = math.min(Perf.Cfg().limiteEsp, LIMITE_ESP_PRESENTES)
+        local quantidade = 0
+
         for obj, info in pairs(presentesVivos) do
             local part = info.part
-            if part and part.Parent and PresenteAindaFechado(obj) then
-                local d = hrp and (hrp.Position - part.Position).Magnitude or 0
-                itens[#itens + 1] = {box = obj, part = part, dist = d}
+            if PresenteValidoParaESP(obj, part) then
+                local dist = hrp and (hrp.Position - part.Position).Magnitude or 0
+                local baixo, alto = 1, quantidade
+
+                -- Busca binaria da posicao de insercao na lista ja ordenada.
+                while baixo <= alto do
+                    local meio = math.floor((baixo + alto) / 2)
+                    if itensESPReuso[meio].dist <= dist then
+                        baixo = meio + 1
+                    else
+                        alto = meio - 1
+                    end
+                end
+
+                local posicao = baixo
+                if posicao <= limite then
+                    if quantidade < limite then
+                        quantidade = quantidade + 1
+                    end
+                    for i = quantidade, posicao + 1, -1 do
+                        local destino = itensESPReuso[i]
+                        local origem = itensESPReuso[i - 1]
+                        destino.box = origem.box
+                        destino.part = origem.part
+                        destino.dist = origem.dist
+                    end
+                    local item = itensESPReuso[posicao]
+                    item.box = obj
+                    item.part = part
+                    item.dist = dist
+                end
             end
         end
 
-        local limite = Config.OtimizarJogo and Perf.Cfg().limiteEsp or 999
-        if #itens > limite then
-            table.sort(itens, function(a, b) return a.dist < b.dist end)
-            for i = #itens, limite + 1, -1 do
-                local sobra = itens[i]
-                if espMap[sobra.box] then
-                    pcall(function() espMap[sobra.box]:Destroy() end)
-                    espMap[sobra.box] = nil
+        -- Libera as referencias dos slots que nao foram usados nesta passada.
+        for i = quantidade + 1, LIMITE_ESP_PRESENTES do
+            local item = itensESPReuso[i]
+            item.box = nil
+            item.part = nil
+            item.dist = math.huge
+        end
+
+        -- Remove indicadores que deixaram de estar entre os 32 selecionados.
+        for obj, bb in pairs(espMap) do
+            local selecionado = false
+            for i = 1, quantidade do
+                if itensESPReuso[i].box == obj then
+                    selecionado = true
+                    break
                 end
-                itens[i] = nil
+            end
+            if not selecionado then
+                pcall(function() bb:Destroy() end)
+                espMap[obj] = nil
             end
         end
 
         if ultimoErroCompleto == "" then
-            diagLbl.Text = "FPS: " .. math.floor(Perf.fps) .. " | Alvos: " .. #NPCsVivos() .. " | Modo: " .. Perf.modo
+            local textoDiag = "FPS: " .. math.floor(Perf.fps) .. " | Alvos: " .. #NPCsVivos() .. " | Modo: " .. Perf.modo
+            if diagLbl.Text ~= textoDiag then
+                diagLbl.Text = textoDiag
+            end
         end
 
-        for _, item in ipairs(itens) do
+        for i = 1, quantidade do
+            local item = itensESPReuso[i]
             local box, part = item.box, item.part
             local bb = espMap[box]
             if not bb then
@@ -1720,7 +1940,10 @@ local function AtualizarLocaisEEsp()
 
             local lbl = bb:FindFirstChild("Dist")
             if lbl and hrp then
-                lbl.Text = "[" .. math.floor((hrp.Position - part.Position).Magnitude) .. "m]"
+                local textoDistancia = "[" .. math.floor((hrp.Position - part.Position).Magnitude) .. "m]"
+                if lbl.Text ~= textoDistancia then
+                    lbl.Text = textoDistancia
+                end
             end
         end
     end)
@@ -1730,7 +1953,7 @@ local function AtualizarLocaisEEsp()
 end
 
 task.spawn(function()
-    while true do
+    while ExecucaoVisualAtiva() do
         if refreshSujo then
             refreshSujo = false
             AtualizarLocaisEEsp()
@@ -1974,15 +2197,16 @@ local function DefinirEspFrutas(ativo)
     SolicitarSalvamento()
 end
 
-btnEspFruta.MouseButton1Click:Connect(function()
+ConectarInterface(btnEspFruta.MouseButton1Click, function()
     DefinirEspFrutas(not espFrutasAtivo)
 end)
 
 local contadorScanFruta = 0
-local LIMITE_FRUTAS = 40
+-- Amostra no maximo 10 frutas por vez; quando uma sair, a proxima pode ocupar a vaga.
+local LIMITE_FRUTAS = 10
 
 local function AtualizarFrutas()
-    if not espFrutasAtivo then return end
+    if not ExecucaoVisualAtiva() or not espFrutasAtivo then return end
 
     local ok, err = pcall(function()
         local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
@@ -2025,11 +2249,21 @@ local function AtualizarFrutas()
                 local rar, cor = ObterRaridade(obj.Name)
                 local alvoAtual = (indoParaFruta == obj)
 
-                info.bb.Tit.Text = obj.Name .. "  [" .. rar .. "]"
-                info.bb.Tit.TextColor3 = alvoAtual and Color3.fromRGB(255, 230, 120) or cor
-                info.bb.Inf.Text = DirecaoFlecha(hrp and hrp.Position or pos, pos)
+                local textoTitulo = obj.Name .. "  [" .. rar .. "]"
+                local corTitulo = alvoAtual and Color3.fromRGB(255, 230, 120) or cor
+                local textoInfo = DirecaoFlecha(hrp and hrp.Position or pos, pos)
                     .. " " .. d .. "m  ("
                     .. math.floor(pos.X) .. ", " .. math.floor(pos.Y) .. ", " .. math.floor(pos.Z) .. ")"
+
+                if info.bb.Tit.Text ~= textoTitulo then
+                    info.bb.Tit.Text = textoTitulo
+                end
+                if info.bb.Tit.TextColor3 ~= corTitulo then
+                    info.bb.Tit.TextColor3 = corTitulo
+                end
+                if info.bb.Inf.Text ~= textoInfo then
+                    info.bb.Inf.Text = textoInfo
+                end
             end
         end
     end)
@@ -2039,15 +2273,17 @@ local function AtualizarFrutas()
 end
 
 task.spawn(function()
-    while true do
+    while ExecucaoVisualAtiva() do
         task.wait(Perf.Cfg().frutas)
-        AtualizarFrutas()
+        if ExecucaoVisualAtiva() then
+            AtualizarFrutas()
+        end
     end
 end)
 
 Modulos.FruitESP = { Atualizar = AtualizarFrutas, Ir = VoarAteFruta, Definir = DefinirEspFrutas }
 
-btnIrFruta.MouseButton1Click:Connect(function()
+ConectarInterface(btnIrFruta.MouseButton1Click, function()
     if getgenv().IndoParaFruta then
         getgenv().IndoParaFruta = false
         indoParaFruta = nil
@@ -2535,6 +2771,14 @@ end
 -- =========================================================
 -- LOOP PRINCIPAL
 -- =========================================================
+-- Evita reatribuir o mesmo texto de status a cada ciclo do farm.
+-- Não altera temporizadores, alvos, movimento ou sequência do farm.
+local function AtualizarStatusFarm(texto)
+    if statusLbl and statusLbl.Parent and statusLbl.Text ~= texto then
+        statusLbl.Text = texto
+    end
+end
+
 task.spawn(function()
     local tempoInicioPresente = 0
     local posUltimoPresente = nil
@@ -2557,19 +2801,19 @@ task.spawn(function()
             if not hrp or not hum or hum.Health <= 0 then
                 ResetarEstadoParaNovoVida()
                 tempoInicioPresente = 0
-                statusLbl.Text = "Status: Morreu - Aguardando Respawn"
+                AtualizarStatusFarm("Status: Morreu - Aguardando Respawn")
                 return
             end
 
             AutoHakiEArma()
 
             if getgenv().IndoParaFruta then
-                statusLbl.Text = "Status: Indo até a fruta (botão volta)"
+                AtualizarStatusFarm("Status: Indo até a fruta (botão volta)")
                 return
             end
 
             if getgenv().GirandoGacha then
-                statusLbl.Text = "Status: Girando gacha..."
+                AtualizarStatusFarm("Status: Girando gacha...")
                 return
             end
 
@@ -2610,9 +2854,9 @@ task.spawn(function()
 
                 local distNPC = (hrp.Position - posFlutuarNPC).Magnitude
                 if distNPC <= 14 then
-                    statusLbl.Text = "Status: Batendo em " .. #listaNPCs .. " NPCs (todos)"
+                    AtualizarStatusFarm("Status: Batendo em " .. #listaNPCs .. " NPCs (todos)")
                 else
-                    statusLbl.Text = "Status: Indo aos NPCs (" .. math.floor(distNPC) .. "m)"
+                    AtualizarStatusFarm("Status: Indo aos NPCs (" .. math.floor(distNPC) .. "m)")
                 end
                 return
             end
@@ -2667,15 +2911,15 @@ task.spawn(function()
 
                     cframeFlutuarTrava = CFrame.lookAt(posFlutuarPresente, partAlvoAtual.Position)
                     hrp.CFrame = cframeFlutuarTrava
-                    statusLbl.Text = "Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 1.0s)"
+                    AtualizarStatusFarm("Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 1.0s)")
                 else
                     esperandoCaixaQuebrar = false
-                    statusLbl.Text = "Status: Voando (" .. math.floor(dist) .. "m)"
+                    AtualizarStatusFarm("Status: Voando (" .. math.floor(dist) .. "m)")
                 end
             else
                 esperandoCaixaQuebrar = false
                 cframeFlutuarTrava = hrp.CFrame
-                statusLbl.Text = "Status: Nenhum presente fechado!"
+                AtualizarStatusFarm("Status: Nenhum presente fechado!")
                 AtualizarLocaisEEsp()
             end
         end)
@@ -2689,7 +2933,7 @@ end)
 -- =========================================================
 -- LIGA / DESLIGA
 -- =========================================================
-btn.MouseButton1Click:Connect(function()
+ConectarInterface(btn.MouseButton1Click, function()
     getgenv().AutoNatalAtivo = not getgenv().AutoNatalAtivo
     Config.AutoNatalAtivo = getgenv().AutoNatalAtivo
     SalvarConfiguracaoDelta()
