@@ -1,12 +1,2969 @@
---[[
- .____                  ________ ___.    _____                           __                
- |    |    __ _______   \_____  \\_ |___/ ____\_ __  ______ ____ _____ _/  |_  ___________ 
- |    |   |  |  \__  \   /   |   \| __ \   __\  |  \/  ___// ___\\__  \\   __\/  _ \_  __ \
- |    |___|  |  // __ \_/    |    \ \_\ \  | |  |  /\___ \\  \___ / __ \|  | (  <_> )  | \/
- |_______ \____/(____  /\_______  /___  /__| |____//____  >\___  >____  /__|  \____/|__|   
-         \/          \/         \/    \/                \/     \/     \/                   
-          \_Welcome to LuaObfuscator.com   (Alpha 0.10.9) ~  Much Love, Ferib 
+-- Auto Natal 2026 Ultimate V4 (estabilidade em celular: orçamentos, cache e debounce)
+repeat task.wait() until game:IsLoaded()
 
-]]--
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local VirtualUser = game:GetService("VirtualUser")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+local GuiService = game:GetService("GuiService")
 
-local v0=string.char;local v1=string.byte;local v2=string.sub;local v3=bit32 or bit ;local v4=(v3 and v3.bxor) or function(v524,v525) v524,v525=v524%4294967296 ,v525%4294967296 ;local v526,v527=0,1;while (v524>0) or (v525>0)  do local v826,v827=v524%2 ,v525%2 ;if (v826~=v827) then v526=v526 + v527 ;end v524,v525,v527=(v524-v826)/2 ,(v525-v827)/2 ,v527 * 2 ;end return v526;end ;local v5=table.concat;local v6=table.insert;local function v7(v528,v529) local v530={};for v828=1, #v528 do v6(v530,v0(v4(v1(v2(v528,v828,v828 + 1 )),v1(v2(v529,1 + (v828% #v529) ,1 + (v828% #v529) + 1 )))%256 ));end return v5(v530);end repeat task.wait();until game:IsLoaded() local v8=game:GetService(v7("\225\207\218\60\227\169\212","\126\177\163\187\69\134\219\167"));local v9=game:GetService(v7("\20\194\56\206\239\51\204\41\192","\156\67\173\74\165"));local v10=game:GetService(v7("\0\160\76\19\178\21\67\38\161\64\21\185","\38\84\215\41\118\220\70"));local v11=game:GetService(v7("\98\3\44\33\251\66\0\43\17\251","\158\48\118\66\114"));local v12=game:GetService(v7("\153\33\0\58\122\166\250\191\33\20\5\103\170\233\170\35\21","\155\203\68\112\86\19\197"));local v13=game:GetService(v7("\106\212\49\244\84\113\235\255","\152\38\189\86\156\32\24\133"));local v14=game:GetService(v7("\202\94\181\82\233\86\171\111\242\71\178\82\209\86\169\71\251\82\181","\38\156\55\199"));local v15=game:GetService(v7("\158\116\110\60\6\117\246\118\187\120\110","\35\200\29\28\72\115\20\154"));local v16=game:GetService(v7("\45\186\221\218\157\35\38\13\140\212\205\155\37\55\28","\84\121\223\177\191\237\76"));local v17=game:GetService(v7("\147\66\221\176\9\85\34\215\178\85\204","\161\219\54\169\192\90\48\80"));local v18=game:GetService(v7("\106\77\18\32\110\87\9","\69\41\34\96"));local v19=game:GetService(v7("\155\214\222\57\7\57\170\202\212\15","\75\220\163\183\106\98"));local v20=v8.LocalPlayer or v8.PlayerAdded:Wait() ;local v21=v20:GetMouse();local v22=v7("\35\175\159\56\247\3\174\138\59\139\82\232\221\8\250\13\180\141\62\222","\185\98\218\235\87");local v23=v22   .. v7("\132\63\40\232\216\163\204\114\45\245\209\164","\202\171\92\71\134\190") ;local v24={[v7("\8\212\56\135\7\192\56\137\37\224\56\129\63\206","\232\73\161\76")]=false,[v7("\154\203\79\92\48\186\205\67\81","\126\219\185\34\61")]=v7("\33\203\82\119\123","\135\108\174\62\18\30\23\147"),[v7("\133\229\37\223\62\188\38\211\183","\167\214\137\74\171\120\206\83")]=425 -(361 + 62) ,[v7("\184\251\59\81\244\180\162\254\38\88\244\174\140\245\60\73\253\180","\199\235\144\82\61\152")]=true,[v7("\40\2\176\38\14\12\184\57\45\25\190\36","\75\103\118\217")]=true,[v7("\226\71\96\50\171\11\211\85\99","\126\167\52\16\116\217")]=true,[v7("\229\33\36\143\144\28\239\205\35\48\133\186\17\243","\156\168\78\64\224\212\121")]=v7("\34\255\176\199\11\231\167\220\6\234\170","\174\103\142\197"),[v7("\102\58\90\43\32\80\236\83\59\113\55\22\91\234\64\45\77\25\49\75\249\90","\152\54\72\63\88\69\62")]=274 -(219 + 55) ,[v7("\224\203\250\93\216\244\252\89\199\193\224\72\209\215\201\89\198\197\226","\60\180\164\142")]=0,[v7("\108\81\17\40\43\195\34\123\77\34\44\53\236\30","\114\56\62\101\73\71\141")]=0};local v25={};for v531,v532 in pairs(v24) do v25[v531]=v532;end local v26={[v7("\157\234\212\202\183\228\210\199\183","\164\216\137\187")]={[v7("\215\245\33","\107\178\134\81\210\198\158")]=0.75 + 0 ,[v7("\62\28\151\210\171\43","\202\88\110\226\166")]=1 + 0 ,[v7("\209\10\131\249\201\204\29\131\229","\170\163\111\226\151")]=0.4,[v7("\2\36\167\54","\73\113\80\210\88\46\87")]=0.7,[v7("\141\35\217\23\202\136\34","\135\225\76\173\114")]=8,[v7("\22\226\172\181\129\188\191","\199\122\141\216\208\204\221")]=20,[v7("\187\212\3\229\121\250\142\209\25\225\109\243","\150\205\189\112\144\24")]=0.2,[v7("\41\141\178\69\16\141\52\3\53","\112\69\228\223\44\100\232\113")]=32,[v7("\220\22\19\192","\230\180\127\103\179\214\28")]=34 -24 ,[v7("\132\12\75\85\199\64\233\148\4","\128\236\101\63\38\132\33")]=10 -5 ,[v7("\163\187\18\69\187\238\193\184\166\63\116\149","\175\204\201\113\36\214\139")]=3 + 3 },[v7("\98\221\32\213\8\78\206\39\221\0\72","\100\39\172\85\188")]={[v7("\168\107\169","\83\205\24\217\224")]=0.5 + 0 ,[v7("\224\215\216\41\231\214","\93\134\165\173")]=0.7,[v7("\172\247\192\204\57\193\160\127\172","\30\222\146\161\162\90\174\210")]=765.28 -(181 + 584) ,[v7("\246\90\101\4","\106\133\46\16")]=1395.5 -(665 + 730) ,[v7("\84\47\103\249\119\73\86","\32\56\64\19\156\58")]=16,[v7("\86\199\241\83\119\243\152","\224\58\168\133\54\58\146")]=115 -75 ,[v7("\79\95\88\232\116\138\164\7\80\71\94\248","\107\57\54\43\157\21\230\231")]=0.16 -0 ,[v7("\215\130\28\252\173\217\234\200\155","\175\187\235\113\149\217\188")]=1382 -(540 + 810) ,[v7("\52\166\149\95","\24\92\207\225\44\131\25")]=18,[v7("\67\218\172\95\56\124\66\203\185","\29\43\179\216\44\123")]=35 -26 ,[v7("\178\203\35\77\176\220\46\88\178\247\16\111","\44\221\185\64")]=27 -17 },[v7("\37\226\91\90\126\17\226\70\87\124","\19\97\135\40\63")]={[v7("\171\79\35","\81\206\60\83\91\79")]=0.38 + 0 ,[v7("\72\185\197\102\46\208","\196\46\203\176\18\79\163\45")]=203.5 -(166 + 37) ,[v7("\170\39\127\16\39\244\253\185\48","\143\216\66\30\126\68\155")]=0.2,[v7("\185\220\24\197","\129\202\168\109\171\165\195\183")]=1881.35 -(22 + 1859) ,[v7("\46\87\35\221\243\29\232","\134\66\56\87\184\190\116")]=24,[v7("\48\62\29\190\52\234\57","\85\92\81\105\219\121\139\65")]=1842 -(843 + 929) ,[v7("\235\186\67\80\125\211\222\191\89\84\105\218","\191\157\211\48\37\28")]=0.12,[v7("\211\22\249\21\46\218\58\231\12","\90\191\127\148\124")]=294 -(30 + 232) ,[v7("\112\142\58\4","\119\24\231\78")]=74 -48 ,[v7("\138\36\177\89\255\65\24\154\44","\113\226\77\197\42\188\32")]=790 -(55 + 722) ,[v7("\53\4\247\180\55\19\250\161\53\56\196\150","\213\90\118\148")]=29 -15 }};local v27={v7("\126\45\187\88\66\86\39\183\89","\45\59\78\212\54"),v7("\53\71\150\130\138\39\175\226\17\82\140","\144\112\54\227\235\230\78\205"),v7("\151\45\28\249\221\75\182\38\7\243","\59\211\72\111\156\176")};local v28={[v7("\72\151\240","\77\46\231\131")]=55 + 5 ,[v7("\183\91\178\79","\32\218\52\214")]=v25.ModoDesempenho};if  not v26[v28.modo] then v28.modo=v7("\107\6\36\161\253\185\71\72\79\19\62","\58\46\119\81\200\145\208\37");end v28.Cfg=function() return v26[v28.modo] or v26.Equilibrado ;end;v28.Lote=function() local v534=0;local v535;while true do if (0==v534) then v535=v28.Cfg();return math.clamp(math.floor(v28.fps * (0.5 + 0) ),v535.loteMin,v535.loteMax);end end end;local v31=v7("\20\179\17\185\189\178\24\42\152\49\160\159\233\9\8\131\62\169\177\188\57\13\188\3","\86\75\236\80\204\201\221");local v32=getgenv()[v31];if v32 then pcall(function() v32:Disconnect();end);end local v33=v11.Heartbeat:Connect(function(v536) if (v536>(549 -(305 + 244))) then v28.fps=(v28.fps * (0.92 + 0)) + (((106 -(95 + 10))/math.max(v536,0.001)) * (0.08 + 0)) ;end end);getgenv()[v31]=v33;local v35={};local function v36() pcall(function() local v830=0 -0 ;local v831;while true do if (v830==(0 -0)) then v831=762 -(592 + 170) ;while true do if (v831==(0 -0)) then if (makefolder and isfolder and  not isfolder(v22)) then makefolder(v22);end if writefile then writefile(v23,v17:JSONEncode(v25));end break;end end break;end end end);end local v37=false;local function v38() if v37 then return;end v37=true;task.delay(2,function() local v832=0;local v833;while true do if (v832==(0 -0)) then v833=0 + 0 ;while true do if (v833==0) then v37=false;v36();break;end end break;end end end);end local function v39() pcall(function() if (makefolder and isfolder and  not isfolder(v22)) then makefolder(v22);end if (isfile and readfile and isfile(v23)) then local v996=0;local v997;while true do if (v996==(0 + 0)) then v997=v17:JSONDecode(readfile(v23));if (type(v997)==v7("\102\64\117\137\251","\235\18\33\23\229\158")) then for v1392,v1393 in pairs(v24) do if (v997[v1392]~=nil) then v25[v1392]=v997[v1392];end end end break;end end else v36();end end);end v39();v25.PresentesNoServerAtual=0 -0 ;if ((v25.ArmaNatal~=v7("\125\191\205\190\85","\219\48\218\161")) and (v25.ArmaNatal~=v7("\215\102\115\91\223","\128\132\17\28\41\187\47")) and (v25.ArmaNatal~=v7("\39\32\19\51\73","\61\97\82\102\90"))) then v25.ArmaNatal=v7("\129\43\167\78\194","\105\204\78\203\43\167\55\126");end v25.SlotFruta=math.clamp(tonumber(v25.SlotFruta) or 2 ,1,1 + 3 );v35.ConfigManager={[v7("\150\171\47\8\18\22","\49\197\202\67\126\115\100\167")]=v36,[v7("\4\90\211\63\129\68\122\50\89\208\60\142\85\91\51","\62\87\59\191\73\224\54")]=v38,[v7("\196\3\232\219\226\5\251\219","\169\135\98\154")]=v39};getgenv().AutoNatalAtivo=v25.AutoNatalAtivo;getgenv().ArmaNatal=v25.ArmaNatal;getgenv().IndoParaFruta=false;local v48=398 -183 ;local v49=516 -(353 + 154) ;local v50=3.5;local v51=18 -4 ;local v52=20 -5 ;local v53=27 + 11 ;local v54=1 + 0 ;local v55=2 + 0 ;local v56=5 -1 ;local v57=0.1;local v58=25;local v59=86 -40 ;local v60=4 -2 ;local v61=87.1 -(7 + 79) ;local v62={[1 + 0 ]=Enum.KeyCode.One,[183 -(24 + 157) ]=Enum.KeyCode.Two,[5 -2 ]=Enum.KeyCode.Three,[8 -4 ]=Enum.KeyCode.Four};local v63=true;local v64=1 + 0 ;local v65=2 -1 ;local v66=false;local v67=false;local v68="";local v69=false;local v70=0;local v71=380 -(262 + 118) ;local v72=1083 -(1038 + 45) ;local v73=setmetatable({},{[v7("\244\72\41\91\249\54","\168\171\23\68\52\157\83")]="k"});local v74={};local v75=0;local v76={};local v77=setmetatable({},{[v7("\203\78\248\162\33\40","\231\148\17\149\205\69\77")]="k"});local v78=false;local v79=nil;local v80=0;local v81={};local v82=nil;local v83=nil;local v84=nil;local v85=nil;local v86=nil;local v87=nil;local v88=nil;local v89=nil;local v90=0 -0 ;local v91=231 -(19 + 211) ;local v92=nil;local v93={};local v94=0;local v95=v25.EspFrutas;local v96={Z=0,X=0,C=0};local v97={Z=4,X=120 -(88 + 25) ,C=25 -15 };local function v98(v537,v538) local v539=0 + 0 ;local v540;while true do if (v539==(1 + 0)) then return math.atan2( -v540.X, -v540.Z);end if (v539==(1036 -(1007 + 29))) then v540=Vector3.new(v538.X-v537.X ,0 + 0 ,v538.Z-v537.Z );if (v540.Magnitude<(0.15 -0)) then return nil;end v539=1;end end end local function v99(v541,v542,v543) local v544=0 -0 ;local v545;while true do if (v544==0) then v545=(((v542-v541) + math.pi)%(2 * math.pi)) -math.pi ;return v541 + (v545 * math.clamp(v543,0 + 0 ,812 -(340 + 471) )) ;end end end local function v100(v546,v547) return CFrame.new(v546) * CFrame.Angles(0,v547 or v72 ,0 -0 ) ;end local function v101(v548,v549) local v550=0;local v551;while true do if (v550==(590 -(276 + 313))) then return v100(v548,v72);end if (v550==(0 -0)) then v551=v549 and v98(v548,v549) ;if v551 then v72=v99(v72,v551,0.45 + 0 );end v550=1 + 0 ;end end end local v102=v7("\191\152\230\238\67\240\174\166\211\250\91\201\212\152\224\254\69\254\131\166\200\205\94\236\149\166\203","\159\224\199\167\155\55");local v103=(tonumber(getgenv()[v102]) or (0 + 0)) + 1 ;getgenv()[v102]=v103;local v105=getgenv().__AutoNatalV4_LimparVisuais;if (type(v105)==v7("\241\230\50\209\227\250\51\220","\178\151\147\92")) then pcall(v105);end getgenv().__AutoNatalV4_LimparVisuais=nil;local v107=true;local function v108() return v107 and (getgenv()[v102]==v103) ;end local v109={};local function v110(v552,v553) local v554=1972 -(495 + 1477) ;local v555;while true do if (v554==(0 -0)) then v555=v552:Connect(v553);v109[ #v109 + 1 ]=v555;v554=1 + 0 ;end if (v554==(404 -(342 + 61))) then return v555;end end end local function v111() if  not v107 then return;end v107=false;for v835= #v109,1 + 0 , -(166 -(4 + 161)) do local v836=0 + 0 ;local v837;while true do if (v836==(3 -2)) then v109[v835]=nil;break;end if ((0 -0)==v836) then v837=v109[v835];if v837 then pcall(function() v837:Disconnect();end);end v836=498 -(322 + 175) ;end end end end local function v112() local v556=v12:FindFirstChild(v7("\190\248\65\61\6\73\105","\26\236\157\44\82\114\44"));return v556 and v556:FindFirstChild(v7("\9\33\216\86\12\17","\59\74\78\181")) ;end local function v113() local v557=0;while true do if (v557==(563 -(173 + 390))) then for v1061,v1062 in pairs(v81) do if v1062 then pcall(function() v1062:Destroy();end);end v81[v1061]=nil;end for v1064,v1065 in pairs(v93) do if (v1065 and v1065.bb) then pcall(function() v1065.bb:Destroy();end);end v93[v1064]=nil;end v557=1;end if (v557==(1 + 0)) then v94=314 -(203 + 111) ;break;end end end getgenv().__AutoNatalV4_LimparVisuais=v113;local v114=(gethui and gethui()) or v20:WaitForChild(v7("\21\221\91\67\182\55\246\79\83","\211\69\177\58\58")) ;for v558,v559 in ipairs({v7("\150\240\109\250\199\202\163\228\117\216\224\197\190\200\118\224\250\206","\171\215\133\25\149\137"),v7("\192\221\38\245\193\49\232\67\237\253\62\238\230\61\253\86\228\251\51\236\234","\34\129\168\82\154\143\80\156")}) do local v560=0 -0 ;local v561;while true do if (v560==(0 + 0)) then v561=v114:FindFirstChild(v559);if v561 then pcall(function() v561:Destroy();end);end break;end end end local v115=Instance.new(v7("\182\177\33\14\77\64\174\144\187","\233\229\210\83\107\40\46"));v115.Name=v7("\224\87\38\217\43\192\86\51\218\40\200\76\59\251\10\212\81\55","\101\161\34\82\182");v115.ResetOnSpawn=false;v115.IgnoreGuiInset=true;v115.DisplayOrder=5000;v115.Parent=v114;local v121=Instance.new(v7("\206\31\88\243\222","\78\136\109\57\158\187\130\226"));v121.Name=v7("\19\54\247\248\19\48\236\226\59","\145\94\95\153");v121.Size=UDim2.new(706 -(57 + 649) ,400 -(328 + 56) ,0,6 + 10 );v121.Position=UDim2.new(512 -(433 + 79) , -50,0 + 0 , -50);v121.BackgroundColor3=Color3.fromRGB(206 + 49 ,857 -602 ,255);v121.BorderSizePixel=0;v121.Active=false;v121.Visible=false;v121.ZIndex=23649 -18648 ;v121.Parent=v115;local v131=Instance.new(v7("\200\228\55\218\92\185\248\223","\215\157\173\116\181\46"));v131.CornerRadius=UDim.new(1,0 + 0 );v131.Parent=v121;local v134=Instance.new(v7("\0\157\184\230\200\58\191\142","\186\85\212\235\146"));v134.Color=Color3.fromRGB(14 + 1 ,15,1056 -(562 + 474) );v134.Thickness=4 -2 ;v134.Parent=v121;local v138=Instance.new(v7("\228\147\23\243\60","\56\162\225\118\158\89\142"));v138.Name=v7("\125\11\197\163","\184\60\101\160\207\66");v138.Size=UDim2.new(0 -0 ,931 -(76 + 829) ,1673 -(1506 + 167) ,26);v138.Position=UDim2.new(0.5, -(23 -10),266.5 -(58 + 208) , -13);v138.BackgroundTransparency=1 + 0 ;v138.Active=false;v138.ZIndex=3563 + 1437 ;v138.Parent=v121;local v146=Instance.new(v7("\4\171\95\179\35\140\121\174","\220\81\226\28"));v146.CornerRadius=UDim.new(1,0 + 0 );v146.Parent=v138;local v149=Instance.new(v7("\38\252\177\239\248\200\24\208","\167\115\181\226\155\138"));v149.Color=Color3.fromRGB(90,1040 -785 ,170);v149.Thickness=1.4;v149.Transparency=337.3 -(258 + 79) ;v149.Parent=v138;local v154=TweenInfo.new(0.35 + 0 ,Enum.EasingStyle.Quad,Enum.EasingDirection.Out);local v155=TweenInfo.new(0.09 -0 ,Enum.EasingStyle.Quad);local v156=TweenInfo.new(1470.12 -(1219 + 251) ,Enum.EasingStyle.Quad);local v157=nil;local v158=nil;local v159=1671 -(1231 + 440) ;local function v160(v562) if v562 then pcall(function() v562:Cancel();end);end end local function v161(v563,v564) local v565=58 -(34 + 24) ;local v566;while true do if (v565==(0 + 0)) then v566=0;while true do if (0==v566) then if  not v121.Parent then return;end v121.Visible=true;v566=1;end if (v566==(1 -0)) then v160(v157);v157=v10:Create(v121,v154,{[v7("\210\45\244\85\111\120\201\236","\166\130\66\135\60\27\17")]=UDim2.new(0 + 0 ,math.floor(v563) -(24 -16) ,0,math.floor(v564) -8 )});v566=6 -4 ;end if (v566==(5 -3)) then v157:Play();break;end end break;end end end local function v162(v567,v568) if  not v121.Parent then return;end v160(v157);v157=nil;v121.Visible=true;v121.Position=UDim2.new(0 -0 ,math.floor(v567) -8 ,0 -0 ,math.floor(v568) -(1597 -(877 + 712)) );end local function v163() if  not v121.Parent then return;end v159=v159 + 1 + 0 ;local v571=v159;v160(v158);v158=v10:Create(v121,v155,{[v7("\119\67\212\112","\80\36\42\174\21")]=UDim2.new(754 -(242 + 512) ,10,0 -0 ,10)});v158:Play();task.delay(627.12 -(92 + 535) ,function() if ((v571~=v159) or  not v121.Parent) then return;end v160(v158);v158=v10:Create(v121,v156,{[v7("\125\25\45\127","\26\46\112\87")]=UDim2.new(0,16,0 + 0 ,32 -16 )});v158:Play();end);end v115.Destroying:Connect(function() local v572=0;while true do if (v572==(1 + 1)) then v158=nil;break;end if (v572==0) then v159=v159 + (3 -2) ;v160(v157);v572=1 + 0 ;end if (v572==(1 + 0)) then v160(v158);v157=nil;v572=2;end end end);pcall(function() v20.Idled:Connect(function() v15:CaptureController();v15:ClickButton2(Vector2.new());end);end);task.spawn(function() while task.wait(9 + 51 ) do pcall(function() local v925=0;while true do if (v925==(0 -0)) then v15:CaptureController();v15:ClickButton2(Vector2.new());break;end end end);end end);local function v164() local v573=0 -0 ;while true do if (v573==(1786 -(1476 + 309))) then v70=os.clock();v36();v573=1286 -(299 + 985) ;end if (v573==0) then if v69 then return;end v69=true;v573=1 + 0 ;end if (v573==2) then task.spawn(function() while true do local v1139=0 -0 ;while true do if (v1139==1) then pcall(function() v16:Teleport(game.PlaceId,v20);end);task.wait(97 -(86 + 7) );break;end if ((0 -0)==v1139) then pcall(function() if ( #v8:GetPlayers()<=(1 + 0)) then v16:Teleport(game.PlaceId,v20);else v16:TeleportToPlaceInstance(game.PlaceId,game.JobId,v20);end end);task.wait(3);v1139=1;end end end end);break;end end end pcall(function() v19.ErrorMessageChanged:Connect(function(v838) if (v838 and (v838~="")) then v164();end end);end);task.spawn(function() local v574=880 -(672 + 208) ;local v575;while true do if (v574==(1 + 0)) then while task.wait(134 -(14 + 118) ) do local v1067=0;local v1068;while true do if ((445 -(339 + 106))==v1067) then if (v69 and ((os.clock() -v70)>25)) then v69=false;end v1068=v18:FindFirstChild(v7("\139\44\169\120\176\167\117\166\182\46\187\96\152\170\76","\212\217\67\203\20\223\223\37")) and v18.RobloxPromptGui:FindFirstChild(v7("\170\159\167\223\170\153\135\196\191\159\164\211\163","\178\218\237\200")) ;v1067=1 + 0 ;end if (v1067==1) then if (v1068 and v1068:FindFirstChild(v7("\147\167\244\223\164\133\244\223\187\165\242","\176\214\213\134"))) then v164();end if ((tick() -v575)>(10 + 8)) then v164();end break;end end end break;end if ((1395 -(440 + 955))==v574) then v575=tick();v11.Stepped:Connect(function() v575=tick();end);v574=1 + 0 ;end end end);pcall(function() if (hookmetamethod and getnamecallmethod and checkcaller) then local v926=0;local v927;local v928;while true do if (1==v926) then v928=nil;v928=hookmetamethod(game,v7("\129\203\13\68\142\187\247\2\73\143","\227\222\148\99\37"),function(v1177,...) local v1178=0 -0 ;local v1179;local v1180;while true do if (v1178==(1 + 0)) then if ((v1180>(0 -0)) and  not checkcaller() and getgenv().AutoNatalAtivo and v86) then local v1450=0 + 0 ;local v1451;local v1452;while true do if (v1450==1) then if (((v1179==v7("\26\92\68\249\242\54\97\87\228\239\54\64","\153\83\50\50\150")) or (v1179==v7("\123\127\97\25\64\174\95\75\115\97","\45\61\22\19\124\19\203"))) and ((v1452==v7("\247\23\14\225\13\98\234","\217\161\114\109\149\98\16")) or (v1452==v7("\49\6\42\125\177\113","\20\114\64\88\28\220")))) then local v1543=table.pack(...);if (v1452==v7("\7\4\209\160\247\194\238","\221\81\97\178\212\152\176")) then v1543[1]=v86.Position;else v1543[1]=v86;end return v928(v1177,table.unpack(v1543,354 -(260 + 93) ,v1180));end break;end if (v1450==(0 + 0)) then local v1510=0;while true do if (v1510==(0 -0)) then v1451=...;v1452=typeof(v1451);v1510=1 -0 ;end if ((1975 -(1181 + 793))==v1510) then v1450=1 + 0 ;break;end end end end end return v928(v1177,...);end if (v1178==(307 -(105 + 202))) then v1179=getnamecallmethod();v1180=select("#",...);v1178=1;end end end);break;end if (v926==(0 + 0)) then v927=nil;v927=hookmetamethod(game,v7("\203\146\191\218\172\83\65","\57\148\205\214\180\200\54"),function(v1181,v1182) local v1183=810 -(352 + 458) ;while true do if ((0 -0)==v1183) then if ( not checkcaller() and (v1181==v21) and getgenv().AutoNatalAtivo and v86) then if (v1182==v7("\58\244\33","\22\114\157\85\84")) then return v86;elseif ((v1182==v7("\240\202\1\195\88\226","\200\164\171\115\164\61\150")) and v87) then return v87;end end return v927(v1181,v1182);end end end);v926=1;end end end end);local v165=false;local v166=setmetatable({},{[v7("\242\216\16\244\30\200","\122\173\135\125\155")]="k"});local v167={};local v168=setmetatable({},{[v7("\187\254\13\182\59\52","\168\228\161\96\217\95\81")]="k"});local v169=false;local v170=false;local v171=nil;local v172=nil;local v173=nil;local v174=setmetatable({},{[v7("\228\238\35\83\43\82","\55\187\177\78\60\79")]="k"});local function v175(v576) local v577=0 -0 ;local v578;local v579;while true do local v839=0 + 0 ;while true do if (v839==(0 -0)) then if ((949 -(438 + 511))==v577) then v578=v576.Parent;v579=0;v577=1;end if (v577==(1384 -(1262 + 121))) then local v1185=1068 -(728 + 340) ;while true do if (v1185==(1790 -(816 + 974))) then while v578 and (v578~=v9) and (v579<5)  do local v1428=0 -0 ;local v1429;while true do if (v1428==(0 -0)) then v1429=339 -(163 + 176) ;while true do if ((2 -1)==v1429) then v579=v579 + 1 ;break;end if (v1429==(0 -0)) then if v578:IsA(v7("\0\193\91\238\74","\224\77\174\63\139\38\175")) then local v1568=v174[v578];if (v1568==nil) then v1568=v578:FindFirstChildOfClass(v7("\172\84\85\47\138\78\81\42","\78\228\33\56"))~=nil ;v174[v578]=v1568;end if v1568 then return true;end end v578=v578.Parent;v1429=1 + 0 ;end end break;end end end return false;end end end break;end end end end local function v176(v580,v581,v582) local v583=0;local v584;while true do if ((1811 -(1564 + 246))==v583) then if (v584[v581]==nil) then v584[v581]=v582;end break;end if (v583==(345 -(124 + 221))) then local v999=0 + 0 ;while true do if (v999==(451 -(115 + 336))) then v584=v166[v580];if  not v584 then v584={};v166[v580]=v584;end v999=1;end if (v999==(1 -0)) then v583=1 + 0 ;break;end end end end end local function v177(v585) if ( not v165 or  not v585 or v166[v585]) then return;end pcall(function() if v585:IsA(v7("\236\127\161\6\181\207\108\166","\229\174\30\210\99")) then local v1000=46 -(45 + 1) ;while true do if ((1 + 0)==v1000) then v176(v585,v7("\193\116\240\0\21\73\231\112\248\15\21","\42\147\17\150\108\112"),v585.Reflectance);v176(v585,v7("\44\167\62\107\212\224\14\162\34\104","\136\111\198\77\31\135"),v585.CastShadow);v1000=1992 -(1282 + 708) ;end if (v1000==2) then v585.Material=Enum.Material.SmoothPlastic;v585.Reflectance=0;v1000=3;end if (v1000==(1215 -(583 + 629))) then v585.CastShadow=false;if v585:IsA(v7("\47\12\180\94\141\229\5\189","\201\98\105\199\54\221\132\119")) then v176(v585,v7("\139\9\141\37\7\39\138\176\8\134\45\11\33\181","\204\217\108\227\65\98\85"),v585.RenderFidelity);v585.RenderFidelity=Enum.RenderFidelity.Performance;end break;end if (v1000==0) then if ((v585==v20.Character) or v175(v585)) then return;end v176(v585,v7("\54\236\146\84\255\52\56\23","\89\123\141\230\49\141\93"),v585.Material);v1000=1 + 0 ;end end elseif (v585:IsA(v7("\122\198\246\228\32","\160\62\163\149\133\76")) or v585:IsA(v7("\226\165\21\59\214\196\165","\163\182\192\109\79"))) then local v1141=0 -0 ;while true do if (v1141==(0 + 0)) then v176(v585,v7("\0\52\1\206\230\36\39\18\197\251\55\63","\149\84\70\96\160"),v585.Transparency);v585.Transparency=1;break;end end elseif v585:IsA(v7("\11\19\31\235\57\5\8\202\45\15","\141\88\102\109")) then local v1291=0;while true do if (v1291==0) then v176(v585,v7("\150\93\203\114\22\56\81","\161\211\51\170\16\122\93\53"),v585.Enabled);v585.Enabled=false;break;end end elseif (v585:IsA(v7("\203\175\160\60\242\173\190\45\222\163\187\60\239\171\160","\72\155\206\210")) or v585:IsA(v7("\114\104\85\7\63","\83\38\26\52\110")) or v585:IsA(v7("\107\26\40\77\93","\38\56\119\71")) or v585:IsA(v7("\213\230\74\211","\54\147\143\56\182\69")) or v585:IsA(v7("\229\145\254\91\212\218\132\236","\191\182\225\159\41")) or v585:IsA(v7("\9\23\41\88","\162\75\114\72\53\235\231"))) then local v1394=0;while true do if (v1394==(1170 -(943 + 227))) then v176(v585,v7("\169\50\69\224\95\7\136","\98\236\92\36\130\51"),v585.Enabled);v585.Enabled=false;break;end end elseif v585:IsA(v7("\129\1\28\182\74\187\188\63\170","\80\196\121\108\218\37\200\213")) then local v1453=0;while true do if (v1453==(1 + 0)) then v585.BlastPressure=1632 -(1539 + 92) ;v585.BlastRadius=1;break;end if (v1453==(1946 -(706 + 1240))) then v176(v585,v7("\34\127\3\108\95\62\152\5\96\17\106\89\11","\234\96\19\98\31\43\110"),v585.BlastPressure);v176(v585,v7("\36\19\83\212\184\64\138\2\22\71\212","\235\102\127\50\167\204\18"),v585.BlastRadius);v1453=1;end end elseif v585:IsA(v7("\124\168\242\43\80","\78\48\193\149\67\36")) then local v1494=258 -(81 + 177) ;while true do if (v1494==(0 -0)) then v176(v585,v7("\21\16\129\26\77\53\26","\33\80\126\224\120"),v585.Enabled);v585.Enabled=false;break;end end elseif v585:IsA(v7("\196\161\4\204\80\229\175\11\208","\60\140\200\99\164")) then local v1532=257 -(212 + 45) ;local v1533;while true do if (v1532==(0 -0)) then v1533=1946 -(708 + 1238) ;while true do if (v1533==(0 + 0)) then v176(v585,v7("\162\250\5\36\174\130\240","\194\231\148\100\70"),v585.Enabled);v585.Enabled=false;break;end end break;end end elseif v585:IsA(v7("\118\67\210\183\211\206\64\73\194\183","\168\38\44\161\195\150")) then v176(v585,v7("\165\242\131\116\60\237\178","\118\224\156\226\22\80\136\214"),v585.Enabled);v585.Enabled=false;elseif v585:IsA(v7("\113\229\64","\224\34\142\57")) then local v1570=0;while true do if (v1570==0) then v176(v585,v7("\237\179\196\207\80\254\72\0\202","\110\190\199\165\189\19\145\61"),v585.StarCount);v176(v585,v7("\249\238\123\237\152\211\211\234\123\202\132\195\211\238\100\219\131\200\205\229","\167\186\139\23\136\235"),v585.CelestialBodiesShown);v1570=1;end if (v1570==(1 + 0)) then v176(v585,v7("\55\186\135\3\59\187\143\24\22\180\154\62\19\175\141","\109\122\213\232"),v585.MoonAngularSize);v585.StarCount=1667 -(586 + 1081) ;v1570=2;end if (v1570==(513 -(348 + 163))) then v585.CelestialBodiesShown=false;v585.MoonAngularSize=0 + 0 ;break;end end elseif v585:IsA(v7("\205\251\173\37\234\228","\80\142\151\194")) then local v1578=280 -(215 + 65) ;local v1579;while true do if (v1578==(0 -0)) then v1579=1859 -(1541 + 318) ;while true do if (v1579==(0 + 0)) then v176(v585,v7("\32\201\97\73\17","\44\99\166\23"),v585.Cover);v176(v585,v7("\88\242\39\37\58\176\101","\196\28\151\73\86\83"),v585.Density);v1579=1 + 0 ;end if ((1 + 0)==v1579) then v585.Cover=0;v585.Density=1750 -(1036 + 714) ;break;end end break;end end elseif v585:IsA(v7("\210\23\36\31\145\72\16\115\225\6","\22\147\99\73\112\226\56\120")) then v176(v585,v7("\156\112\236\230\132\172\108","\237\216\21\130\149"),v585.Density);v176(v585,v7("\170\79\69\90","\62\226\46\63\63\208\169"),v585.Haze);v176(v585,v7("\194\21\84\145\26","\62\133\121\53\227\127\109\79"),v585.Glare);v585.Density=0 + 0 ;v585.Haze=0 + 0 ;v585.Glare=0;end end);end local function v178(v586) if ( not v165 or  not v586 or v168[v586] or v166[v586]) then return;end if ( #v167>=(2080 -(883 + 397))) then return;end v168[v586]=true;v167[ #v167 + (591 -(563 + 27)) ]=v586;end local function v179() local v589=0 -0 ;while true do if (v589==(1986 -(1369 + 617))) then if v169 then return;end v169=true;v589=1488 -(85 + 1402) ;end if (v589==(1 + 0)) then task.spawn(function() local v1069=0;local v1070;while true do if (v1069==(0 -0)) then v1070=0;while true do if (v1070==(403 -(274 + 129))) then while  #v167>(217 -(12 + 205))  do if  not v165 then table.clear(v167);table.clear(v168);break;end local v1454=v28.Lote();for v1463=1 + 0 ,math.min( #v167,v1454) do local v1464=0;local v1465;while true do if (v1464==(3 -2)) then if v1465 then v168[v1465]=nil;v177(v1465);end break;end if (v1464==0) then v1465=v167[ #v167];v167[ #v167]=nil;v1464=1;end end end task.wait();end v169=false;break;end end break;end end end);break;end end end local function v180() if v170 then return;end v170=true;task.spawn(function() local v840=0 + 0 ;local v841;local v842;local v843;while true do if (v840==(385 -(27 + 357))) then v843=v28.Lote();while  #v841>(480 -(91 + 389))  do if  not v165 then break;end local v1142=v841[ #v841];local v1143=v1142.itens[v1142.indice];if v1143 then local v1292=0;local v1293;while true do if (v1292==2) then if ( #v1293>0) then v841[ #v841 + 1 ]={[v7("\162\215\78\72\80","\45\203\163\43\38\35\42\91")]=v1293,[v7("\219\139\216\42\132\172","\52\178\229\188\67\231\201")]=1};end if (v842>=v843) then local v1467=297 -(90 + 207) ;local v1468;while true do if (v1467==0) then v1468=0 + 0 ;while true do if (v1468==1) then v843=v28.Lote();break;end if (v1468==0) then v842=0;task.wait();v1468=1;end end break;end end end break;end if (v1292==0) then v1142.indice=v1142.indice + 1 ;v177(v1143);v1292=862 -(706 + 155) ;end if (v1292==1) then v842=v842 + 1 ;v1293=v1143:GetChildren();v1292=1797 -(730 + 1065) ;end end else v841[ #v841]=nil;end end v840=2;end if ((1566 -(1339 + 224))==v840) then v170=false;break;end if (v840==2) then table.clear(v841);v841=nil;v840=2 + 1 ;end if (v840==(0 + 0)) then v841={{[v7("\25\0\55\251\197","\194\112\116\82\149\182\206")]=v9:GetChildren(),[v7("\48\166\72\17\195\231","\110\89\200\44\120\160\130")]=1}};v842=843 -(268 + 575) ;v840=1;end end end);end local function v181(v590) local v591=1294 -(919 + 375) ;local v592;while true do if (v591==(2 -1)) then table.clear(v166);task.spawn(function() local v1071=0;local v1072;while true do if (v1071==(971 -(180 + 791))) then v1072=1806 -(323 + 1482) ;while v1072<= #v592  do local v1366=math.min(v1072 + (1957 -(1177 + 741)) , #v592);for v1395=v1072,v1366 do local v1396,v1397=v592[v1395][1],v592[v1395][1 + 1 ];if v1396 then for v1469,v1470 in pairs(v1397) do pcall(function() v1396[v1469]=v1470;end);end end end v1072=v1366 + 1 ;task.wait();end v1071=1;end if (v1071==2) then if v590 then v590();end break;end if (v1071==1) then table.clear(v592);v592=nil;v1071=7 -5 ;end end end);break;end if (v591==0) then v592={};for v1073,v1074 in pairs(v166) do v592[ #v592 + 1 + 0 ]={v1073,v1074};end v591=1 -0 ;end end end local function v182() if v165 then return;end v165=true;pcall(function() v173={[v7("\16\84\81\8\254\88\34\37\68","\67\65\33\48\100\151\60")]=settings().Rendering.QualityLevel,[v7("\251\226\186\217\255\215\226","\147\191\135\206\184")]=settings().Rendering.MeshPartDetail,[v7("\183\39\171\195\202\82\161","\210\228\72\198\161\184\51")]=v13.GlobalShadows,[v7("\16\70\244\53\125\202","\174\86\41\147\112\19")]=v13.FogEnd,[v7("\125\15\138\56\49\14\3\191","\203\59\96\237\107\69\111\113")]=v13.FogStart,[v7("\6\4\165\237\57\255","\183\68\118\204\129\81\144")]=v13.Brightness,[v7("\47\160\114\237\14\140\26\168","\226\110\205\16\132\107")]=v13.Ambient,[v7("\202\206\226\208\68\229\215\229\252\89\255\198\242\215\78","\33\139\163\128\185")]=v13.OutdoorAmbient,[v7("\115\81\2\203\68\89","\190\55\56\100")]=v13.EnvironmentDiffuseScale,[v7("\115\188\44\27\16\246\255\87\189","\147\54\207\92\126\115\131")]=v13.EnvironmentSpecularScale,[v7("\40\55\48\116\25\113\30","\30\109\81\85\29\109")]={},[v7("\203\116\70\164\51\208\243","\156\159\17\52\214\86\190")]={}};for v929,v930 in ipairs(v13:GetChildren()) do if v930:IsA(v7("\158\224\174\168\139\233\187\185\173\251","\220\206\143\221")) then local v1076=0 + 0 ;local v1077;while true do if (v1076==0) then v1077=0;while true do if (v1077==(109 -(96 + 13))) then v173.Efeitos[v930]=v930.Enabled;v930.Enabled=false;break;end end break;end end end end pcall(function() settings().Rendering.MeshPartDetail=Enum.MeshDetailLevel.Low;end);settings().Rendering.QualityLevel=Enum.QualityLevel.Level01;v13.GlobalShadows=false;v13.FogEnd=9000001409 -(962 + 959) ;v13.FogStart=8999999488;v13.Brightness=4 -2 ;v13.Ambient=Color3.fromRGB(32 + 146 ,1529 -(461 + 890) ,131 + 47 );v13.OutdoorAmbient=Color3.fromRGB(693 -515 ,178,421 -(19 + 224) );v13.EnvironmentDiffuseScale=0 + 0 ;v13.EnvironmentSpecularScale=198 -(37 + 161) ;local v854=v9:FindFirstChildOfClass(v7("\178\120\63\5\217\197\220","\178\230\29\77\119\184\172"));if v854 then v173.Terreno={[v7("\194\191\30\30\101\207\244\168\15\40\126\226\240","\152\149\222\106\123\23")]=v854.WaterWaveSize,[v7("\234\39\226\70\167\234\39\224\70\134\205\35\243\71","\213\189\70\150\35")]=v854.WaterWaveSpeed,[v7("\120\84\96\13\93\103\113\14\67\80\119\28\78\91\119\13","\104\47\53\20")]=v854.WaterReflectance,[v7("\148\77\149\25\174\59\177\77\143\15\172\14\177\73\143\31\165","\111\195\44\225\124\220")]=v854.WaterTransparency,[v7("\252\67\3\124\185\170\204\79\15\125","\203\184\38\96\19\203")]=v854.Decoration};v854.WaterWaveSize=0 + 0 ;v854.WaterWaveSpeed=0 + 0 ;v854.WaterReflectance=0 + 0 ;v854.WaterTransparency=62 -(60 + 1) ;v854.Decoration=false;end end);if v171 then local v933=923 -(826 + 97) ;while true do if (v933==(0 + 0)) then v171:Disconnect();v171=nil;break;end end end v171=v9.DescendantAdded:Connect(function(v855) local v856=0 -0 ;while true do if (v856==(0 -0)) then v178(v855);v179();break;end end end);if v172 then v172:Disconnect();v172=nil;end v172=v13.ChildAdded:Connect(function(v857) if (v165 and v857:IsA(v7("\9\124\106\85\235\63\117\124\66\218","\174\89\19\25\33"))) then pcall(function() v857.Enabled=false;end);end end);v180();end local function v183() if  not v165 then return;end v165=false;table.clear(v167);table.clear(v168);if v171 then v171:Disconnect();v171=nil;end if v172 then local v934=0;while true do if (v934==(685 -(375 + 310))) then v172:Disconnect();v172=nil;break;end end end pcall(function() if v173 then local v1007=1999 -(1864 + 135) ;local v1008;while true do if ((2 -1)==v1007) then v13.FogStart=v173.FogStart;v13.Brightness=v173.Brilho;v13.Ambient=v173.Ambiente;v13.OutdoorAmbient=v173.AmbienteExterno;v1007=2;end if (v1007==2) then v13.EnvironmentDiffuseScale=v173.Difusa;v13.EnvironmentSpecularScale=v173.Especular;for v1295,v1296 in pairs(v173.Efeitos) do if (v1295 and v1295.Parent) then v1295.Enabled=v1296;end end v1008=v9:FindFirstChildOfClass(v7("\27\23\64\92\246\142\5","\107\79\114\50\46\151\231"));v1007=1 + 2 ;end if (v1007==(0 + 0)) then settings().Rendering.QualityLevel=v173.Qualidade;pcall(function() settings().Rendering.MeshPartDetail=v173.Detalhe;end);v13.GlobalShadows=v173.Sombras;v13.FogEnd=v173.FogEnd;v1007=2 -1 ;end if ((1134 -(314 + 817))==v1007) then if v1008 then for v1399,v1400 in pairs(v173.Terreno) do v1008[v1399]=v1400;end end break;end end end end);v173=nil;v181();end v35.GraphicsOptimizer={[v7("\24\182\185\32\137\56\165","\160\89\198\213\73\234\89\215")]=v182,[v7("\122\116\185\241\211\77\99","\165\40\17\212\158")]=v183,[v7("\192\215\14\58\42\224\208\26\50\52","\70\133\185\104\83")]=v178};local v185=Instance.new(v7("\55\70\86\47\204\10\98\81\35","\169\100\37\36\74"));v185.Name=v7("\33\146\182\95\46\134\182\81\12\178\174\68\9\138\163\68\5\180\163\70\5","\48\96\231\194");v185.ResetOnSpawn=false;v185.DisplayOrder=57 + 43 ;v185.Parent=v114;v185.Destroying:Connect(function() local v593=214 -(32 + 182) ;local v594;while true do if (v593==(0 + 0)) then v594=0;while true do if (0==v594) then v111();v113();break;end end break;end end end);local v190=Instance.new(v7("\238\72\15\32\28","\227\168\58\110\77\121\184\207"));v190.Size=UDim2.new(0 -0 ,305 -(39 + 26) ,144 -(54 + 90) ,520 -(45 + 153) );v190.Position=UDim2.new(0.04 + 0 ,552 -(457 + 95) ,0.16 + 0 ,0 -0 );v190.BackgroundColor3=Color3.fromRGB(18,48 -28 ,26);v190.BorderSizePixel=0 -0 ;v190.Active=true;v190.Draggable=true;v190.ClipsDescendants=true;v190.Parent=v185;local v199=Instance.new(v7("\78\21\156\79\163\213\116\183","\197\27\92\223\32\209\187\17"));v199.CornerRadius=UDim.new(0 + 0 ,27 -19 );v199.Parent=v190;local v202=Instance.new(v7("\54\118\240\239\17\80\200\254","\155\99\63\163"));v202.Color=Color3.fromRGB(166 -111 ,813 -(485 + 263) ,792 -(575 + 132) );v202.Thickness=862.5 -(750 + 111) ;v202.Parent=v190;local v206=Instance.new(v7("\182\212\185\153\149\133\128\212\173","\228\226\177\193\237\217"));v206.Size=UDim2.new(1010.8 -(445 + 565) ,0 + 0 ,0 + 0 ,24);v206.Position=UDim2.new(0.05,0,0 -0 ,0 + 0 );v206.BackgroundTransparency=311 -(189 + 121) ;v206.Text=v7("\26\145\23\199\24\240\5\199\7\132\99\208\96\254\114\166\127\240\6\213\4\240\5\212\1\132\2","\134\84\208\67");v206.TextColor3=Color3.fromRGB(30 + 90 ,255,1507 -(634 + 713) );v206.Font=Enum.Font.GothamBold;v206.TextSize=547 -(493 + 45) ;v206.TextXAlignment=Enum.TextXAlignment.Left;v206.Parent=v190;local v218=Instance.new(v7("\39\169\158\72\49\185\146\72\28\162","\60\115\204\230"));v218.Size=UDim2.new(968 -(493 + 475) ,6 + 16 ,0,804 -(158 + 626) );v218.Position=UDim2.new(1 + 0 , -(42 -16),0,1 + 1 );v218.BackgroundColor3=Color3.fromRGB(2 + 33 ,1131 -(1035 + 56) ,1011 -(114 + 845) );v218.TextColor3=Color3.fromRGB(255,255,100 + 155 );v218.Font=Enum.Font.GothamBold;v218.TextSize=33 -20 ;v218.Text="-";v218.Parent=v190;local v227=Instance.new(v7("\210\19\200\127\245\52\238\98","\16\135\90\139"));v227.CornerRadius=UDim.new(0,4);v227.Parent=v218;v110(v218.MouseButton1Click,function() local v595=0;while true do if (v595==(0 + 0)) then v67= not v67;v190.Size=(v67 and UDim2.new(0,240,0,1074 -(179 + 870) )) or UDim2.new(0 -0 ,240,878 -(827 + 51) ,322) ;v595=1;end if (v595==1) then v218.Text=(v67 and "+") or "-" ;break;end end end);local v230=Instance.new(v7("\96\113\30\39\108\65\108\64\123\8","\24\52\20\102\83\46\52"));v230.Size=UDim2.new(0.9,0 -0 ,0 + 0 ,503 -(95 + 378) );v230.Position=UDim2.new(0.05 + 0 ,0 -0 ,0 + 0 ,1036 -(334 + 677) );v230.BackgroundColor3=(v25.AutoNatalAtivo and Color3.fromRGB(131 -96 ,1221 -(1049 + 7) ,371 -286 )) or Color3.fromRGB(185,84 -39 ,18 + 37 ) ;v230.TextColor3=Color3.fromRGB(683 -428 ,255,255);v230.Font=Enum.Font.GothamBold;v230.TextSize=12;v230.Text=(v25.AutoNatalAtivo and v7("\224\10\18\8\38\227\14\19\100\41\229\29\12","\111\164\79\65\68")) or v7("\234\240\164\255\28\170\224\248\177\243","\138\166\185\227\190\78") ;v230.Parent=v190;local v239=Instance.new(v7("\254\93\230\56\64\45\28\217","\121\171\20\165\87\50\67"));v239.CornerRadius=UDim.new(0 -0 ,3 + 3 );v239.Parent=v230;local v242=1420.28 -(1004 + 416) ;local v243={0.05,1939.36 -(337 + 1602) ,1517.67 -(1014 + 503) };local v244=Instance.new(v7("\242\61\161\34\155\23\210\44\182\56","\98\166\88\217\86\217"));v244.Size=UDim2.new(v242,1015 -(446 + 569) ,0,2 + 23 );v244.Position=UDim2.new(v243[2 -1 ],0 + 0 ,0,126 -65 );v244.BackgroundColor3=((v25.ArmaNatal==v7("\219\243\117\4\131","\188\150\150\25\97\230")) and Color3.fromRGB(1 + 44 ,635 -(223 + 282) ,7 + 223 )) or Color3.fromRGB(55 -20 ,55 -17 ,718 -(623 + 47) ) ;v244.TextColor3=((v25.ArmaNatal==v7("\247\140\83\7\9","\141\186\233\63\98\108")) and Color3.fromRGB(300 -(32 + 13) ,143 + 112 ,207 + 48 )) or Color3.fromRGB(180,1986 -(1070 + 731) ,192 + 8 ) ;v244.Font=Enum.Font.GothamBold;v244.TextSize=9;v244.Text=v7("\221\255\56\183","\69\145\138\76\214");v244.Parent=v190;local v253=Instance.new(v7("\69\230\170\134\173\24\117\221","\118\16\175\233\233\223"));v253.CornerRadius=UDim.new(1404 -(1257 + 147) ,2 + 3 );v253.Parent=v244;local v256=Instance.new(v7("\191\129\45\175\204\158\105\159\139\59","\29\235\228\85\219\142\235"));v256.Size=UDim2.new(v242,0 -0 ,133 -(98 + 35) ,25);v256.Position=UDim2.new(v243[1 + 1 ],0 -0 ,0 -0 ,58 + 3 );v256.BackgroundColor3=((v25.ArmaNatal==v7("\14\195\181\207\115","\50\93\180\218\189\23\46\71")) and Color3.fromRGB(45,115 + 15 ,101 + 129 )) or Color3.fromRGB(592 -(395 + 162) ,34 + 4 ,1989 -(816 + 1125) ) ;v256.TextColor3=((v25.ArmaNatal==v7("\237\179\84\94\64","\40\190\196\59\44\36\188")) and Color3.fromRGB(363 -108 ,1403 -(701 + 447) ,255)) or Color3.fromRGB(180,185,200) ;v256.Font=Enum.Font.GothamBold;v256.TextSize=13 -4 ;v256.Text=v7("\25\86\204\181\254\124","\109\92\37\188\212\154\29");v256.Parent=v190;local v265=Instance.new(v7("\49\198\135\204\35\84\1\253","\58\100\143\196\163\81"));v265.CornerRadius=UDim.new(0,8 -3 );v265.Parent=v256;local v268=Instance.new(v7("\46\71\59\183\29\92\241\26\21\76","\110\122\34\67\195\95\41\133"));v268.Size=UDim2.new(v242,1341 -(391 + 950) ,0 -0 ,62 -37 );v268.Position=UDim2.new(v243[3],0 -0 ,0 + 0 ,36 + 25 );v268.BackgroundColor3=((v25.ArmaNatal==v7("\83\163\78\67\194","\182\21\209\59\42")) and Color3.fromRGB(45,475 -345 ,230)) or Color3.fromRGB(35,38,1570 -(251 + 1271) ) ;v268.TextColor3=((v25.ArmaNatal==v7("\145\69\208\20\53","\222\215\55\165\125\65")) and Color3.fromRGB(255,228 + 27 ,255)) or Color3.fromRGB(481 -301 ,463 -278 ,331 -131 ) ;v268.Font=Enum.Font.GothamBold;v268.TextSize=1268 -(1147 + 112) ;v268.Text=v7("\10\195\211\14\243","\42\76\177\166\122\146\161\141");v268.Parent=v190;local v277=Instance.new(v7("\144\163\38\193\107\120\160\152","\22\197\234\101\174\25"));v277.CornerRadius=UDim.new(0 + 0 ,9 -4 );v277.Parent=v268;local v280=Instance.new(v7("\25\49\189\200\84\186\195\146\34\58","\230\77\84\197\188\22\207\183"));v280.Size=UDim2.new(0.9,0 + 0 ,0,719 -(335 + 362) );v280.Position=UDim2.new(0.05 + 0 ,0 -0 ,0,250 -158 );v280.BackgroundColor3=Color3.fromRGB(167 -122 ,233 -185 ,164 -106 );v280.TextColor3=Color3.fromRGB(255,255,255);v280.Font=Enum.Font.GothamBold;v280.TextSize=575 -(237 + 329) ;v280.Text=v7("\202\24\201\232\204\165\241\117\255\6\211\232\141\251\176","\85\153\116\166\156\236\193\144")   .. v25.SlotFruta ;v280.Parent=v190;local v289=Instance.new(v7("\145\201\110\188\246\14\161\242","\96\196\128\45\211\132"));v289.CornerRadius=UDim.new(0 -0 ,4 + 1 );v289.Parent=v280;local v292=Instance.new(v7("\1\136\99\75\240\186\160\204\58\131","\184\85\237\27\63\178\207\212"));v292.Size=UDim2.new(0.9,0 + 0 ,1124 -(408 + 716) ,83 -61 );v292.Position=UDim2.new(821.05 -(344 + 477) ,0 + 0 ,0,1881 -(1188 + 573) );v292.BackgroundColor3=(v25.SkillsInteligentes and Color3.fromRGB(40,135,248 -153 )) or Color3.fromRGB(44 + 1 ,155 -107 ,89 -31 ) ;v292.TextColor3=Color3.fromRGB(630 -375 ,255,1784 -(508 + 1021) );v292.Font=Enum.Font.GothamBold;v292.TextSize=9 + 0 ;v292.Text=(v25.SkillsInteligentes and v7("\59\82\0\83\4\74\83\31\39\119","\63\104\57\105")) or v7("\56\140\173\72\7\148\254\4\36\161\130","\36\107\231\196") ;v292.Parent=v190;local v301=Instance.new(v7("\104\156\129\136\79\187\167\149","\231\61\213\194"));v301.CornerRadius=UDim.new(1166 -(228 + 938) ,5);v301.Parent=v292;local v304=Instance.new(v7("\61\168\37\103\43\184\41\103\6\163","\19\105\205\93"));v304.Size=UDim2.new(0.9,0,685 -(332 + 353) ,26 -4 );v304.Position=UDim2.new(0.05,0,0 -0 ,140 + 7 );v304.BackgroundColor3=(v25.OtimizarJogo and Color3.fromRGB(55,58 + 57 ,779 -584 )) or Color3.fromRGB(468 -(18 + 405) ,22 + 26 ,58) ;v304.TextColor3=Color3.fromRGB(255,129 + 126 ,255);v304.Font=Enum.Font.GothamBold;v304.TextSize=13 -4 ;v304.Text=(v25.OtimizarJogo and v7("\141\13\215\153\62\233\36\219\151\58\243\72\241\175","\95\201\104\190\225")) or v7("\139\206\200\214\174\139\237\203\185\206\155\142\128\237\231","\174\207\171\161") ;v304.Parent=v190;local v313=Instance.new(v7("\216\215\46\252\234\217\232\236","\183\141\158\109\147\152"));v313.CornerRadius=UDim.new(978 -(194 + 784) ,1775 -(694 + 1076) );v313.Parent=v304;local v316=Instance.new(v7("\24\12\254\24\14\28\242\24\35\7","\108\76\105\134"));v316.Size=UDim2.new(0.9,1904 -(122 + 1782) ,0 + 0 ,21 + 1 );v316.Position=UDim2.new(0.05 + 0 ,0,0,174);v316.BackgroundColor3=(v95 and Color3.fromRGB(40,135,95)) or Color3.fromRGB(45,35 + 13 ,169 -111 ) ;v316.TextColor3=Color3.fromRGB(255,255,237 + 18 );v316.Font=Enum.Font.GothamBold;v316.TextSize=1979 -(214 + 1756) ;v316.Text=(v95 and v7("\206\246\129\161\200\249\208\165\224\148\171\234\159","\174\139\165\209\129")) or v7("\134\128\210\129\192\17\101\108\162\233\162\238\224\37","\24\195\211\130\161\166\99\16") ;v316.Parent=v190;local v325=Instance.new(v7("\115\42\202\35\65\24\67\17","\118\38\99\137\76\51"));v325.CornerRadius=UDim.new(0 -0 ,1 + 4 );v325.Parent=v316;local v328=Instance.new(v7("\201\35\29\6\43\53\233\50\10\28","\64\157\70\101\114\105"));v328.Size=UDim2.new(0.9,0,0,22);v328.Position=UDim2.new(0.05 + 0 ,0,585 -(217 + 368) ,607 -406 );v328.BackgroundColor3=Color3.fromRGB(70,37 + 18 ,90 + 30 );v328.TextColor3=Color3.fromRGB(255,9 + 246 ,1144 -(844 + 45) );v328.Font=Enum.Font.GothamBold;v328.TextSize=9;v328.Text=v7("\109\167\163\236\74\0","\112\32\200\199\131")   .. v28.modo ;v328.Parent=v190;local v337=Instance.new(v7("\25\121\127\183\209\165\39\62","\66\76\48\60\216\163\203"));v337.CornerRadius=UDim.new(284 -(242 + 42) ,5);v337.Parent=v328;local v340=Instance.new(v7("\142\131\97\231\125\219\48\174\137\119","\68\218\230\25\147\63\174"));v340.Size=UDim2.new(0.9 -0 ,0 -0 ,1200 -(132 + 1068) ,22);v340.Position=UDim2.new(0.05 -0 ,1623 -(214 + 1409) ,0 + 0 ,1862 -(497 + 1137) );v340.BackgroundColor3=Color3.fromRGB(35,1035 -(9 + 931) ,439 -(181 + 108) );v340.TextColor3=Color3.fromRGB(255,152 + 103 ,628 -373 );v340.Font=Enum.Font.GothamBold;v340.TextSize=9;v340.Text="IR ATÉ A FRUTA";v340.Parent=v190;local v349=Instance.new(v7("\152\3\112\67\164\163\47\65","\214\205\74\51\44"));v349.CornerRadius=UDim.new(0 -0 ,5);v349.Parent=v340;local v352=Instance.new(v7("\206\73\250\232\91\251\78\231\240","\23\154\44\130\156"));v352.Size=UDim2.new(0.92,0,0 + 0 ,12 + 6 );v352.Position=UDim2.new(476.04 -(296 + 180) ,1403 -(1183 + 220) ,1265 -(1037 + 228) ,255);v352.BackgroundTransparency=1 -0 ;v352.TextColor3=Color3.fromRGB(374 -244 ,802 -567 ,989 -(527 + 207) );v352.Font=Enum.Font.GothamSemibold;v352.TextSize=537 -(187 + 340) ;v352.Text=(v25.AutoNatalAtivo and v7("\34\178\172\186\35\0\75\230\140\187\34\28\92\148\168\189\35\30\20\230\140\186\63\5\30\231","\115\113\198\205\206\86")) or v7("\183\67\255\78\145\68\164\26\180\86\236\91\128\88\190\18\183\86\232\95\196\115\251\86\144\86\190\117\170\30","\58\228\55\158") ;v352.Parent=v190;local v362=Instance.new(v7("\128\140\200\58\16\172\55\177\133","\85\212\233\176\78\92\205"));v362.Size=UDim2.new(1870.92 -(1298 + 572) ,0 -0 ,170 -(144 + 26) ,44 -26 );v362.Position=UDim2.new(0.04,0 -0 ,0 + 0 ,749 -474 );v362.BackgroundTransparency=1;v362.TextColor3=Color3.fromRGB(255,441 -251 ,533 -423 );v362.Font=Enum.Font.Gotham;v362.TextSize=5 + 4 ;v362.Text=v7("\108\104\187\184\10\21\197\162\86\24\169\238\92\87\155\184\10\21\197\162\86\24\165\237\78\87\210\162","\130\42\56\232")   .. v28.modo ;v362.Parent=v190;local v372=Instance.new(v7("\222\176\60\247\108\62\232\176\40","\95\138\213\68\131\32"));v372.Size=UDim2.new(0.92,0 -0 ,0,17 + 1 );v372.Position=UDim2.new(0.04,0 + 0 ,0,497 -(5 + 197) );v372.BackgroundTransparency=687 -(339 + 347) ;v372.TextColor3=Color3.fromRGB(430 -240 ,686 -491 ,586 -(365 + 11) );v372.Font=Enum.Font.Gotham;v372.TextSize=10 + 0 ;v372.Text="";v372.Parent=v190;local function v381() local v596=v7("\26\58\164\80\115\36\60\164\80\44\106","\22\74\72\193\35")   .. v25.PresentesNoServerAtual   .. v7("\108\101\164\108\35\109\229\84\118\57","\56\76\25\132")   .. v25.TotalPresentesGeral ;if (v372.Text~=v596) then v372.Text=v596;end end v381();v110(v292.MouseButton1Click,function() v25.SkillsInteligentes= not v25.SkillsInteligentes;v292.BackgroundColor3=(v25.SkillsInteligentes and Color3.fromRGB(153 -113 ,135,222 -127 )) or Color3.fromRGB(969 -(837 + 87) ,48,97 -39 ) ;v292.Text=(v25.SkillsInteligentes and v7("\109\202\162\42\195\77\155\235\9\225","\175\62\161\203\70")) or v7("\15\214\202\31\57\47\135\131\60\19\26","\85\92\189\163\115") ;v38();end);v110(v304.MouseButton1Click,function() local v600=0;while true do if (v600==0) then v25.OtimizarJogo= not v25.OtimizarJogo;if v25.OtimizarJogo then v182();v304.Text=v7("\13\169\57\32\40\236\28\61\63\169\106\120\6\130","\88\73\204\80");v304.BackgroundColor3=Color3.fromRGB(1725 -(837 + 833) ,25 + 90 ,1582 -(356 + 1031) );else local v1146=0 + 0 ;while true do if (v1146==(1647 -(73 + 1573))) then v304.BackgroundColor3=Color3.fromRGB(1433 -(1307 + 81) ,282 -(7 + 227) ,95 -37 );break;end if (0==v1146) then v183();v304.Text=v7("\10\134\25\94\40\154\2\134\6\67\115\154\1\165\54","\186\78\227\112\38\73");v1146=167 -(90 + 76) ;end end end v600=3 -2 ;end if (v600==(1 + 0)) then v38();break;end end end);v110(v328.MouseButton1Click,function() local v601=0 + 0 ;local v602;while true do if (v601==(2 + 0)) then v25.ModoDesempenho=v28.modo;v328.Text=v7("\209\88\249\90\9\58","\26\156\55\157\53\51")   .. v28.modo ;v601=3;end if (v601==(11 -8)) then v362.Text=v7("\170\232\37\131\248","\48\236\184\118\185\216")   .. math.floor(v28.fps)   .. v7("\165\161\23\17\195\34\234\174\13\112\130\121\165\161\23\29\192\48\234\231\23","\84\133\221\55\80\175")   .. v28.modo ;v38();break;end if (v601==(261 -(197 + 63))) then v602=(v602% #v27) + 1 + 0 ;v28.modo=v27[v602];v601=1 + 1 ;end if (0==v601) then v602=1 + 0 ;for v1079,v1080 in ipairs(v27) do if (v1080==v28.modo) then v602=v1079;break;end end v601=1 + 0 ;end end end);if v25.OtimizarJogo then v182();end local v382=0 -0 ;local function v383(v603,v604) if ( not v63 or  not v603) then return;end pcall(function() v15:CaptureController();v15:ClickButton1(v603,v604);end);end local function v384(v605) local v606=1369 -(618 + 751) ;local v607;local v608;local v609;local v610;local v611;while true do if (v606==(0 + 0)) then v607=1910 -(206 + 1704) ;v608=nil;v606=1 -0 ;end if (2==v606) then v611=nil;while true do if (v607==2) then if  not v610 then return nil;end v611=v608.ViewportSize;v607=3;end if (v607==(5 -2)) then if ((v609.X<(0 + 0)) or (v609.Y<(1275 -(155 + 1120))) or (v609.X>v611.X) or (v609.Y>v611.Y)) then return nil;end return v609;end if (v607==(1507 -(396 + 1110))) then if  not v608 then return nil;end v609,v610=v608:WorldToViewportPoint(v605.Position);v607=4 -2 ;end if (v607==0) then if ( not v605 or  not v605.Parent) then return nil;end v608=v9.CurrentCamera;v607=1;end end break;end if (v606==(1 + 0)) then v609=nil;v610=nil;v606=2 + 0 ;end end end local function v385() local v612=0 + 0 ;local v613;local v614;local v615;local v616;while true do if (v612==(977 -(230 + 746))) then v615,v616=v190.AbsolutePosition,v190.AbsoluteSize;return (v613>=v615.X) and (v613<=(v615.X + v616.X)) and (v614>=v615.Y) and (v614<=(v615.Y + v616.Y)) ;end if (v612==(601 -(473 + 128))) then if  not v66 then return false;end v613,v614=v21.X,v21.Y;v612=49 -(39 + 9) ;end end end local function v386(v617,v618,v619) local v620=0;local v621;local v622;local v623;local v624;while true do if (v620==1) then if  not v621 then return false;end v622=os.clock();v620=2;end if ((270 -(38 + 228))==v620) then return true;end if (v620==(5 -2)) then v624=v9.CurrentCamera.CFrame;for v1081=1,v618 or (474 -(106 + 367))  do v383(v623,v624);end v620=1 + 3 ;end if (v620==(1862 -(354 + 1508))) then if v385() then return false;end v621=v384(v617);v620=3 -2 ;end if (v620==(2 + 0)) then if ((v622-v382)>=v28.Cfg().visualClique) then local v1147=0 + 0 ;while true do if (v1147==0) then v382=v622;if v619 then local v1434=0 -0 ;while true do if (v1434==(1244 -(334 + 910))) then v161(v621.X,v621.Y);v163();break;end end else v162(v621.X,v621.Y);end break;end end end v623=Vector2.new(v621.X,v621.Y);v620=898 -(92 + 803) ;end end end v35.ClickVisualManager={[v7("\147\232\5\170\209\83","\60\221\135\68\198\167")]=v386,[v7("\222\178\235\183\71\213\239","\185\142\221\152\227\34")]=v384};local v388=Instance.new(v7("\126\215\86\247\70","\151\56\165\55\154\35\83"));v388.Size=UDim2.new(0 + 0 ,1461 -(1035 + 146) ,0,170);v388.Position=UDim2.new(616.5 -(230 + 386) , -(82 + 58),0.03,1510 -(353 + 1157) );v388.BackgroundColor3=Color3.fromRGB(1159 -(53 + 1061) ,1647 -(1568 + 67) ,8 + 8 );v388.Visible=false;v388.Active=true;v388.Draggable=true;v388.ZIndex=3 + 17 ;v388.Parent=v185;local v397=Instance.new(v7("\149\106\38\225\178\77\0\252","\142\192\35\101"));v397.CornerRadius=UDim.new(0,25 -15 );v397.Parent=v388;local v400=Instance.new(v7("\227\92\26\183\245\131\167\19","\118\182\21\73\195\135\236\204"));v400.Color=Color3.fromRGB(255,220 -145 ,189 -114 );v400.Thickness=2 + 0 ;v400.Parent=v388;local v404=Instance.new(v7("\60\57\2\84\40\12\255\13\48","\157\104\92\122\32\100\109"));v404.Size=UDim2.new(1213 -(615 + 597) ,0 + 0 ,0,26);v404.BackgroundTransparency=1;v404.Text=v7("\130\138\234\248\9\6\205\143\134\230\234\248\15\8\205\143\134\146\234\233\9\6\169\132\226","\203\195\198\175\170\93\71\237");v404.TextColor3=Color3.fromRGB(380 -125 ,110,91 + 19 );v404.Font=Enum.Font.GothamBold;v404.TextSize=1 + 11 ;v404.ZIndex=12 + 9 ;v404.Parent=v388;local v413=Instance.new(v7("\26\78\38\193\115\30\228","\156\78\43\94\181\49\113"));v413.Size=UDim2.new(1899.92 -(1056 + 843) ,0 -0 ,0 -0 ,275 -179 );v413.Position=UDim2.new(0.04,0 + 0 ,0,2004 -(286 + 1690) );v413.BackgroundColor3=Color3.fromRGB(20,10,12);v413.TextColor3=Color3.fromRGB(1166 -(98 + 813) ,220,59 + 161 );v413.Font=Enum.Font.Code;v413.TextSize=26 -15 ;v413.TextWrapped=true;v413.MultiLine=true;v413.ClearTextOnFocus=false;v413.TextXAlignment=Enum.TextXAlignment.Left;v413.TextYAlignment=Enum.TextYAlignment.Top;v413.Text="";v413.ZIndex=12 + 9 ;v413.Parent=v388;local v430=Instance.new(v7("\70\237\220\183\41\86\109\102\231\202","\25\18\136\164\195\107\35"));v430.Size=UDim2.new(507.58 -(263 + 244) ,0 + 0 ,1687 -(1502 + 185) ,6 + 24 );v430.Position=UDim2.new(0.04 -0 ,0 -0 ,1527 -(629 + 898) ,132);v430.BackgroundColor3=Color3.fromRGB(220,60,163 -103 );v430.TextColor3=Color3.fromRGB(655 -400 ,620 -(12 + 353) ,2166 -(1680 + 231) );v430.Font=Enum.Font.GothamBold;v430.TextSize=1 + 10 ;v430.Text=v7("\203\2\153\102\83\142\129\157\218\31\134","\216\136\77\201\47\18\220\161");v430.ZIndex=13 + 8 ;v430.Parent=v388;local v440=Instance.new(v7("\24\197\8\213\26\210\135\63","\226\77\140\75\186\104\188"));v440.CornerRadius=UDim.new(1149 -(212 + 937) ,5);v440.Parent=v430;local v443=Instance.new(v7("\141\203\200\43\109\172\218\196\48\65","\47\217\174\176\95"));v443.Size=UDim2.new(0.3,0 + 0 ,1062 -(111 + 951) ,7 + 23 );v443.Position=UDim2.new(0.66,0,27 -(18 + 9) ,27 + 105 );v443.BackgroundColor3=Color3.fromRGB(594 -(31 + 503) ,60,1702 -(595 + 1037) );v443.TextColor3=Color3.fromRGB(1699 -(189 + 1255) ,95 + 160 ,394 -139 );v443.Font=Enum.Font.GothamBold;v443.TextSize=11;v443.Text=v7("\158\248\85\42\147\102","\70\216\189\22\98\210\52\24");v443.ZIndex=1300 -(1170 + 109) ;v443.Parent=v388;local v453=Instance.new(v7("\239\246\128\136\193\212\218\177","\179\186\191\195\231"));v453.CornerRadius=UDim.new(0,1822 -(348 + 1469) );v453.Parent=v443;local function v456(v625,v626) if ( not v108() or  not v185.Parent) then return;end local v627="["   .. v625   .. v7("\196\127","\132\153\95\120")   .. tostring(v626) ;if (v627==v68) then return;end v68=v627;v202.Color=Color3.fromRGB(255,1354 -(1115 + 174) ,158 -93 );v362.TextColor3=Color3.fromRGB(255,1104 -(85 + 929) ,90);v362.Text=v7("\148\128\60\2\182\154\150\180\184\15\109\248\154\161\189\183\28\57\246\154\174\176\242\26\40\251\219","\192\209\210\110\77\151\186");v413.Text=v627;v388.Visible=true;end v35.ErrorManager={[v7("\193\15\39\251\235\197\242","\164\128\99\66\137\159")]=v456};v110(v430.MouseButton1Click,function() if setclipboard then local v936=0 + 0 ;while true do if (v936==1) then task.wait(1868 -(1151 + 716) );if v430.Parent then v430.Text=v7("\154\156\151\54\169\193\176\156\129\149\48","\144\217\211\199\127\232\147");end break;end if (v936==0) then setclipboard(v413.Text);v430.Text=v7("\35\166\217\151\33\173\198\255","\222\96\233\137");v936=1 + 0 ;end end end end);v110(v443.MouseButton1Click,function() v388.Visible=false;end);local function v458(v634) local v635=0 + 0 ;local v636;while true do if (0==v635) then v636=1704 -(95 + 1609) ;while true do if (v636==(3 -2)) then v256.BackgroundColor3=((v634==v7("\134\40\232\52\80","\98\213\95\135\70\52\224")) and Color3.fromRGB(803 -(364 + 394) ,130,209 + 21 )) or Color3.fromRGB(11 + 24 ,8 + 30 ,40 + 8 ) ;v256.TextColor3=((v634==v7("\205\180\198\101\80","\52\158\195\169\23")) and Color3.fromRGB(129 + 126 ,131 + 124 ,255)) or Color3.fromRGB(68 + 112 ,171 + 14 ,64 + 136 ) ;v636=958 -(719 + 237) ;end if (v636==(0 -0)) then v244.BackgroundColor3=((v634==v7("\213\42\50\45\208","\36\152\79\94\72\181\37\98")) and Color3.fromRGB(45,130,190 + 40 )) or Color3.fromRGB(86 -51 ,107 -69 ,113 -65 ) ;v244.TextColor3=((v634==v7("\250\221\75\58\210","\95\183\184\39")) and Color3.fromRGB(2246 -(761 + 1230) ,448 -(80 + 113) ,255)) or Color3.fromRGB(98 + 82 ,185,135 + 65 ) ;v636=1;end if ((1 + 1)==v636) then v268.BackgroundColor3=((v634==v7("\92\174\39\125\146","\235\26\220\82\20\230\85\27")) and Color3.fromRGB(180 -135 ,31 + 99 ,43 + 187 )) or Color3.fromRGB(1278 -(965 + 278) ,1767 -(1391 + 338) ,122 -74 ) ;v268.TextColor3=((v634==v7("\174\179\252\203\96","\20\232\193\137\162")) and Color3.fromRGB(249 + 6 ,552 -297 ,83 + 172 )) or Color3.fromRGB(1588 -(496 + 912) ,608 -423 ,200) ;break;end end break;end end end local function v459(v637) getgenv().ArmaNatal=v637;v25.ArmaNatal=v637;v71=0;v458(v637);local v640=v20.Character;local v641=v640 and v640:FindFirstChildOfClass(v7("\10\202\200\167\233\131\30\117","\17\66\191\165\198\135\236\119")) ;if v641 then pcall(function() v641:UnequipTools();end);end v38();end v110(v244.MouseButton1Click,function() v459(v7("\34\170\162\22\250","\177\111\207\206\115\159\136\140"));end);v110(v256.MouseButton1Click,function() v459(v7("\54\158\31\6\208","\63\101\233\112\116\180\47"));end);v110(v268.MouseButton1Click,function() v459(v7("\229\41\248\27\236","\86\163\91\141\114\152"));end);v110(v280.MouseButton1Click,function() local v642=0 + 0 ;while true do if (v642==1) then v71=0;v38();break;end if (v642==0) then v25.SlotFruta=(v25.SlotFruta%(6 -2)) + (1331 -(1190 + 140)) ;v280.Text=v7("\96\7\123\103\122\87\10\52\117\40\70\31\117\41\122","\90\51\107\20\19")   .. v25.SlotFruta ;v642=1 + 0 ;end end end);local v460=setmetatable({},{[v7("\178\207\136\224\57\136","\93\237\144\229\143")]="k"});local v461=nil;local function v462(v643) local v644=718 -(317 + 401) ;local v645;while true do if (v644==(949 -(303 + 646))) then v645=0 -0 ;while true do if (v645==0) then if v461 then v461:Disconnect();v461=nil;end v460=setmetatable({},{[v7("\42\201\253\22\15\67","\38\117\150\144\121\107")]="k"});v645=1;end if (v645==(1733 -(1675 + 57))) then for v1300,v1301 in ipairs(v643:GetDescendants()) do if v1301:IsA(v7("\15\186\253\63\29\186\252\46","\90\77\219\142")) then local v1402=0 + 0 ;while true do if (v1402==0) then v460[v1301]=true;pcall(function() v1301.CanCollide=false;end);break;end end end end v461=v643.DescendantAdded:Connect(function(v1302) if v1302:IsA(v7("\196\5\50\60\124\6\104\242","\26\134\100\65\89\44\103")) then local v1403=0 -0 ;while true do if (v1403==(0 + 0)) then v460[v1302]=true;pcall(function() v1302.CanCollide=false;end);break;end end end end);break;end end break;end end end local function v463() if v83 then pcall(function() v83:Cancel();end);v83=nil;end v84=nil;v85=nil;v82=nil;v86=nil;v87=nil;v78=false;v88=nil;v89=nil;v90=0;getgenv().IndoParaFruta=false;v92=nil;v71=977 -(338 + 639) ;end v20.CharacterAdded:Connect(function(v647) local v648=379 -(320 + 59) ;while true do if (v648==1) then v462(v647);if getgenv().AutoNatalAtivo then local v1149=0 + 0 ;local v1150;local v1151;local v1152;while true do if (v1149==(733 -(628 + 104))) then v1152=nil;while true do if (v1150==1) then v1152=v647:WaitForChild(v7("\80\159\195\66\161\93\52\85","\49\24\234\174\35\207\50\93"),8 -1 );if (v1151 and v1152) then task.wait(0.7);if getgenv().AutoNatalAtivo then local v1535=1891 -(439 + 1452) ;while true do if (v1535==(1947 -(105 + 1842))) then v352.Text=v7("\63\230\252\156\100\31\168\189\186\116\24\253\240\137\127\8\253\189\142\112\30\255\179\198\63","\17\108\146\157\232");pcall(function() local v1571=0;local v1572;while true do if (v1571==(0 -0)) then v1572=v112();if v1572 then v1572:InvokeServer(v7("\105\214\7\226","\200\43\163\116\141\79"));end break;end end end);break;end end end end break;end if (v1150==0) then v352.Text=v7("\194\247\49\55\177\226\185\112\17\161\255\226\35\32\161\255\231\63\109\234\191","\196\145\131\80\67");v1151=v647:WaitForChild(v7("\54\165\11\9\22\231\23\180\52\7\23\252\46\177\20\28","\136\126\208\102\104\120"),16 -9 );v1150=4 -3 ;end end break;end if (v1149==0) then local v1369=0 + 0 ;while true do if (v1369==(1 -0)) then v1149=1 + 0 ;break;end if (v1369==(1164 -(274 + 890))) then v1150=0 + 0 ;v1151=nil;v1369=1 + 0 ;end end end end end break;end if (v648==(0 + 0)) then v69=false;v463();v648=1;end end end);if v20.Character then v462(v20.Character);end local v464={t=0 + 0 ,[v7("\179\63\46\151\177","\131\223\86\93\227\208\148")]={}};local function v465(v649,v650) local v651=0;while true do if (v651==(0 + 0)) then if  not v649 then return;end if v76[v649] then v76[v649]=nil;v77[v649]=nil;if v650 then local v1303=0 -0 ;while true do if (v1303==(819 -(731 + 88))) then v25.TotalNPCsGeral=v25.TotalNPCsGeral + 1 + 0 ;v38();break;end end end end v651=1;end if (v651==(1 + 0)) then pcall(function() local v1082=0;local v1083;while true do if (v1082==(0 + 0)) then v1083=v649:FindFirstChild(v7("\203\80\187\183\19\186\234\65\132\185\18\161\211\68\164\162","\213\131\37\214\214\125"));if v1083 then local v1404=0 -0 ;while true do if (v1404==(2 -1)) then if v1083:FindFirstChild(v7("\8\42\49\190\237\11\36\39\147\238\37\32\7\143","\129\70\75\69\223")) then v1083.NatalMobLockBP:Destroy();end if v1083:FindFirstChild(v7("\104\202\231\232\112\194\73\201\223\230\127\228\100\253","\143\38\171\147\137\28")) then v1083.NatalMobLockBV:Destroy();end break;end if ((0 -0)==v1404) then v1083.Anchored=false;v1083.CanCollide=false;v1404=1 -0 ;end end end break;end end end);break;end end end local function v466(v652) local v653=0 + 0 ;local v654;local v655;local v656;local v657;local v658;while true do if (v653==0) then if  not getgenv().AutoNatalAtivo then return;end if ( not v652 or  not v652:IsA(v7("\253\141\189\246\15","\180\176\226\217\147\99\131")) or (v652==v20.Character)) then return;end if v76[v652] then return;end v654=v78 or ((v79~=nil) and ((tick() -v80)<=(1.4 + 1))) ;v653=1 + 0 ;end if (v653==(1 + 0)) then if  not v654 then return;end v655=v20.Character and v20.Character:FindFirstChild(v7("\251\172\34\6\221\182\38\3\225\182\32\19\227\184\61\19","\103\179\217\79")) ;v656=v652:WaitForChild(v7("\98\162\17\212\79\131\170\78\133\19\218\85\188\162\88\163","\195\42\215\124\181\33\236"),159.4 -(139 + 19) );v657=v652:FindFirstChildOfClass(v7("\37\76\58\63\43\247\4\93","\152\109\57\87\94\69")) or v652:WaitForChild(v7("\209\194\7\162\176\221\93\172","\200\153\183\106\195\222\178\52"),1.4 + 0 ) ;v653=1995 -(1687 + 306) ;end if (v653==(7 -5)) then if ( not v656 or  not v657 or (v657.Health<=0)) then return;end v658=v79 or (v655 and v655.Position) ;if  not v658 then return;end if ((v656.Position-v658).Magnitude<=v53) then local v1155=0;while true do if (v1155==0) then v76[v652]=true;v464.t=0;v1155=1155 -(1018 + 136) ;end if (1==v1155) then v657.Died:Connect(function() v465(v652,true);end);break;end end end break;end end end task.spawn(function() while true do local v858=0;local v859;while true do if (v858==(0 + 0)) then v859=v9:FindFirstChild(v7("\23\237\141\48\64\95\33","\58\82\131\232\93\41")) or v9:WaitForChild(v7("\166\89\213\24\84\58\144","\95\227\55\176\117\61"),87 -67 ) ;if v859 then local v1217=815 -(117 + 698) ;local v1218;local v1219;local v1220;while true do if (v1217==(481 -(305 + 176))) then v1218=0 + 0 ;v1219=nil;v1217=1 + 0 ;end if (v1217==1) then v1220=nil;while true do if (v1218==(0 -0)) then v1219=v859.ChildAdded:Connect(v466);v1220=v859.ChildRemoved:Connect(function(v1498) if v76[v1498] then v465(v1498,true);end end);v1218=1 + 0 ;end if (v1218==(2 -0)) then v1220:Disconnect();break;end if (v1218==(2 -1)) then while v859.Parent do task.wait(2);end v1219:Disconnect();v1218=2;end end break;end end else task.wait(2 -0 );end break;end end end end);local function v467() local v659=260 -(159 + 101) ;local v660;local v661;while true do local v860=0;while true do if (v860==(0 -0)) then if ((3 -2)==v659) then v464.t=v660;v661={};v659=2;end if (v659==(0 + 0)) then v660=os.clock();if ((v660-v464.t)<v57) then return v464.lista;end v659=3 -2 ;end v860=1;end if (v860==(1 -0)) then if ((1 + 1)==v659) then for v1304 in pairs(v76) do local v1305=v1304 and v1304:FindFirstChildOfClass(v7("\48\107\46\74\165\23\119\39","\203\120\30\67\43")) ;local v1306=v1304 and v1304:FindFirstChild(v7("\217\48\64\238\215\254\44\73\221\214\254\49\125\238\203\229","\185\145\69\45\143")) ;if (v1304 and v1304.Parent and v1305 and (v1305.Health>(266 -(112 + 154))) and v1306) then v661[ #v661 + (2 -1) ]=v1304;else v465(v1304,v1305 and (v1305.Health<=(31 -(21 + 10))) );end end v464.lista=v661;v659=1722 -(531 + 1188) ;end if (v659==(3 + 0)) then return v661;end break;end end end end local v468=v467;local v469=nil;local function v470() local v662=0;while true do if ((664 -(96 + 567))==v662) then return v469;end if ((0 -0)==v662) then if v469 then return v469;end pcall(function() if ( not getrenv or  not getupvalues) then return;end local v1084=getrenv()._G and getrenv()._G.SendHitsToServer ;if  not v1084 then return;end local v1085=getupvalues(v1084)[1 + 0 ];if  not v1085 then return;end v469=tostring(v20.UserId):sub(2,14 -10 )   .. tostring(v1085):sub(10,1710 -(867 + 828) ) ;end);v662=2 -1 ;end end end task.spawn(function() while true do task.wait(90 -65 );v469=nil;v470();end end);local v471=nil;local v472=0 -0 ;local function v473() local v663=0 -0 ;local v664;local v665;while true do if (v663==0) then if (v471 and ((os.clock() -v472)<(3 + 2))) then return v471;end v472=os.clock();v663=1 -0 ;end if (v663==(772 -(134 + 637))) then local v1025=0 + 0 ;while true do if (v1025==(1158 -(775 + 382))) then v663=2 -0 ;break;end if (v1025==(607 -(45 + 562))) then v664=v12:FindFirstChild(v7("\167\16\29\179\208\143\12","\188\234\127\121\198"));v665=v664 and v664:FindFirstChild(v7("\22\55\7","\227\88\82\115")) ;v1025=863 -(545 + 317) ;end end end if (v663==(2 -0)) then v471={[v7("\66\11\174\166\1\120","\19\35\127\218\199\98")]=v665 and v665:FindFirstChild(v7("\46\222\69\208\25\252\3\241\8\254\24\195\8\239\11\225\23","\130\124\155\106")) ,[v7("\221\194\226","\223\181\171\150\207\195\150\28")]=v665 and v665:FindFirstChild(v7("\126\31\172\156\12\75\51\240\186\12\94\18\234\186","\105\44\90\131\206")) };return v471;end end end local function v474(v666) local v667=1026 -(763 + 263) ;local v668;while true do local v861=0;while true do if (v861==(0 + 0)) then if ((1750 -(512 + 1238))==v667) then v668={};for v1307,v1308 in ipairs(v666) do local v1309=0;local v1310;while true do if (v1309==(1594 -(272 + 1322))) then v1310=v1308:FindFirstChild(v7("\215\245\191\184\6\49\246\228\128\182\7\42\207\225\160\173","\94\159\128\210\217\104"));if v1310 then v668[ #v668 + 1 ]={v1308,v1310};end break;end end end v667=1247 -(533 + 713) ;end if (v667==1) then return v668;end break;end end end end local function v475(v669,v670) local v671=28 -(14 + 14) ;local v672;local v673;local v674;local v675;local v676;local v677;local v678;while true do if (v671==(829 -(499 + 326))) then for v1086,v1087 in ipairs(v669) do local v1088=0 -0 ;local v1089;while true do if (v1088==0) then v1089=v1087:FindFirstChild(v7("\48\86\238\203\8\89\66\28\113\236\197\18\102\74\10\87","\43\120\35\131\170\102\54"));if v1089 then if v678 then v677:FireServer(v1089,v670,nil,v678);else v677:FireServer(v1089,v670);end end break;end end end break;end if (v671==(427 -(104 + 320))) then v670=v670 or v474(v669) ;v678=v470();v676:FireServer(1997.4 -(1929 + 68) );v671=1327 -(1206 + 117) ;end if (v671==(1 + 0)) then if ( not v673 or  not v674 or (v674.Health<=0)) then return;end v675=v473();v676,v677=v675.attack,v675.hit;v671=1594 -(683 + 909) ;end if (v671==0) then v672=v20.Character;v673=v672 and v672:FindFirstChild(v7("\120\236\11\190\81\112\240\126\98\246\9\171\111\126\235\110","\26\48\153\102\223\63\31\153")) ;v674=v672 and v672:FindFirstChildOfClass(v7("\42\85\224\242\12\79\228\247","\147\98\32\141")) ;v671=1;end if (v671==2) then if ( not v676 or  not v677) then return;end v669=v669 or v467() ;if ( #v669==(0 -0)) then return;end v671=5 -2 ;end end end local function v476(v679) if  not v82 then return;end local v680=v679:FindFirstChild(v7("\124\19\138\183\171\191\141\80\52\136\185\177\128\133\70\18","\228\52\102\231\214\197\208"));local v681=v679:FindFirstChildOfClass(v7("\54\245\120\203\228\132\16\210","\182\126\128\21\170\138\235\121"));if ( not v680 or  not v681 or (v681.Health<=0)) then return;end local v682=v77[v679];if (v682 and v682.aplicado) then return;end v682={};v77[v679]=v682;pcall(function() v681.WalkSpeed=777 -(772 + 5) ;v681.JumpPower=0;v681.AutoRotate=false;v681.PlatformStand=true;v681:ChangeState(Enum.HumanoidStateType.Physics);v680.CanCollide=false;if (v680.Size~=Vector3.new(1459 -(19 + 1408) ,320 -(134 + 154) ,52 -20 )) then v680.Size=Vector3.new(99 -67 ,11 + 21 ,32);end v680.AssemblyLinearVelocity=Vector3.zero;v680.AssemblyAngularVelocity=Vector3.zero;local v870=v680:FindFirstChild(v7("\165\219\33\231\138\62\63\4\167\213\54\237\164\35","\102\235\186\85\134\230\115\80"));if  not v870 then local v1030=0 + 0 ;while true do if (v1030==(203 -(10 + 192))) then v870.MaxForce=Vector3.new(math.huge,math.huge,math.huge);v870.P=100047 -(13 + 34) ;v1030=2;end if (v1030==0) then v870=Instance.new(v7("\117\3\58\70\66\219\49\94\24\55\80\124","\66\55\108\94\63\18\180"));v870.Name=v7("\58\140\145\54\43\116\27\143\169\56\36\82\54\189","\57\116\237\229\87\71");v1030=1;end if (v1030==2) then v870.D=1000;v870.Parent=v680;break;end end end v870.Position=v82.Position;local v873=v680:FindFirstChild(v7("\132\176\249\230\123\195\72\168\157\226\228\124\204\113","\39\202\209\141\135\23\142"));if  not v873 then v873=Instance.new(v7("\221\60\13\19\4\253\243\60\10\3\38\225","\152\159\83\105\106\82"));v873.Name=v7("\175\199\69\243\197\113\142\196\125\253\202\87\163\240","\60\225\166\49\146\169");v873.MaxForce=Vector3.new(math.huge,math.huge,math.huge);v873.Velocity=Vector3.zero;v873.Parent=v680;end v680.CFrame=v82;v682.aplicado=true;end);end local function v477() local v684=0;local v685;local v686;while true do if (v684==(1291 -(342 + 947))) then for v1090,v1091 in ipairs(v685) do if (v686<=(0 -0)) then break;end local v1092=v1091:FindFirstChild(v7("\7\11\34\43\15\8\38\26\29\37\14\19\31\31\61\62","\103\79\126\79\74\97"));if v1092 then local v1228=v77[v1091];local v1229=(v1092.Position-v82.Position).Magnitude;if ( not v1228 or  not v1228.aplicado) then local v1372=1708 -(119 + 1589) ;while true do if (v1372==(0 -0)) then v686-=(1 -0) v476(v1091);break;end end elseif (v1229>v56) then local v1436=552 -(545 + 7) ;while true do if (v1436==(0 -0)) then v686-=1 pcall(function() local v1513=0 + 0 ;local v1514;while true do if (0==v1513) then local v1554=1703 -(494 + 1209) ;while true do if (v1554==1) then v1513=1;break;end if (v1554==(0 -0)) then v1514=v1092:FindFirstChild(v7("\148\126\199\114\82\55\181\125\255\124\93\17\152\79","\122\218\31\179\19\62"));if v1514 then v1514.Position=v82.Position;end v1554=999 -(197 + 801) ;end end end if (1==v1513) then v1092.CFrame=v82;break;end end end);break;end end end end end break;end if (v684==0) then if  not v82 then return;end v685=v467();v684=1;end if (v684==1) then if ( #v685==(0 -0)) then return;end v686=v28.Cfg().orcamentoNPC;v684=9 -7 ;end end end local function v478(v687) local v688=954 -(919 + 35) ;local v689;while true do if (v688==(0 + 0)) then if ( #v687==0) then local v1156=0;while true do if (v1156==(0 -0)) then local v1373=467 -(369 + 98) ;while true do if (v1373==(1115 -(400 + 715))) then v82=nil;return;end end end end end if v82 then return;end v688=1;end if (v688==(1 + 0)) then v689=v687[1 + 0 ]:FindFirstChild(v7("\155\195\192\192\199\174\76\183\228\194\206\221\145\68\161\194","\37\211\182\173\161\169\193"));if v689 then v82=CFrame.new(v689.Position);pcall(function() if sethiddenproperty then sethiddenproperty(v20,v7("\196\51\64\204\36\122\173\254\53\67\235\41\127\176\226\41","\217\151\90\45\185\72\27"),math.huge);end end);end break;end end end local v479=1325 -(744 + 581) ;v11.Stepped:Connect(function() local v690=0 + 0 ;local v691;local v692;while true do if (v690==(1624 -(653 + 969))) then v692=v467();if ( #v692==(0 -0)) then local v1157=1631 -(12 + 1619) ;while true do if (v1157==(163 -(103 + 60))) then v82=nil;return;end end end v690=3;end if (v690==(14 -11)) then v478(v692);v477();break;end if (v690==(4 -3)) then if ((v691-v479)<v28.Cfg().reancorar) then return;end v479=v691;v690=9 -7 ;end if (v690==0) then if  not getgenv().AutoNatalAtivo then return;end v691=os.clock();v690=1663 -(710 + 952) ;end end end);v35.NPCTracker={[v7("\245\117\241\29\69","\54\163\28\135\114")]=v467,[v7("\9\203\92\133\79\109","\31\72\187\61\226\46")]=v465};local v481=false;local function v482() v481=true;end local function v483(v693) local v694=0;while true do local v876=1868 -(555 + 1313) ;while true do if (v876==0) then if (v694==(0 + 0)) then if  not v693 then return nil;end if v693:IsA(v7("\225\7\80\215\119\127\54\215","\68\163\102\35\178\39\30")) then return v693;end v694=1 + 0 ;end if (v694==(1 + 0)) then if v693:IsA(v7("\147\127\222\194\15","\113\222\16\186\167\99\213\227")) then local v1374=0;while true do if (v1374==(1468 -(1261 + 207))) then if (v693.PrimaryPart and v693.PrimaryPart:IsA(v7("\12\15\232\243\30\15\233\226","\150\78\110\155"))) then return v693.PrimaryPart;end for v1476,v1477 in ipairs(v693:GetDescendants()) do if v1477:IsA(v7("\167\196\52\228\148\31\173\84","\32\229\165\71\129\196\126\223")) then return v1477;end end break;end end end return nil;end break;end end end end local function v484(v695) local v696=0;local v697;while true do if (v696==0) then if ( not v695 or  not v695.Parent) then return false;end if v73[v695] then return false;end v696=1;end if (v696==2) then v697=v483(v695);if ( not v697 or  not v697.Parent) then return false;end v696=255 -(245 + 7) ;end if (v696==1) then if (v695.Name~=v7("\224\129\214\136\146\193\206\136\215\166\136\211\215\171\203\153","\181\163\233\164\225\225")) then return false;end if ((v695:GetAttribute(v7("\127\155\59\121\85\143","\23\48\235\94"))==true) or (v695:GetAttribute(v7("\94\200\215\86\82\61","\178\28\186\184\61\55\83"))==true)) then v73[v695]=true;return false;end v696=749 -(212 + 535) ;end if (v696==(14 -11)) then return true;end end end local function v485(v698) local v699=1476 -(905 + 571) ;while true do if (v699==(0 -0)) then if ( not v698 or  not v698.Parent) then return true;end if v73[v698] then return true;end v699=1;end if (v699==(1 -0)) then if (v698.Name~=v7("\231\197\85\53\225\26\248\197\222\96\53\244\26\215\203\213","\149\164\173\39\92\146\110")) then return true;end if ((v698:GetAttribute(v7("\220\55\21\17\31\31","\123\147\71\112\127\122"))==true) or (v698:GetAttribute(v7("\238\223\141\122\67\194","\38\172\173\226\17"))==true) or (v698:GetAttribute(v7("\98\1\41\225","\143\45\113\76"))==true)) then return true;end v699=7 -5 ;end if (v699==(1 + 1)) then for v1093,v1094 in ipairs(v698:GetChildren()) do if ((v1094.Name==v7("\151\168\25\50\189\188","\92\216\216\124")) or (v1094.Name==v7("\121\32\163\75\248\85","\157\59\82\204\32")) or (v1094.Name==v7("\23\46\230\244","\209\88\94\131\154\137\138\179"))) then return true;end if (v1094:IsA(v7("\24\179\203\100\23\46\56\54\49\145\214\115\19\51\37","\66\72\193\164\28\126\67\81")) and (v1094.Enabled==false)) then return true;end end return false;end end end local function v486(v700) if  not v700 then return;end v73[v700]=true;if v81[v700] then local v937=1463 -(522 + 941) ;while true do if (v937==(1511 -(292 + 1219))) then pcall(function() v81[v700]:Destroy();end);v81[v700]=nil;break;end end end end local function v487(v702) if v74[v702] then local v938=1112 -(787 + 325) ;while true do if (v938==(0 -0)) then v74[v702]=nil;v75=math.max(v75-(1 + 0) ,0 -0 );v938=535 -(424 + 110) ;end if (v938==(1 + 0)) then if v81[v702] then pcall(function() v81[v702]:Destroy();end);v81[v702]=nil;end break;end end end end local function v488(v703) local v704=0 + 0 ;local v705;while true do if (v704==(0 + 0)) then v705=312 -(33 + 279) ;while true do if (v705==0) then if ( not v703 or v74[v703]) then return;end if  not v703:IsDescendantOf(v9) then return;end v705=1 + 0 ;end if (v705==(1354 -(1338 + 15))) then if  not v484(v703) then return;end v74[v703]={[v7("\247\45\186\76","\22\135\76\200\56\70")]=v483(v703)};v705=1425 -(528 + 895) ;end if (v705==2) then v75=v75 + 1 ;v482();break;end end break;end end end local v489=nil;local v490=nil;local function v491() local v706=0;while true do if (v706==1) then v489=v9.DescendantAdded:Connect(function(v1095) if (v1095.Name==v7("\174\56\234\45\78\245\128\49\235\3\84\231\153\18\247\60","\129\237\80\152\68\61")) then local v1231=0;while true do if (v1231==(0 + 0)) then local v1406=1924 -(1606 + 318) ;while true do if (v1406==0) then v488(v1095);return;end end end end end if v1095:IsA(v7("\115\169\23\246\44\22\74\69","\56\49\200\100\147\124\119")) then local v1232=1819 -(298 + 1521) ;local v1233;local v1234;while true do if (v1232==0) then v1233=v1095.Parent;v1234=0;v1232=1;end if (v1232==(4 -3)) then while v1233 and (v1233~=v9) and (v1234<(314 -(154 + 156)))  do local v1437=v74[v1233];if v1437 then if  not v1437.part then local v1515=0;while true do if (v1515==0) then v1437.part=v1095;v482();break;end end end break;end v1233=v1233.Parent;v1234=v1234 + (3 -2) ;end break;end end end end);v490=v9.DescendantRemoving:Connect(function(v1096) if v74[v1096] then v487(v1096);end end);break;end if (v706==0) then if v489 then v489:Disconnect();end if v490 then v490:Disconnect();end v706=1;end end end v491();task.spawn(function() local v707=0 -0 ;local v708;local v709;while true do if (v707==(1115 -(712 + 403))) then v708=v9:GetDescendants();v709=451 -(168 + 282) ;v707=1;end if ((1 -0)==v707) then while v709<= #v708  do local v1097=0 + 0 ;local v1098;while true do if (v1097==(1 + 0)) then v709=v1098 + 1 ;task.wait();break;end if (0==v1097) then v1098=math.min(v709 + (1125 -726) , #v708);for v1375=v709,v1098 do local v1376=v708[v1375];if (v1376.Name==v7("\239\54\173\249\223\42\178\241\223\25\182\246\216\28\176\232","\144\172\94\223")) then v488(v1376);end end v1097=1452 -(1242 + 209) ;end end end break;end end end);task.spawn(function() while true do local v877=679 -(20 + 659) ;local v878;while true do if (v877==0) then task.wait(1.5 + 0 );v878=v9:FindFirstChild(v7("\7\7\176\78\55\27\175\70\55\40\171\65\48\45\173\95\33\28","\39\68\111\194"));v877=1 + 0 ;end if (v877==1) then if v878 then for v1312,v1313 in ipairs(v878:GetChildren()) do if  not v74[v1313] then v488(v1313);end end end break;end end end end);local v492=45 -13 ;local v493={};for v710=1 -0 ,v492 do v493[v710]={[v7("\212\169\255","\215\182\198\135\167\25")]=nil,[v7("\157\72\248\92","\40\237\41\138")]=nil,[v7("\195\125\233\236","\42\167\20\154\152")]=math.huge};end local function v494(v712,v713) local v714=0;while true do local v879=619 -(427 + 192) ;while true do if (v879==(0 -0)) then if (v714==1) then if (v712.Name~=v7("\105\246\176\75\98\53\71\255\177\101\120\39\94\220\173\90","\65\42\158\194\34\17")) then return false;end if ((v712:GetAttribute(v7("\53\55\87\2\40\233","\142\122\71\50\108\77\141\123"))==true) or (v712:GetAttribute(v7("\55\176\240\19\62\27","\91\117\194\159\120"))==true)) then return false;end v714=1 + 1 ;end if (v714==(1949 -(1427 + 520))) then return true;end v879=1 + 0 ;end if (v879==(3 -2)) then if (v714==(0 + 0)) then if ( not v712 or  not v712.Parent or  not v713 or  not v713.Parent) then return false;end if v73[v712] then return false;end v714=1233 -(712 + 520) ;end break;end end end end local function v495() if  not v108() then return;end local v715,v716=pcall(function() local v880=v20.Character and v20.Character:FindFirstChild(v7("\50\8\51\25\59\254\45\30\47\49\23\33\193\37\8\9","\68\122\125\94\120\85\145")) ;for v939,v940 in pairs(v81) do local v941=0 -0 ;local v942;while true do if (v941==(1346 -(565 + 781))) then v942=v74[v939];if ( not v942 or  not v494(v939,v942.part)) then local v1314=0;local v1315;while true do if (v1314==(565 -(35 + 530))) then v1315=0 + 0 ;while true do if (v1315==0) then pcall(function() v940:Destroy();end);v81[v939]=nil;break;end end break;end end end break;end end end if  not getgenv().AutoNatalAtivo then return;end local v881=math.min(v28.Cfg().limiteEsp,v492);local v882=0 -0 ;for v943,v944 in pairs(v74) do local v945=0;local v946;while true do if (v945==0) then v946=v944.part;if v494(v943,v946) then local v1316=(v880 and (v880.Position-v946.Position).Magnitude) or (1378 -(1330 + 48)) ;local v1317,v1318=1,v882;while v1317<=v1318  do local v1377=0 + 0 ;local v1378;while true do if (v1377==(0 + 0)) then v1378=math.floor((v1317 + v1318)/2 );if (v493[v1378].dist<=v1316) then v1317=v1378 + 1 ;else v1318=v1378-(1 -0) ;end break;end end end local v1319=v1317;if (v1319<=v881) then if (v882<v881) then v882=v882 + 1 ;end for v1439=v882,v1319 + (4 -3) , -(1170 -(854 + 315)) do local v1440=0 -0 ;local v1441;local v1442;while true do if (v1440==(0 + 0)) then local v1500=0;while true do if (v1500==0) then v1441=v493[v1439];v1442=v493[v1439-(45 -(31 + 13)) ];v1500=1 -0 ;end if (v1500==(2 -1)) then v1440=1 + 0 ;break;end end end if (v1440==(565 -(281 + 282))) then v1441.dist=v1442.dist;break;end if (v1440==1) then v1441.box=v1442.box;v1441.part=v1442.part;v1440=2;end end end local v1408=v493[v1319];v1408.box=v943;v1408.part=v946;v1408.dist=v1316;end end break;end end end for v947=v882 + (2 -1) ,v492 do local v948=v493[v947];v948.box=nil;v948.part=nil;v948.dist=math.huge;end for v953,v954 in pairs(v81) do local v955=false;for v1037=1 + 0 ,v882 do if (v493[v1037].box==v953) then v955=true;break;end end if  not v955 then local v1099=0;while true do if (v1099==0) then pcall(function() v954:Destroy();end);v81[v953]=nil;break;end end end end if (v68=="") then local v1038=0;local v1039;while true do if (v1038==0) then v1039=v7("\49\44\252\4\136","\218\119\124\175\62\168\185")   .. math.floor(v28.fps)   .. v7("\229\236\8\229\169\230\71\215\255\176","\164\197\144\40")   ..  #v467()   .. v7("\195\236\234\166\210\178\140\170\234","\214\227\144\202\235\189")   .. v28.modo ;if (v362.Text~=v1039) then v362.Text=v1039;end break;end end end for v956=950 -(216 + 733) ,v882 do local v957=v493[v956];local v958,v959=v957.box,v957.part;local v960=v81[v958];if  not v960 then local v1100=1847 -(137 + 1710) ;local v1101;while true do if (4==v1100) then v81[v958]=v960;break;end if (v1100==(8 -5)) then v1101.Font=Enum.Font.GothamBold;v1101.TextSize=549 -(100 + 438) ;v1101.Text=v7("\138\208\63\213\192\148\214\63","\133\218\130\122\134");v1101.Parent=v960;v1100=1369 -(205 + 1160) ;end if (v1100==(2 + 0)) then v1101.Size=UDim2.new(1 + 0 ,1305 -(535 + 770) ,1 + 0 ,0 + 0 );v1101.BackgroundTransparency=1995 -(211 + 1783) ;v1101.TextColor3=Color3.fromRGB(0,41 + 214 ,130);v1101.TextStrokeTransparency=1429.2 -(1236 + 193) ;v1100=913 -(793 + 117) ;end if (v1100==1) then v960.AlwaysOnTop=true;v960.Parent=v959;v1101=Instance.new(v7("\137\238\39\180\229\188\233\58\172","\169\221\139\95\192"));v1101.Name=v7("\250\130\108\43","\70\190\235\31\95\66");v1100=1894 -(1607 + 285) ;end if (v1100==(860 -(747 + 113))) then v960=Instance.new(v7("\207\172\139\119\18\188\82\46\233\130\146\114","\92\141\197\231\27\112\211\51"));v960.Name=v7("\214\237\143\176\212\232\235\143\134\226\214","\177\134\159\234\195");v960.Size=UDim2.new(1976 -(80 + 1896) ,506 -401 ,0 -0 ,20);v960.StudsOffset=Vector3.new(0,3 + 0 ,0 -0 );v1100=1 + 0 ;end end end local v961=v960:FindFirstChild(v7("\24\246\240\208","\88\92\159\131\164\188\195"));if (v961 and v880) then local v1102=0;local v1103;while true do if (v1102==(0 -0)) then v1103="["   .. math.floor((v880.Position-v959.Position).Magnitude)   .. v7("\141\19","\189\224\78\223\43\183\139") ;if (v961.Text~=v1103) then v961.Text=v1103;end break;end end end end end);if  not v715 then v456(v7("\15\232\159\23\205\39\230\139\4\228\29\204","\161\78\156\234\118"),v716);end end task.spawn(function() while v108() do if v481 then v481=false;v495();task.wait(0.05 + 0 );else task.wait(v28.Cfg().esp);v495();end end end);local v496={{v7("\172\190\221\207\178\185\204","\188\199\215\169"),v7("\209\32\107\82\203\221","\136\156\105\63\27"),Color3.fromRGB(255,45 + 45 ,504 -(249 + 65) )},{v7("\31\158\120\51\20\130","\84\123\236\25"),v7("\221\162\158\62\143\148","\213\144\235\202\119\204"),Color3.fromRGB(255,61 + 29 ,190)},{v7("\47\29\209\58\41\49\73","\45\67\120\190\74\72\67"),v7("\13\11\217\140\218\169","\137\64\66\141\197\153\232\142"),Color3.fromRGB(255,66 + 24 ,190)},{v7("\26\213\54\175","\232\99\176\66\198"),v7("\193\8\28\47\88\172","\76\140\65\72\102\27\237\153"),Color3.fromRGB(1521 -(323 + 943) ,36 + 54 ,190)},{v7("\77\219\5","\222\42\186\118\178\183\97"),v7("\112\197\112\163\126\205","\234\61\140\36"),Color3.fromRGB(255,7 + 83 ,190)},{v7("\37\210\175\117\7","\111\65\189\218\18"),v7("\110\98\47\28\40\125","\207\35\43\123\85\107\60"),Color3.fromRGB(784 -(87 + 442) ,90,995 -(13 + 792) )},{v7("\102\175\174\229\116","\25\16\202\192\138"),v7("\208\226\153\203\138\213","\148\157\171\205\130\201"),Color3.fromRGB(2021 -(1362 + 404) ,253 -163 ,135 + 55 )},{v7("\48\196\125\59\216\226","\150\67\180\20\73\177"),v7("\160\49\46\100\174\57","\45\237\120\122"),Color3.fromRGB(366 -111 ,90,172 + 18 )},{v7("\212\231\172\56\197\231\174","\76\183\136\194"),v7("\87\207\209\17\115\110","\116\26\134\133\88\48\47"),Color3.fromRGB(255,90,1326 -(441 + 695) )},{v7("\13\201\161\224\178\101","\18\126\161\192\132\221"),v7("\114\1\154\45\117\126","\54\63\72\206\100"),Color3.fromRGB(1215 -960 ,55 + 35 ,2028 -(286 + 1552) )},{v7("\197\88\72\119\234\111\192","\27\168\57\37\26\133"),v7("\0\131\72\129\244\12","\183\77\202\28\200"),Color3.fromRGB(255,90,527 -337 )},{v7("\5\54\145","\104\119\83\233"),v7("\216\209\19\11\96\212","\35\149\152\71\66"),Color3.fromRGB(452 -197 ,1825 -(339 + 1396) ,56 + 134 )},{v7("\8\253\67\187\63","\90\121\136\34\208"),v7("\235\43\123\58\230\60\124\63","\126\167\110\53"),Color3.fromRGB(253 + 2 ,200,14 + 46 )},{v7("\58\2\47\238\213\43\36","\95\93\112\78\152\188"),v7("\237\208\171\49\197\140\251\224","\178\161\149\229\117\132\222"),Color3.fromRGB(255,455 -255 ,207 -147 )},{v7("\152\218\202","\67\232\187\189\204\193\118\198"),v7("\167\11\155\4\26\48\198\170","\143\235\78\213\64\91\98"),Color3.fromRGB(31 + 224 ,15 + 185 ,111 -51 )},{v7("\157\71\150\253\113\186","\214\237\40\228\137\16"),v7("\169\198\193\253\34\148\172\194","\198\229\131\143\185\99"),Color3.fromRGB(255,479 -279 ,40 + 20 )},{v7("\67\153\165\113\93\137","\19\49\236\200"),v7("\210\18\216\147\197\136\215\22","\218\158\87\150\215\132"),Color3.fromRGB(1043 -(757 + 31) ,200,2059 -(762 + 1237) )},{v7("\249\18\208\248\44\35\223\255","\173\155\126\185\130\86\66"),v7("\201\131\148\227\169\222\204\135","\140\133\198\218\167\232"),Color3.fromRGB(159 + 96 ,374 -174 ,168 -108 )},{v7("\165\38\187\120\138\188\54","\228\213\78\212\29"),v7("\171\105\152\33\202\181\101\151","\139\231\44\214\101"),Color3.fromRGB(550 -295 ,390 -190 ,1794 -(1691 + 43) )},{v7("\202\224\19\80\20","\118\185\143\102\62\112\209\81"),v7("\112\85\7\194\132\39\53\25","\88\60\16\73\134\197\117\124"),Color3.fromRGB(255,49 + 151 ,218 -158 )},{v7("\67\250\241\204\68\66","\33\48\138\152\168"),v7("\94\51\30\117\224\5\91\55","\87\18\118\80\49\161"),Color3.fromRGB(255,200,60)},{v7("\78\11\222\164\184\77","\208\44\126\186\192"),v7("\219\63\138\226\53\206\224\111","\46\151\122\196\166\116\156\169"),Color3.fromRGB(255,449 -249 ,60)},{v7("\233\226\80\31","\155\133\141\38\122"),v7("\9\15\130\101\110\77\140\4","\197\69\74\204\33\47\31"),Color3.fromRGB(947 -(655 + 37) ,200,60)},{v7("\253\78\93\138\241","\231\144\47\58"),v7("\128\249\232\84","\89\210\184\186\21\120\93\175"),Color3.fromRGB(35 + 55 ,132 + 38 ,481 -226 )},{v7("\179\82\110\199\112\63\163","\90\209\51\28\181\25"),v7("\226\90\101\207","\223\176\27\55\142"),Color3.fromRGB(7 + 83 ,170,789 -534 )},{v7("\35\179\193\166\48","\213\68\219\174"),v7("\57\193\17\198","\31\107\128\67\135\74\165\95"),Color3.fromRGB(90,170,255)},{v7("\212\225\251\69\85","\209\184\136\156\45\33"),v7("\53\233\71\41","\216\103\168\21\104"),Color3.fromRGB(14 + 76 ,170,618 -363 )},{v7("\106\184\65\166\125\191","\196\24\205\35"),v7("\28\170\209\39","\102\78\235\131"),Color3.fromRGB(9 + 81 ,64 + 106 ,452 -(131 + 66) )},{v7("\254\39\53\73\72\55\179","\84\154\78\84\36\39\89\215"),v7("\207\192\100\121","\101\157\129\54\56"),Color3.fromRGB(54 + 36 ,260 -90 ,255)},{v7("\25\168\152\160","\25\125\201\234\203\67"),v7("\75\213\42\34","\115\25\148\120\99\116\71"),Color3.fromRGB(231 -141 ,959 -(671 + 118) ,255)},{v7("\31\60\183\32","\33\108\93\217\68"),v7("\233\106\147\140","\205\187\43\193"),Color3.fromRGB(90,804 -634 ,255)},{v7("\247\113\0","\191\158\18\101"),v7("\247\226\181\150","\207\165\163\231\215"),Color3.fromRGB(1989 -(296 + 1603) ,276 -(79 + 27) ,204 + 51 )},{v7("\192\248\245\85\43\126","\16\166\153\153\54\68"),v7("\224\146\242\103","\153\178\211\160\38\84\65"),Color3.fromRGB(207 -117 ,166 + 4 ,826 -571 )},{v7("\132\7\91\38\135","\75\226\107\58"),v7("\123\241\60\79\60","\173\56\190\113\26\113\162"),Color3.fromRGB(101 + 109 ,486 -276 ,336 -126 )},{v7("\216\206\36\14\242","\151\171\190\77\101"),v7("\230\0\213\156\213","\107\165\79\152\201\152\29"),Color3.fromRGB(210,423 -213 ,1996 -(20 + 1766) )},{v7("\68\67\231\192\81","\31\55\46\136\171\52"),v7("\242\7\241\193\252","\148\177\72\188"),Color3.fromRGB(90 + 120 ,72 + 138 ,538 -328 )},{v7("\164\185\90\209","\179\198\214\55"),v7("\211\35\95\67\104","\179\144\108\18\22\37"),Color3.fromRGB(647 -(93 + 344) ,1423 -(960 + 253) ,210)},{v7("\213\179\9\128\193\193","\175\166\195\123\233"),v7("\204\237\112\124\221","\144\143\162\61\41"),Color3.fromRGB(623 -413 ,616 -406 ,1626 -(74 + 1342) )},{v7("\227\219\18\64","\83\128\179\125\48\18\231"),v7("\126\152\222\232\106","\126\61\215\147\189\39"),Color3.fromRGB(306 -96 ,210,210)},{v7("\107\239\20\75","\37\24\159\125"),v7("\249\137\88\119\247","\34\186\198\21"),Color3.fromRGB(210,210,656 -(369 + 77) )},{v7("\234\7\198\86\199\236","\162\152\104\165\61"),v7("\238\0\159\72\93","\133\173\79\210\29\16"),Color3.fromRGB(210,396 -186 ,210)}};local function v497(v717) local v718=string.lower(v717);for v883,v884 in ipairs(v496) do if string.find(v718,v884[4 -3 ],1897 -(1741 + 155) ,true) then return v884[2],v884[3];end end return v7("\171\78\216\31\172","\75\237\28\141"),Color3.fromRGB(220,220,220);end local function v498(v719,v720) local v721=0 -0 ;local v722;local v723;local v724;local v725;local v726;local v727;local v728;while true do if (v721==(0 -0)) then v722=Vector3.new(v720.X-v719.X ,0 -0 ,v720.Z-v719.Z );if (v722.Magnitude<0.05) then return "•";end v723=v9.CurrentCamera;v721=1;end if (v721==(2 + 1)) then v728=math.deg(math.atan2(v726,v727));if ((v728> -22.5) and (v728<=(11.5 + 11))) then return "↑";elseif ((v728>(12.5 + 10)) and (v728<=(160.5 -93))) then return "↖";elseif ((v728>(167.5 -100)) and (v728<=112.5)) then return "←";elseif ((v728>(1889.5 -(1263 + 514))) and (v728<=(654.5 -(73 + 424)))) then return "↙";elseif ((v728>(412.5 -255)) or (v728<= -(465.5 -(93 + 215)))) then return "↓";elseif ((v728> -67.5) and (v728<= -22.5)) then return "↗";elseif ((v728> -112.5) and (v728<= -(233.5 -166))) then return "→";else return "↘";end break;end if (v721==1) then if  not v723 then return "•";end v724=v723.CFrame.LookVector;v725=Vector3.new(v724.X,1935 -(1756 + 179) ,v724.Z);v721=1681 -(550 + 1129) ;end if (v721==(109 -(57 + 50))) then if (v725.Magnitude<(629.05 -(30 + 599))) then v725=Vector3.new(0 + 0 ,0 -0 , -1);end v726=v725:Cross(v722).Y;v727=v725:Dot(v722);v721=921 -(794 + 124) ;end end end local function v499(v729) if ( not v729 or  not v729.Parent) then return nil;end if v729:IsA(v7("\254\94\223\180\31\26\245\245","\129\188\63\172\209\79\123\135")) then return v729;end if v729:IsA(v7("\109\235\226\200\76","\173\32\132\134")) then local v962=0;local v963;while true do if ((1 + 0)==v962) then for v1235,v1236 in ipairs(v729:GetDescendants()) do if v1236:IsA(v7("\168\226\165\48\46\139\241\162","\126\234\131\214\85")) then return v1236;end end break;end if ((0 + 0)==v962) then v963=v729:FindFirstChild(v7("\102\26\6\235\162\52","\173\46\123\104\143\206\81"));if (v963 and v963:IsA(v7("\150\28\49\143\117\130\19\160","\97\212\125\66\234\37\227"))) then return v963;end v962=1 -0 ;end end end return nil;end local function v500(v730) local v731=1927 -(1299 + 628) ;local v732;while true do if (v731==(8 -4)) then return true;end if (v731==(8 -5)) then for v1104,v1105 in ipairs({v7("\196\19\194\247\93\250","\133\160\118\163\155\56\136\71"),v7("\241\163\114\250\183","\213\150\194\17\146\214\127"),v7("\8\185\165\195\72\161\176","\86\123\201\196\180\38\196\194"),v7("\228\224\214\191","\207\151\136\185"),v7("\187\151\41\140\112","\17\200\227\72\226\20\24"),v7("\166\68\21\211\198\227","\159\208\33\123\183\169\145\143"),v7("\241\83\44\63\232\95\54","\86\146\58\88"),v7("\90\211\229\216\238\239\36\239\81\203","\154\56\191\138\160\206\137\86")}) do if string.find(v732,v1105) then return false;end end if  not v730:FindFirstChild(v7("\174\88\251\131\112\63","\172\230\57\149\231\28\90\225")) then if ( not v730:FindFirstChildOfClass(v7("\50\184\137\202\33\214\11\190\159\226\58\212\15\186\146","\187\98\202\230\178\72")) and  not v730:GetAttribute(v7("\7\243\177\57\94\8\229","\42\65\129\196\80")) and  not v730:GetAttribute(v7("\36\88\72\211\3","\142\98\42\61\186\119\103\98"))) then return false;end end v731=336 -(268 + 64) ;end if (1==v731) then if v730:IsA(v7("\176\218\70\86","\47\228\181\41\58")) then return false;end if  not (v730:IsA(v7("\139\243\221\62\15","\127\198\156\185\91\99\80")) or v730:IsA(v7("\215\27\223\245\151\10\43\202","\190\149\122\172\144\199\107\89"))) then return false;end v731=2;end if (v731==(2 + 0)) then v732=string.lower(v730.Name);if  not (string.find(v732,v7("\52\23\228\247\234","\158\82\101\145\158")) or string.find(v732,v7("\118\236\23\2\69","\36\16\158\98\118"))) then return false;end v731=1281 -(243 + 1035) ;end if (0==v731) then if ( not v730 or  not v730.Parent) then return false;end if (v730==v20.Character) then return false;end v731=2 -1 ;end end end local function v501(v733) local v734=v93[v733];if ( not v734 or  not v734.part or  not v734.part.Parent) then return;end if v83 then pcall(function() v83:Cancel();end);v83=nil;end v84=nil;v85=nil;getgenv().IndoParaFruta=true;v92=v733;task.spawn(function() local v885=v734.part.Position + Vector3.new(0 -0 ,12.2 -9 ,0 + 0 ) ;while getgenv().IndoParaFruta and (v92==v733)  do local v964=v20.Character;local v965=v964 and v964:FindFirstChild(v7("\16\170\15\9\54\176\11\12\10\176\13\28\8\190\16\28","\104\88\223\98")) ;local v966=v964 and v964:FindFirstChildOfClass(v7("\108\226\239\207\12\226\77\243","\141\36\151\130\174\98")) ;if ( not v965 or  not v966 or (v966.Health<=(0 + 0))) then break;end if  not v734.part.Parent then break;end v885=v734.part.Position + Vector3.new(0 -0 ,103.2 -(90 + 10) ,804 -(209 + 595) ) ;local v967=(v885-v965.Position).Magnitude;if (v967<=(809 -(603 + 202))) then local v1106=v101(v885,v734.part.Position);v965.CFrame=v1106;v965.AssemblyLinearVelocity=Vector3.zero;break;end local v968=math.clamp((300/math.max(v967,1)) * (0.03 + 0) ,0.06 -0 ,1);local v969=v101(v965.Position:Lerp(v885,v968),v734.part.Position);v965.CFrame=v969;v965.AssemblyLinearVelocity=Vector3.zero;task.wait(0.03 + 0 );end while getgenv().IndoParaFruta and (v92==v733)  do local v973=v20.Character;local v974=v973 and v973:FindFirstChild(v7("\172\111\207\12\138\117\203\9\182\117\205\25\180\123\208\25","\109\228\26\162")) ;if  not v974 then break;end if  not v734.part.Parent then break;end v974.CFrame=v101(v734.part.Position + Vector3.new(0 -0 ,1.2000000000000002 + 2 ,0 -0 ) ,v734.part.Position);v974.AssemblyLinearVelocity=Vector3.zero;task.wait(0.05);end end);end local function v502(v736,v737) local v738=v93[v736];if  not v738 then return;end v93[v736]=nil;v94=math.max(v94-1 ,0 -0 );if v738.bb then pcall(function() v738.bb:Destroy();end);end if (v92==v736) then v92=nil;getgenv().IndoParaFruta=false;if v737 then v352.Text=v7("\109\241\252\108\245\245\4\165","\134\62\133\157\24\128")   .. v737 ;end end end local function v503(v740,v741) local v742=279 -(174 + 105) ;local v743;local v744;local v745;while true do local v886=0 -0 ;while true do if (v886==0) then if ((918 -(532 + 381))==v742) then v745.BackgroundTransparency=1 + 0 ;v745.TextColor3=Color3.fromRGB(1094 -(137 + 702) ,687 -432 ,255);v745.TextStrokeTransparency=0.15 + 0 ;v745.Font=Enum.Font.GothamSemibold;v742=21 -15 ;end if (v742==(1888 -(1819 + 67))) then v744.Name=v7("\116\224\35","\108\32\137\87");v744.Size=UDim2.new(1,0,0 + 0 ,16);v744.BackgroundTransparency=1 + 0 ;v744.TextStrokeTransparency=1357.15 -(259 + 1098) ;v742=3 + 0 ;end v886=1 + 0 ;end if (v886==(1 + 0)) then if (6==v742) then v745.TextSize=33 -23 ;v745.Text=v7("\183\14","\134\154\35\192\111\127\21\25");v745.Parent=v743;return v743;end if (v742==(1 + 0)) then v743.AlwaysOnTop=true;v743.MaxDistance=5848 + 152 ;v743.Parent=v741;v744=Instance.new(v7("\65\253\148\81\151\173\222\112\244","\188\21\152\236\37\219\204"));v742=9 -7 ;end v886=2;end if (v886==(1709 -(667 + 1039))) then if (v742==0) then v743=Instance.new(v7("\37\172\22\213\45\190\215\21\161\61\204\38","\182\103\197\122\185\79\209"));v743.Name=v7("\213\149\244\99\1\109\192\183","\40\147\231\129\23\96");v743.Size=UDim2.new(1019 -(274 + 745) ,174 + 56 ,0 + 0 ,32);v743.StudsOffset=Vector3.new(430 -(288 + 142) ,3.4,0);v742=1307 -(301 + 1005) ;end break;end if (v886==(1 + 1)) then if ((9 -5)==v742) then v745=Instance.new(v7("\158\237\24\178\3\248\73\92\166","\57\202\136\96\198\79\153\43"));v745.Name=v7("\130\45\172","\152\203\67\202\199\237\199");v745.Size=UDim2.new(1873 -(674 + 1199) ,0,0 + 0 ,9 + 5 );v745.Position=UDim2.new(0 -0 ,0 -0 ,0 + 0 ,461 -(92 + 353) );v742=5;end if (v742==(3 + 0)) then v744.Font=Enum.Font.GothamBold;v744.TextSize=27 -16 ;v744.Text=v740.Name;v744.Parent=v743;v742=7 -3 ;end v886=8 -5 ;end end end end local function v504(v746) local v747=0;while true do if (v747==(2 + 0)) then if  not v746 then local v1163=0;local v1164;while true do if (v1163==(0 -0)) then v1164=0;while true do if (v1164==(0 -0)) then for v1478,v1479 in pairs(v93) do if v1479.bb then pcall(function() v1479.bb:Destroy();end);end end v93={};v1164=1;end if (v1164==1) then v94=0 -0 ;break;end end break;end end end v38();break;end if (v747==(0 + 0)) then v95=v746;v25.EspFrutas=v746;v747=1 -0 ;end if (v747==(266 -(34 + 231))) then v316.Text=(v746 and v7("\157\21\57\74\38\192\173\50\8\80\96\253\150","\178\216\70\105\106\64")) or v7("\26\24\74\182\207\199\193\148\62\113\58\217\239\243","\224\95\75\26\150\169\181\180") ;v316.BackgroundColor3=(v746 and Color3.fromRGB(1357 -(930 + 387) ,123 + 12 ,95)) or Color3.fromRGB(28 + 17 ,133 -85 ,755 -(389 + 308) ) ;v747=4 -2 ;end end end v110(v316.MouseButton1Click,function() v504( not v95);end);local v505=0;local v506=22 -12 ;local function v507() if ( not v108() or  not v95) then return;end local v748,v749=pcall(function() local v887=v20.Character and v20.Character:FindFirstChild(v7("\35\207\213\41\74\163\127\15\232\215\39\80\156\119\25\206","\22\107\186\184\72\36\204")) ;for v979,v980 in pairs(v93) do if ( not v979.Parent or  not v980.part or  not v980.part.Parent) then v502(v979,"Fruta pega — retomando farm");end end v505=v505 + (2 -1) ;if (((v505%(2 + 2))==(322 -(125 + 197))) or (v94==(997 -(339 + 658)))) then local v1046=0 -0 ;local v1047;local v1048;while true do if (v1046==(1 -0)) then local v1264=1348 -(743 + 605) ;while true do if (v1264==0) then v1048=v9:FindFirstChild(v7("\221\57\173\30\73\232","\61\155\75\216\119")) or v9:FindFirstChild(v7("\34\185\167\53\76","\189\100\203\210\92\56\105")) ;if v1048 then for v1480,v1481 in ipairs(v1048:GetChildren()) do v1047(v1481);end end v1264=1;end if (v1264==(1 + 0)) then v1046=1 + 1 ;break;end end end if (v1046==(0 -0)) then v1047=nil;function v1047(v1337) local v1338=0 -0 ;local v1339;while true do if (v1338==0) then if v93[v1337] then return;end if (v94>=v506) then return;end v1338=1 + 0 ;end if (v1338==(251 -(197 + 52))) then if  not v1339 then return;end v93[v1337]={[v7("\247\188\54\90","\110\135\221\68\46")]=v1339,[v7("\225\52","\91\131\86\108\139\174\211")]=v503(v1337,v1339)};v1338=6 -3 ;end if (v1338==3) then v94=v94 + (2 -1) ;break;end if (v1338==1) then if  not v500(v1337) then return;end v1339=v499(v1337);v1338=2;end end end v1046=1;end if (v1046==(2 + 0)) then for v1340,v1341 in ipairs(v9:GetChildren()) do v1047(v1341);end break;end end end for v981,v982 in pairs(v93) do local v983=0 + 0 ;local v984;while true do if (v983==0) then v984=v982.part;if (v984 and v984.Parent and v982.bb and v982.bb.Parent) then local v1342=v984.Position;local v1343=(v887 and math.floor((v887.Position-v1342).Magnitude)) or (0 -0) ;local v1344,v1345=v497(v981.Name);local v1346=v92==v981 ;local v1347=v981.Name   .. v7("\111\17\198","\72\79\49\157")   .. v1344   .. "]" ;local v1348=(v1346 and Color3.fromRGB(255,774 -544 ,273 -153 )) or v1345 ;local v1349=v498((v887 and v887.Position) or v1342 ,v1342)   .. " "   .. v1343   .. v7("\133\240\113\244","\220\232\208\81")   .. math.floor(v1342.X)   .. v7("\185\254","\193\149\222\133\80\76\58")   .. math.floor(v1342.Y)   .. v7("\138\29","\178\166\61\47")   .. math.floor(v1342.Z)   .. ")" ;if (v982.bb.Tit.Text~=v1347) then v982.bb.Tit.Text=v1347;end if (v982.bb.Tit.TextColor3~=v1348) then v982.bb.Tit.TextColor3=v1348;end if (v982.bb.Inf.Text~=v1349) then v982.bb.Inf.Text=v1349;end end break;end end end end);if  not v748 then v456(v7("\218\94\253\123\198\55\225\75\250\92\216\43\239\75\251","\94\155\42\136\26\170"),v749);end end task.spawn(function() while v108() do local v888=0 + 0 ;while true do if (v888==(0 -0)) then task.wait(v28.Cfg().frutas);if v108() then v507();end break;end end end end);v35.FruitESP={[v7("\165\43\51\180\136\54\60\180\150","\213\228\95\70")]=v507,[v7("\3\169","\23\74\219\162\228")]=v501,[v7("\29\227\64\166\53\48\244","\91\89\134\38\207")]=v504};v110(v340.MouseButton1Click,function() if getgenv().IndoParaFruta then local v985=0;while true do if (v985==1) then v352.Text=v7("\119\250\201\34\6\195\125\4\220\205\34\28\221\38\74\234\199\118\21\209\53\73","\71\36\142\168\86\115\176");return;end if (v985==0) then getgenv().IndoParaFruta=false;v92=nil;v985=1;end end end local v750=v20.Character and v20.Character:FindFirstChild(v7("\247\180\127\190\13\177\95\77\237\174\125\171\51\191\68\93","\41\191\193\18\223\99\222\54")) ;if  not v750 then return;end local v751,v752=nil,math.huge;for v889,v890 in pairs(v93) do if (v890.part and v890.part.Parent) then local v1049=1097 -(97 + 1000) ;local v1050;while true do if ((0 -0)==v1049) then v1050=(v890.part.Position-v750.Position).Magnitude;if (v1050<v752) then v752=v1050;v751=v889;end break;end end end end if v751 then v501(v751);else v352.Text=v7("\152\50\198\62\191\184\124\135\4\175\165\46\210\39\171\235\32\213\63\190\170\102\201\37\234\166\39\215\43","\202\203\70\167\74");end end);local v509=1/(1875 -(143 + 1702)) ;local v510=0 -0 ;v11.Heartbeat:Connect(function() local v753=os.clock();if ((v753-v510)<v509) then return;end v510=v753;local v754,v755=pcall(function() local v891=0;local v892;local v893;local v894;while true do if (v891==(369 -(40 + 329))) then v892=v20.Character;v893=v892 and v892:FindFirstChild(v7("\4\20\209\50\127\35\8\216\1\126\35\21\236\50\99\56","\17\76\97\188\83")) ;v891=1 + 0 ;end if (v891==(1 + 0)) then v894=v892 and v892:FindFirstChildOfClass(v7("\173\50\212\54\62\140\66\167","\195\229\71\185\87\80\227\43")) ;if (getgenv().AutoNatalAtivo and v893 and v894 and (v894.Health>(0 -0))) then local v1266=0 + 0 ;while true do if (v1266==1) then if  not v894.PlatformStand then v894.PlatformStand=true;end if  not v893:FindFirstChild(v7("\206\253\20\81\227\198\240\21\68\250\225\238\34\102","\143\128\156\96\48")) then local v1457=65 -(9 + 56) ;local v1458;while true do if (v1457==(586 -(531 + 53))) then v1458.Parent=v893;break;end if (v1457==(0 + 0)) then v1458=Instance.new(v7("\154\222\244\11\33\189\221\255\17\30\172\200","\119\216\177\144\114"));v1458.Name=v7("\231\40\237\67\197\15\245\87\221\60\248\80\235\31","\34\169\73\153");v1457=1;end if (v1457==1) then v1458.MaxForce=Vector3.new(100773 -(89 + 684) ,100000,69430 + 30570 );v1458.Velocity=Vector3.zero;v1457=2;end end end v1266=2;end if (v1266==2) then if (v85 and  not getgenv().IndoParaFruta) then v893.CFrame=v100(v85.Position,v72);end break;end if (v1266==(0 + 0)) then v893.AssemblyLinearVelocity=Vector3.zero;v893.AssemblyAngularVelocity=Vector3.zero;v1266=1;end end else local v1267=0 + 0 ;local v1268;while true do if (v1267==(0 -0)) then v1268=0 + 0 ;while true do if (v1268==(0 + 0)) then v85=nil;if (v894 and v894.PlatformStand) then v894.PlatformStand=false;end v1268=614 -(238 + 375) ;end if (v1268==(1 + 0)) then if v893 then local v1522=0;local v1523;while true do if (v1522==0) then v1523=v893:FindFirstChild(v7("\132\237\31\138\166\202\7\158\190\249\10\153\136\218","\235\202\140\107"));if v1523 then v1523:Destroy();end break;end end end break;end end break;end end end break;end end end);if  not v754 then v456(v7("\42\120\33\188\252\38\229\237\9\117\38\188\235\34\246\209","\165\108\20\84\200\137\71\151"),v755);end end);local function v511(v756,v757) local v758=0 -0 ;local v759;local v760;while true do if (v758==(0 + 0)) then v759,v760=pcall(function() local v1112=0 -0 ;local v1113;local v1114;local v1115;local v1116;local v1117;local v1118;while true do if (v1112==(0 -0)) then v1113=v20.Character;v1114=v1113 and v1113:FindFirstChild(v7("\82\161\38\137\116\187\34\140\72\187\36\156\74\181\57\156","\232\26\212\75")) ;v1115=v1113 and v1113:FindFirstChildOfClass(v7("\31\92\127\233\249\56\64\118","\151\87\41\18\136")) ;if ( not v1114 or  not v1115 or (v1115.Health<=(0 -0))) then return;end v1112=1 -0 ;end if ((3 -2)==v1112) then v1116=v101(v756,v757);v1117=(v756-v1114.Position).Magnitude;if (v1117<=v49) then if v83 then local v1460=0 -0 ;while true do if ((0 + 0)==v1460) then v83:Cancel();v83=nil;break;end end end v84=nil;v85=v1116;v1114.CFrame=v1116;return;end v85=nil;v1112=1 + 1 ;end if (v1112==(2 + 1)) then v83=v10:Create(v1114,TweenInfo.new(v1118,Enum.EasingStyle.Linear),{[v7("\120\137\216\209\243\94","\158\59\207\170\176")]=v1116});v83:Play();break;end if (v1112==(464 -(428 + 34))) then if (v83 and (v83.PlaybackState==Enum.PlaybackState.Playing) and v84 and ((v84-v756).Magnitude<(1 + 3))) then return;end if v83 then v83:Cancel();end v84=v756;v1118=math.max(v1117/v48 ,0.04);v1112=4 -1 ;end end end);if  not v759 then v456(v7("\121\81\50\91\175\64\83\7\94\137\74\80","\236\47\62\83\41"),v760);end break;end end end local function v512(v761) local v762=0 -0 ;local v763;while true do if (v762==(0 -0)) then v763=0;while true do if (v763==(918 -(223 + 695))) then if  not v761 then return false;end if v761:FindFirstChild(v7("\214\172\38\47\137\142\243\170\43\9\175\143\245\189\37","\226\154\201\64\91\202")) then return true;end v763=1;end if (v763==(3 -2)) then for v1352,v1353 in ipairs(v761:GetChildren()) do if (v1353:IsA(v7("\243\76\16\23\94\185\228\95\24\22\94","\220\161\41\125\120\42")) and string.find(string.lower(v1353.Name),v7("\191\125\169\13\183","\110\220\17\192"))) then return true;end end return false;end end break;end end end local function v513() local v764=511 -(329 + 182) ;local v765;local v766;while true do if (v764==(1 + 1)) then return v766;end if (v764==(0 -0)) then v765=v20:FindFirstChild(v7("\86\120\55\17\251\54\242\172","\199\20\25\84\122\139\87\145"));if  not v765 then return nil;end v764=1;end if (v764==(1 + 0)) then v766=nil;for v1119,v1120 in ipairs(v765:GetChildren()) do if (v1120:IsA(v7("\115\6\210\162","\138\39\105\189\206\123")) and (v1120.ToolTip==v7("\57\21\156\36\231","\159\127\103\233\77\147\153\175"))) then if v512(v1120) then return v1120;end v766=v766 or v1120 ;end end v764=1 + 1 ;end end end local function v514(v767) local v768=0;local v769;local v770;local v771;while true do if (v768==0) then v769=0 + 0 ;v770=nil;v768=1;end if (v768==1) then v771=nil;while true do local v1121=0;local v1122;while true do if (v1121==(0 -0)) then v1122=0 -0 ;while true do if (v1122==0) then if (v769==0) then local v1482=1200 -(177 + 1023) ;while true do if ((0 -0)==v1482) then v770=v62[v767];if  not v770 then return false;end v1482=1 + 0 ;end if (v1482==(2 -1)) then v769=1466 -(120 + 1345) ;break;end end end if ((338 -(8 + 329))==v769) then v771=pcall(function() local v1507=125 -(19 + 106) ;local v1508;while true do if (v1507==(0 -0)) then v1508=0 -0 ;while true do if ((1 + 0)==v1508) then v14:SendKeyEvent(false,v770,false,game);break;end if (v1508==(0 -0)) then v14:SendKeyEvent(true,v770,false,game);task.wait(0.06 -0 );v1508=3 -2 ;end end break;end end end);return v771;end break;end end break;end end end break;end end end local function v515(v772) local v773=0 -0 ;local v774;local v775;local v776;local v777;while true do if (v773==(1 + 1)) then v777=v776 or v775 ;for v1123,v1124 in ipairs(v777:GetDescendants()) do if (v1124:IsA(v7("\61\157\130\242\15\156\159\223\20","\176\122\232\235")) and v1124.Visible) then local v1269=tonumber((v1124.Name:match(v7("\197\113\113","\142\224\21\90\47"))) or "" );local v1270=tonumber((tostring(v1124.Text):match(v7("\49\208\108","\229\20\180\71\54\196\235"))));if ((v1269==v772) or (v1270==v772)) then local v1380=1503 -(957 + 546) ;while true do if (v1380==(0 -0)) then local v1461=0 + 0 ;while true do if (v1461==(0 + 0)) then pcall(function() if firesignal then firesignal(v1124.MouseButton1Down);firesignal(v1124.MouseButton1Up);firesignal(v1124.MouseButton1Click);end end);return true;end end end end end end end v773=3;end if ((2 + 1)==v773) then return false;end if (v773==(1 + 0)) then if  not v775 then return false;end v776=v775:FindFirstChild(v7("\23\205\96\42\172\19","\85\95\162\20\72\205\97\137")) or v775:FindFirstChild(v7("\223\242\62\222\12\234\235\229\252\39\217\30","\173\151\157\74\188\109\152")) or v775:FindFirstChild(v7("\12\7\44\223\221\70\243\225\37\5\61","\147\68\104\88\189\188\52\181")) ;v773=705 -(227 + 476) ;end if (v773==(0 -0)) then v774=v20:FindFirstChild(v7("\55\252\229\179\69\217\32\229\237","\171\103\144\132\202\32"));v775=v774 and v774:FindFirstChild(v7("\61\46\224\2","\108\112\79\137")) ;v773=1;end end end local function v516() local v778=0 -0 ;local v779;local v780;local v781;local v782;local v783;while true do if (2==v778) then if (v782<v71) then return;end v71=v782 + v61 ;if v514(v25.SlotFruta) then task.wait(0.12 -0 );v781=v779:FindFirstChildOfClass(v7("\255\43\29\33","\24\171\68\114\77"));if (v781 and (v781.ToolTip==v7("\201\15\69\91\147","\205\143\125\48\50\231\190\100"))) then return;end end v778=4 -1 ;end if (v778==(0 -0)) then local v1051=954 -(166 + 788) ;while true do if (v1051==(986 -(21 + 965))) then v779=v20.Character;v780=v779 and v779:FindFirstChildOfClass(v7("\1\107\204\226\251\165\137\45","\224\73\30\161\131\149\202")) ;v1051=697 -(127 + 569) ;end if (1==v1051) then if ( not v780 or (v780.Health<=(0 + 0))) then return;end v778=1 + 0 ;break;end end end if (v778==(1 + 0)) then v781=v779:FindFirstChildOfClass(v7("\197\234\254\92","\48\145\133\145"));if (v781 and (v781.ToolTip==v7("\124\94\160\231\197","\76\58\44\213\142\177")) and v512(v781)) then return;end v782=os.clock();v778=2 -0 ;end if (v778==(2 + 1)) then if v515(v25.SlotFruta) then local v1168=0 -0 ;local v1169;while true do if (v1168==(0 + 0)) then v1169=0 + 0 ;while true do if ((1293 -(1162 + 130))==v1169) then if (v781 and (v781.ToolTip==v7("\202\54\221\161\227","\194\140\68\168\200\151"))) then return;end break;end if (v1169==0) then task.wait(0.12 -0 );v781=v779:FindFirstChildOfClass(v7("\245\168\27\9","\194\161\199\116\101\129\131\191"));v1169=1;end end break;end end end v783=v513();if v783 then pcall(function() v780:EquipTool(v783);end);end break;end end end local function v517() local v784,v785=pcall(function() local v895=0 + 0 ;local v896;local v897;local v898;while true do if (v895==(0 -0)) then local v1125=936 -(889 + 47) ;while true do if (v1125==(0 + 0)) then v896=v20.Character;if  not v896 then return;end v1125=1265 -(1153 + 111) ;end if (v1125==1) then v895=1 -0 ;break;end end end if (v895==(2 + 0)) then if  not v896:FindFirstChild(v7("\43\252\198\216\22\238\218","\154\99\157\181")) then local v1272=v112();if v1272 then v1272:InvokeServer(v7("\175\26\255\175","\140\237\111\140\192"));end end if (getgenv().ArmaNatal==v7("\32\11\104\17\18","\120\102\121\29")) then local v1273=0 + 0 ;while true do if (v1273==0) then local v1420=0;while true do if (v1420==(0 + 0)) then v516();return;end end end end end v895=3;end if (v895==3) then v898=v896:FindFirstChildOfClass(v7("\152\236\182\55","\91\204\131\217"));if ( not v898 or (v898.ToolTip~=getgenv().ArmaNatal)) then local v1274=0 + 0 ;local v1275;while true do if (v1274==(0 + 0)) then v1275=v20:FindFirstChild(v7("\236\254\86\223\163\220\253\197","\158\174\159\53\180\211\189"));if v1275 then for v1483,v1484 in ipairs(v1275:GetChildren()) do if (v1484:IsA(v7("\102\242\226\209","\213\50\157\141\189\23")) and (v1484.ToolTip==getgenv().ArmaNatal)) then v897:EquipTool(v1484);break;end end end break;end end end break;end if (v895==(1 -0)) then v897=v896:FindFirstChildOfClass(v7("\106\238\216\36\251\77\242\209","\149\34\155\181\69"));if ( not v897 or (v897.Health<=(0 + 0))) then return;end v895=98 -(23 + 73) ;end end end);if  not v784 then v456(v7("\223\51\144\175\90\165\245\47\161\129\96\169\255","\196\158\70\228\192\18"),v785);end end local function v518(v786,v787,v788) local v789=285 -(26 + 259) ;local v790;local v791;local v792;local v793;local v794;local v795;while true do if (v789==4) then if v795 then for v1276,v1277 in ipairs(v795:GetDescendants()) do if (v1277:IsA(v7("\20\222\255\206\92\236\39\196\248","\152\83\171\150\140\41")) and v1277.Visible) then local v1381=string.upper(v1277.Name);local v1382=string.upper(v1277.Text or "" );if ((v1381==v786) or (v1382==v786) or string.find(v1381,"^"   .. v786 )) then pcall(function() if firesignal then local v1509=0 + 0 ;while true do if (v1509==(0 -0)) then firesignal(v1277.MouseButton1Up);firesignal(v1277.MouseButton1Click);break;end end end end);end end end end break;end if (v789==(6 -4)) then pcall(function() v14:SendKeyEvent(true,v787,false,game);end);v794=v20:FindFirstChild(v7("\122\83\16\87\220\88\120\4\71","\185\42\63\113\46"));v795=v794 and v794:FindFirstChild(v7("\249\220\40\55","\123\180\189\65\89")) and v794.Main:FindFirstChild(v7("\241\135\249\232\133\209","\233\162\236\144\132")) ;v789=3;end if (v789==(1630 -(1094 + 535))) then v793=(v791 and v791.Y) or (35 + 265) ;if v791 then v161(v792,v793);v163();end pcall(function() v14:SendMouseMoveEvent(v792,v793,game);end);v789=1878 -(1554 + 322) ;end if (v789==(1428 -(989 + 436))) then if v795 then for v1278,v1279 in ipairs(v795:GetDescendants()) do if (v1279:IsA(v7("\149\209\247\56\172\226\75\189\202","\63\210\164\158\122\217\150")) and v1279.Visible) then local v1383=1178 -(816 + 362) ;local v1384;local v1385;while true do if (v1383==(0 -0)) then v1384=string.upper(v1279.Name);v1385=string.upper(v1279.Text or "" );v1383=2 -1 ;end if (v1383==1) then if ((v1384==v786) or (v1385==v786) or string.find(v1384,"^"   .. v786 )) then pcall(function() if firesignal then firesignal(v1279.MouseButton1Down);end end);end break;end end end end end task.wait(0.05);pcall(function() local v1126=0;while true do if (v1126==(0 -0)) then v14:SendKeyEvent(false,v787,false,game);v14:SendMouseButtonEvent(v792,v793,0 -0 ,true,game,2 -1 );v1126=4 -3 ;end if (v1126==(1 + 0)) then task.wait(763.03 -(86 + 677) );v14:SendMouseButtonEvent(v792,v793,0 + 0 ,false,game,1);break;end end end);v789=1 + 3 ;end if ((1026 -(263 + 763))==v789) then v790=v9.CurrentCamera;v791=v790 and v790:WorldToViewportPoint(v788) ;v792=(v791 and v791.X) or (190 + 210) ;v789=1;end end end local function v519(v796) local v797=v20.Character;local v798=v797 and v797:FindFirstChild(v7("\170\240\142\50\218\20\1\134\215\140\60\192\43\9\144\241","\104\226\133\227\83\180\123")) ;local v799=v797 and v797:FindFirstChildOfClass(v7("\43\30\46\81\13\4\42\84","\48\99\107\67")) ;local v800=v797 and v797:FindFirstChildOfClass(v7("\234\169\114\220","\27\190\198\29\176\77")) ;if ( not v798 or  not v799 or (v799.Health<=0) or  not v800 or (v800.ToolTip~=getgenv().ArmaNatal) or ( #v796==(858 -(649 + 209)))) then return false;end local v801=v796[1]:FindFirstChild(v7("\199\94\240\53\167\65\230\79\207\59\166\90\223\74\239\32","\46\143\43\157\84\201"));if  not v801 then return false;end local v802=v82 or v801.CFrame ;local v803=false;local v804={{[v7("\91\125\66\208\94","\168\55\24\54\162\63\115")]="Z",[v7("\20\245\36\133","\174\119\154\64\224\178")]=Enum.KeyCode.Z},{[v7("\38\123\209\105\4","\132\74\30\165\27\101\199\122")]="X",[v7("\44\232\251\162","\212\79\135\159\199\199\213")]=Enum.KeyCode.X},{[v7("\117\165\161\85\93","\120\25\192\213\39\60\183")]="C",[v7("\27\79\59\77","\40\120\32\95")]=Enum.KeyCode.C}};for v899,v900 in ipairs(v804) do if ( not getgenv().AutoNatalAtivo or (v799.Health<=(731 -(643 + 88)))) then break;end if (tick()<(v96[v900.letra] or (1769 -(54 + 1715)))) then continue;end local v901=v467();if ( #v901==(0 -0)) then break;end local v902=v797:FindFirstChildOfClass(v7("\14\164\54\118","\127\90\203\89\26\207"));if ( not v902 or (v902.ToolTip~=getgenv().ArmaNatal)) then break;end local v903=v82 or v802 ;v86=v903;v87=v801;local v904=v98(v798.Position,v903.Position);if v904 then v72=v99(v72,v904,0.6);end v85=v100(v798.Position,v72);v798.CFrame=v85;v96[v900.letra]=tick() + (v97[v900.letra] or (17 -11)) ;v803=true;v518(v900.letra,v900.code,v903.Position);v475();task.wait(0.1 -0 );end v86=nil;v87=nil;return v803;end task.spawn(function() while true do if (getgenv().AutoNatalAtivo and v25.SkillsInteligentes and  not getgenv().GirandoGacha and  not getgenv().IndoParaFruta) then local v1053=0 + 0 ;local v1054;local v1055;while true do if (v1053==(1 + 0)) then task.wait(0.3 -0 );break;end if ((1383 -(132 + 1251))==v1053) then v1054,v1055=pcall(function() local v1355=v20.Character;local v1356=v1355 and v1355:FindFirstChild(v7("\245\32\162\202\7\242\212\49\157\196\6\233\237\52\189\223","\157\189\85\207\171\105")) ;local v1357=v1355 and v1355:FindFirstChildOfClass(v7("\238\180\213\180\13\201\168\220","\99\166\193\184\213")) ;local v1358=v467();local v1359=((getgenv().ArmaNatal==v7("\240\165\149\178\24","\234\182\215\224\219\108")) and v59) or v58 ;if (( #v1358>(0 + 0)) and v1356 and v1357 and (v1357.Health>(0 -0))) then local v1421=v1358[1]:FindFirstChild(v7("\232\148\182\52\206\142\178\49\242\142\180\33\240\128\169\33","\85\160\225\219"));if (v1421 and ((v1356.Position-v1421.Position).Magnitude<=v1359)) then v519(v1358);end else v86=nil;v87=nil;end end);if  not v1054 then v456(v7("\125\16\151\198\5\215\66\80\9\144\228\57\201\88\89","\43\60\101\227\169\86\188"),v1055);end v1053=1;end end else v86=nil;v87=nil;task.wait(0.1);end end end);local function v520(v805,v806) local v807,v808=nil,math.huge;for v907,v908 in ipairs(v806) do local v909=0 + 0 ;local v910;local v911;local v912;while true do if (v909==(459 -(185 + 273))) then v912=nil;while true do if (v910==1) then if (v911 and v912 and (v912.Health>(0 + 0))) then local v1422=0 -0 ;local v1423;while true do if (v1422==0) then v1423=(v911.Position-v805.Position).Magnitude;if (v1423<v808) then local v1524=v384(v911);if v1524 then v807,v808=v911,v1423;end end break;end end end break;end if (v910==0) then v911=v908:FindFirstChild(v7("\88\221\220\190\84\195\176\51\66\199\222\171\106\205\171\35","\87\16\168\177\223\58\172\217"));v912=v908:FindFirstChildOfClass(v7("\28\216\84\220\53\59\196\93","\91\84\173\57\189"));v910=1 + 0 ;end end break;end if (v909==(1224 -(361 + 863))) then v910=0 -0 ;v911=nil;v909=1328 -(443 + 884) ;end end end return v807;end local function v521(v809,v810) local v811={};for v913,v914 in ipairs(v810) do local v915=0 -0 ;local v916;local v917;local v918;while true do if (v915==(1 + 0)) then v918=nil;while true do if (v916==(0 -0)) then v917=v914:FindFirstChild(v7("\56\172\1\253\174\217\25\189\62\243\175\194\32\184\30\232","\182\112\217\108\156\192"));v918=v914:FindFirstChildOfClass(v7("\130\29\69\238\133\165\1\76","\235\202\104\40\143"));v916=1;end if (v916==1) then if (v917 and v918 and (v918.Health>(0 + 0)) and v384(v917)) then v811[ #v811 + 1 + 0 ]=v917;end break;end end break;end if (v915==(0 -0)) then v916=0;v917=nil;v915=748 -(16 + 731) ;end end end if ( #v811==(0 + 0)) then return {};end v91=(v91% #v811) + 1 + 0 ;local v812={v811[v91]};if (( #v811>(1 + 0)) and (v60>1)) then v812[2]=v811[(v91% #v811) + (761 -(527 + 233)) ];end return v812;end task.spawn(function() local v813=0 + 0 ;local v814;local v815;local v816;local v817;while true do if (v813==0) then v814=0 -0 ;v815=0 + 0 ;v813=1786 -(1107 + 678) ;end if (v813==(1 + 0)) then v816=os.clock();v817=1 + 0 ;v813=2;end if (v813==2) then while true do local v1127=os.clock();local v1128=v1127-v816 ;v816=v1127;if (getgenv().AutoNatalAtivo and  not getgenv().GirandoGacha) then local v1280=50 -(4 + 46) ;local v1281;local v1282;local v1283;local v1284;local v1285;while true do if ((3 -2)==v1280) then local v1425=0 -0 ;while true do if (v1425==(0 + 0)) then v814=v814 + (v1128 * v1281.hits * v817) ;v1282=math.min(math.floor(v814),5 -2 );v1425=1 -0 ;end if ((1397 -(1262 + 134))==v1425) then v814=v814-v1282 ;v1280=4 -2 ;break;end end end if (v1280==(1 + 1)) then v815=v815 + (v1128 * v1281.hitsCaixa * v817) ;v1283=math.min(math.floor(v815),2 + 0 );v815=v815-v1283 ;v1280=798 -(383 + 412) ;end if (v1280==(0 + 0)) then if (v1128>(0.25 + 0)) then v1128=0.25 + 0 ;end v1281=v28.Cfg();if (math.random()<(0.08 + 0)) then v817=0.85 + (math.random() * (0.3 + 0)) ;end v1280=1 -0 ;end if ((3 + 0)==v1280) then v1284,v1285=pcall(function() local v1444=v20.Character;local v1445=v1444 and v1444:FindFirstChild(v7("\37\158\22\184\3\132\18\189\63\132\20\173\61\138\9\173","\217\109\235\123")) ;local v1446=v1444 and v1444:FindFirstChildOfClass(v7("\15\156\115\87\126\223\196\185","\221\71\233\30\54\16\176\173")) ;local v1447=v1444 and v1444:FindFirstChildOfClass(v7("\0\243\81\179","\223\84\156\62")) ;if ( not v1445 or  not v1446 or (v1446.Health<=(0 -0))) then return;end if v1447 then local v1486=v1447:FindFirstChild(v7("\250\249\228\201\148\55\223\255\233\239\178\54\217\232\231","\91\182\156\130\189\215"));if (v1486 and v1486:IsA(v7("\76\118\161\90\106\118\137\67\123\125\184","\53\30\19\204"))) then local v1525=0 -0 ;local v1526;local v1527;while true do if (v1525==(0 -0)) then v1526=(v89 and v89.Position) or (v82 and v82.Position) ;v1527=(v1526 and (v1526-v1445.Position).Unit) or Vector3.new(0 + 0 , -(708 -(667 + 40)),0) ;v1525=1;end if (v1525==(1311 -(436 + 874))) then v1486:FireServer(v1527,1607 -(762 + 844) );break;end end end end if (v1282>(0 -0)) then local v1487=0 -0 ;local v1488;while true do if (v1487==0) then v1488=v467();if ( #v1488>0) then local v1557=0 + 0 ;local v1558;local v1559;local v1560;local v1561;local v1562;while true do if (2==v1557) then v1562=nil;while true do if ((1 + 0)==v1558) then if (v1560 and v1561) then local v1597=476 -(209 + 267) ;local v1598;local v1599;while true do if (1==v1597) then v1560:FireServer(0.4 -0 );for v1604=1,v1282 do for v1605,v1606 in ipairs(v1488) do local v1607=0 -0 ;local v1608;while true do if (v1607==0) then v1608=v1606:FindFirstChild(v7("\209\245\125\133\169\246\233\116\182\168\246\244\64\133\181\237","\199\153\128\16\228"));if v1608 then if v1599 then v1561:FireServer(v1608,v1598,nil,v1599);else v1561:FireServer(v1608,v1598);end end break;end end end end break;end if (v1597==(1711 -(1611 + 100))) then v1598=v474(v1488);v1599=v470();v1597=1;end end end v1562=v521(v1445,v1488);v1558=2 + 0 ;end if (v1558==0) then local v1591=0;while true do if ((784 -(14 + 770))==v1591) then v1559=v473();v1560,v1561=v1559.attack,v1559.hit;v1591=1785 -(1165 + 619) ;end if (v1591==1) then v1558=1;break;end end end if (v1558==(2 -0)) then for v1593,v1594 in ipairs(v1562) do local v1595=381 -(229 + 152) ;local v1596;while true do if (v1595==0) then v1596=194 -(107 + 87) ;while true do if (v1596==(0 -0)) then v86=v82 or CFrame.new(v1594.Position) ;v87=v1594;v1596=1 + 0 ;end if (v1596==(1 + 0)) then v386(v1594,v64,false);break;end end break;end end end break;end end break;end if (v1557==(4 -3)) then v1560=nil;v1561=nil;v1557=7 -5 ;end if (v1557==(0 + 0)) then v1558=14 -(13 + 1) ;v1559=nil;v1557=1 + 0 ;end end end break;end end end if ((v1283>0) and v88 and v89) then v86=CFrame.new(v89.Position);v87=v89;v386(v89,v65,false);local v1489=v473();local v1490,v1491=v1489.attack,v1489.hit;if (v1490 and v1491) then local v1528=0 + 0 ;local v1529;local v1530;local v1531;while true do if (v1528==1) then v1531=nil;while true do if ((1058 -(987 + 71))==v1529) then v1530={};for v1580,v1581 in ipairs(v88:GetDescendants()) do if (v1581:IsA(v7("\243\43\246\28\151\208\56\241","\199\177\74\133\121")) and (v1581~=v89)) then v1530[ #v1530 + (2 -1) ]={v88,v1581};end end v1529=1 + 0 ;end if ((3 -1)==v1529) then for v1582=3 -2 ,v1283 do if v1531 then v1491:FireServer(v89,v1530,nil,v1531);else v1491:FireServer(v89,v1530);end end break;end if (v1529==(1505 -(771 + 733))) then v1531=v470();v1490:FireServer(0.4 -0 );v1529=3 -1 ;end end break;end if (v1528==0) then v1529=0;v1530=nil;v1528=1;end end end if fireclickdetector then for v1537,v1538 in ipairs(v88:GetDescendants()) do if v1538:IsA(v7("\155\197\181\253\60\226\47\172\204\191\234\56\212","\74\216\169\220\158\87\166")) then fireclickdetector(v1538);end end end if fireproximityprompt then for v1539,v1540 in ipairs(v88:GetDescendants()) do if v1540:IsA(v7("\216\49\28\52\83\229\42\7\53\106\250\44\30\60\78","\58\136\67\115\76")) then fireproximityprompt(v1540);end end end if firetouchinterest then for v1541,v1542 in ipairs(v88:GetDescendants()) do if (v1542:IsA(v7("\197\165\205\90\141\20\185\92\255\185\213\80\145\52\174\79","\61\145\202\184\57\229\64\203")) and v1542.Parent) then local v1563=0;local v1564;while true do if (v1563==(1167 -(407 + 760))) then v1564=0 + 0 ;while true do if (v1564==(0 + 0)) then firetouchinterest(v1445,v1542.Parent,0 + 0 );firetouchinterest(v1445,v1542.Parent,1);break;end end break;end end end end end end end);if  not v1284 then v456(v7("\122\83\154\83\127\94\128\68\87","\39\60\50\233"),v1285);end task.wait();break;end end else local v1286=1854 -(169 + 1685) ;while true do if (v1286==1) then task.wait(0.04);break;end if (v1286==(0 + 0)) then v814=391 -(41 + 350) ;v815=0 -0 ;v1286=2 -1 ;end end end end break;end end end);local function v522() local v818=v20.Character and v20.Character:FindFirstChild(v7("\50\38\174\45\140\39\187\167\40\60\172\56\178\41\160\183","\195\122\83\195\76\226\72\210")) ;if  not v818 then return nil,nil;end local v819,v820=nil,nil;local v821=math.huge;for v919,v920 in pairs(v74) do local v921=v920.part;if (v921 and v921.Parent and v484(v919)) then local v1056=(v818.Position-v921.Position).Magnitude;if (v1056<v821) then v821=v1056;v819=v919;v820=v921;end end end return v819,v820;end local function v523(v822) if (v352 and v352.Parent and (v352.Text~=v822)) then v352.Text=v822;end end task.spawn(function() local v823=0 -0 ;local v824=nil;if getgenv().AutoNatalAtivo then local v990=0 -0 ;local v991;while true do if (v990==0) then v991=0 + 0 ;while true do if (v991==(887 -(790 + 97))) then task.wait(4.4 -3 );v495();break;end end break;end end end while task.wait(0.03 + 0 ) do if  not getgenv().AutoNatalAtivo then continue;end local v922,v923=pcall(function() local v992=v20.Character;local v993=v992 and v992:FindFirstChild(v7("\204\193\54\255\47\235\221\63\204\46\235\192\11\255\51\240","\65\132\180\91\158")) ;local v994=v992 and v992:FindFirstChildOfClass(v7("\45\105\220\47\11\115\216\42","\78\101\28\177")) ;if ( not v993 or  not v994 or (v994.Health<=(0 + 0))) then v463();v823=245 -(235 + 10) ;v523(v7("\22\160\225\69\48\167\186\17\8\187\242\67\32\161\160\28\101\149\231\68\36\166\228\80\43\176\239\17\23\177\243\65\36\163\238","\49\69\212\128"));return;end v517();if getgenv().IndoParaFruta then v523("Status: Indo até a fruta (botão volta)");return;end if getgenv().GirandoGacha then local v1129=0 + 0 ;while true do if (v1129==0) then v523(v7("\36\24\209\230\244\4\86\144\213\232\5\13\222\246\238\87\11\209\241\233\22\66\158\188","\129\119\108\176\146"));return;end end end if (v88 and ( not v484(v88) or v485(v88))) then if v824 then local v1287=0 -0 ;while true do if (v1287==0) then v79=v824;v80=tick();break;end end end v78=false;v486(v88);v88=nil;v89=nil;v823=0;v90=1183 -(887 + 296) ;v25.PresentesNoServerAtual=v25.PresentesNoServerAtual + (1046 -(512 + 533)) ;v25.TotalPresentesGeral=v25.TotalPresentesGeral + (1425 -(662 + 762)) ;v381();v38();v88,v89=v522();v495();end local v995=v467();if ( #v995>0) then if v83 then local v1288=677 -(334 + 343) ;while true do if (v1288==0) then v83:Cancel();v83=nil;break;end end end v478(v995);local v1132=(v82 and v82.Position) or v995[1].HumanoidRootPart.Position ;local v1133=v1132 + Vector3.new(0,v52,0) ;v511(v1133,v1132);local v1134=(v993.Position-v1133).Magnitude;if (v1134<=(46 -32)) then v523(v7("\15\219\6\217\48\29\70\124\237\6\217\32\0\24\51\143\2\192\101","\124\92\175\103\173\69\110")   ..  #v995   .. v7("\129\22\51\20\210\120\75\35\206\60\12\36\136","\87\161\88\99") );else v523(v7("\33\237\238\216\162\195\121\82\208\225\200\184\144\34\29\234\175\226\135\243\48\82\177","\67\114\153\143\172\215\176")   .. math.floor(v1134)   .. v7("\179\235","\110\222\194\142") );end return;end if ( not v88 or  not v484(v88)) then local v1135=489 -(198 + 291) ;while true do if (v1135==(1 + 0)) then v90=0;v78=false;break;end if (v1135==(574 -(141 + 433))) then v88,v89=v522();v823=0 -0 ;v1135=1 + 0 ;end end end if (v88 and v89) then local v1136=0;local v1137;local v1138;while true do if (0==v1136) then v824=v89.Position;v1137=v89.Position + Vector3.new(0,v50,777 -(227 + 550) ) ;v1136=1;end if (v1136==(4 -2)) then if (v1138<=v51) then local v1426=0;while true do if (v1426==(0 -0)) then v78=true;v79=v89.Position;v1426=1;end if (v1426==2) then if ((tick() -v823)>=v54) then if (v484(v88) and (v90<v55)) then local v1548=103 -(72 + 31) ;local v1549;while true do if (v1548==(348 -(89 + 259))) then v1549=0 + 0 ;while true do if (v1549==0) then v90=v90 + 1 ;v823=0;break;end end break;end end else local v1550=0;local v1551;while true do if (0==v1550) then v1551=v89.Position;v486(v88);v88=nil;v89=nil;v1550=1 + 0 ;end if (v1550==(1 + 0)) then v823=0;v90=0;v78=false;v79=v1551;v1550=3 -1 ;end if (v1550==(2 + 1)) then v38();v88,v89=v522();v495();return;end if (v1550==(3 -1)) then v80=tick();v25.PresentesNoServerAtual=v25.PresentesNoServerAtual + (1404 -(1333 + 70)) ;v25.TotalPresentesGeral=v25.TotalPresentesGeral + (1833 -(701 + 1131)) ;v381();v1550=3;end end end end v85=v100(v1137,v72);v1426=130 -(55 + 72) ;end if (v1426==1) then v80=tick();if (v823==0) then v823=tick();end v1426=2;end if (v1426==(159 -(99 + 57))) then v993.CFrame=v85;v523(v7("\36\205\26\189\71\178\77\153\42\188\87\163\5\216\21\173\93\225\95","\193\119\185\123\201\50")   .. string.format(v7("\50\70\168\32","\127\23\104\153\70\111\25"),tick() -v823 )   .. v7("\26\71\233\239\122\98\231\160\64","\211\105\103\198\207\75\76\215") );break;end end else local v1427=0 -0 ;while true do if (v1427==(0 + 0)) then v78=false;v523(v7("\253\179\177\251\107\31\224\246\248\168\177\225\122\3\250\254","\214\174\199\208\143\30\108\218")   .. math.floor(v1138)   .. v7("\28\205","\41\113\228\107\202\197\54\184") );break;end end end break;end if (v1136==(1580 -(1243 + 336))) then v511(v1137,v89.Position);v1138=(v993.Position-v1137).Magnitude;v1136=1331 -(774 + 555) ;end end else v78=false;v85=v100(v993.Position,v72);v523(v7("\73\153\57\72\111\158\98\28\84\136\54\84\111\128\120\76\104\136\43\89\116\153\61\28\124\136\59\84\123\137\55\29","\60\26\237\88"));v495();end end);if  not v922 then v456(v7("\244\37\123\246\158\202\35\122\229\167\200\43\120","\206\184\74\20\134"),v923);end end end);v110(v230.MouseButton1Click,function() local v825=0 + 0 ;while true do if (v825==(799 -(150 + 649))) then getgenv().AutoNatalAtivo= not getgenv().AutoNatalAtivo;v25.AutoNatalAtivo=getgenv().AutoNatalAtivo;v825=1 + 0 ;end if (v825==(1 -0)) then v36();if getgenv().AutoNatalAtivo then local v1170=0;while true do if (v1170==3) then v495();break;end if ((0 -0)==v1170) then v68="";v76={};v77=setmetatable({},{[v7("\7\219\227\190\247\79","\172\88\132\142\209\147\42\88")]="k"});v464.t=0;v1170=1;end if (2==v1170) then v362.TextColor3=Color3.fromRGB(255,2174 -(1122 + 862) ,110);v230.Text=v7("\163\175\255\33\31\210\159\181\202\234\44\4\216","\222\231\234\172\109\86\149");v230.BackgroundColor3=Color3.fromRGB(67 -32 ,32 + 133 ,161 -76 );v352.Text=v7("\222\251\193\12\248\252\154\88\196\225\201\27\228\238\206\28\226\161\142\86","\120\141\143\160");v1170=2 + 1 ;end if (v1170==(1 + 0)) then v469=nil;v470();v463();v202.Color=Color3.fromRGB(798 -(549 + 194) ,43 + 22 ,338 -253 );v1170=1 + 1 ;end end else v463();v76={};v77=setmetatable({},{[v7("\127\147\187\93\68\169","\50\32\204\214")]="k"});v464.lista={};v121.Visible=false;v230.Text=v7("\170\110\18\88\129\81\160\102\7\84","\113\230\39\85\25\211");v230.BackgroundColor3=Color3.fromRGB(185,45,85 -30 );v352.Text=v7("\237\175\7\252\50\216\241\11\238\186\20\233\35\196\235\3\237\186\10\254\40\139\165\68\158\159\3\228\51\202\226","\43\190\219\102\136\71\171\203");for v1289,v1290 in pairs(v81) do if v1290 then v1290:Destroy();end end v81={};end break;end end end);
+local lp = Players.LocalPlayer or Players.PlayerAdded:Wait()
+local mouse = lp:GetMouse()
+
+-- =========================================================
+-- CONFIG + MODULOS
+-- =========================================================
+local PASTA_DELTA = "AutoNatal2026_Config"
+local ARQUIVO_CONFIG = PASTA_DELTA .. "/config.json"
+
+local ConfigPadrao = {
+    AutoNatalAtivo = false,
+    ArmaNatal = "Melee",
+    SkillsInteligentes = true,
+    OtimizarJogo = true,
+    EspFrutas = true,
+    ModoDesempenho = "Equilibrado",
+    PresentesNoServerAtual = 0,
+    TotalPresentesGeral = 0,
+    TotalNPCsGeral = 0
+}
+
+local Config = {}
+for k, v in pairs(ConfigPadrao) do
+    Config[k] = v
+end
+
+-- =========================================================
+-- PERFORMANCE MANAGER
+-- =========================================================
+local MODOS = {
+    Economico = {
+        esp = 0.75, frutas = 1.0, reancorar = 0.40, stun = 0.70,
+        loteMin = 8, loteMax = 20, visualClique = 0.16, limiteEsp = 32,
+        hits = 220, orcamentoNPC = 6
+    },
+    Equilibrado = {
+        esp = 0.50, frutas = 0.70, reancorar = 0.28, stun = 0.50,
+        loteMin = 16, loteMax = 40, visualClique = 0.12, limiteEsp = 32,
+        hits = 340, orcamentoNPC = 10
+    },
+    Desempenho = {
+        esp = 0.38, frutas = 0.50, reancorar = 0.20, stun = 0.35,
+        loteMin = 24, loteMax = 70, visualClique = 0.09, limiteEsp = 32,
+        hits = 400, orcamentoNPC = 14
+    }
+}
+local ORDEM_MODOS = {"Economico", "Equilibrado", "Desempenho"}
+
+local Perf = {
+    fps = 60,
+    modo = Config.ModoDesempenho
+}
+if not MODOS[Perf.modo] then Perf.modo = "Equilibrado" end
+
+function Perf.Cfg()
+    return MODOS[Perf.modo] or MODOS.Equilibrado
+end
+
+function Perf.Lote()
+    local cfg = Perf.Cfg()
+    return math.clamp(math.floor(Perf.fps * 0.5), cfg.loteMin, cfg.loteMax)
+end
+
+-- Amostra de FPS barata (EMA). Guarda a conexao para nao acumular amostras em reexecucoes.
+local CHAVE_CONEXAO_FPS = "__AutoNatalV4_ConexaoFPS"
+local conexaoFPSAnterior = getgenv()[CHAVE_CONEXAO_FPS]
+if conexaoFPSAnterior then
+    pcall(function() conexaoFPSAnterior:Disconnect() end)
+end
+local conexaoFPSAtual = RunService.Heartbeat:Connect(function(dt)
+    if dt > 0 then
+        Perf.fps = Perf.fps * 0.92 + (1 / math.max(dt, 0.001)) * 0.08
+    end
+end)
+getgenv()[CHAVE_CONEXAO_FPS] = conexaoFPSAtual
+
+local Modulos = {}
+
+-- =========================================================
+-- CONFIG MANAGER (com debounce)
+-- =========================================================
+local function SalvarConfiguracaoDelta()
+    pcall(function()
+        if makefolder and isfolder and not isfolder(PASTA_DELTA) then
+            makefolder(PASTA_DELTA)
+        end
+        if writefile then
+            writefile(ARQUIVO_CONFIG, HttpService:JSONEncode(Config))
+        end
+    end)
+end
+
+local salvamentoPendente = false
+
+local function SolicitarSalvamento()
+    if salvamentoPendente then return end
+    salvamentoPendente = true
+    task.delay(2, function()
+        salvamentoPendente = false
+        SalvarConfiguracaoDelta()
+    end)
+end
+
+local function CarregarConfiguracaoDelta()
+    pcall(function()
+        if makefolder and isfolder and not isfolder(PASTA_DELTA) then
+            makefolder(PASTA_DELTA)
+        end
+        if isfile and readfile and isfile(ARQUIVO_CONFIG) then
+            local dados = HttpService:JSONDecode(readfile(ARQUIVO_CONFIG))
+            if type(dados) == "table" then
+                for k, v in pairs(ConfigPadrao) do
+                    if dados[k] ~= nil then
+                        Config[k] = dados[k]
+                    end
+                end
+            end
+        else
+            SalvarConfiguracaoDelta()
+        end
+    end)
+end
+
+CarregarConfiguracaoDelta()
+Config.PresentesNoServerAtual = 0
+
+Modulos.ConfigManager = {
+    Salvar = SalvarConfiguracaoDelta,
+    SalvarDebounced = SolicitarSalvamento,
+    Carregar = CarregarConfiguracaoDelta
+}
+
+getgenv().AutoNatalAtivo = Config.AutoNatalAtivo
+getgenv().ArmaNatal = Config.ArmaNatal
+getgenv().IndoParaFruta = false
+
+-- =========================================================
+-- CONSTANTES
+-- =========================================================
+local VELOCIDADE_TWEEN = 215
+local SALTO_INSTANTANEO = 9
+local ALTURA_EM_CIMA_PRESENTE = 3.5
+local RAIO_QUEBRA_PRESENTE = 14
+local ALTURA_EM_CIMA_NPC = 15
+local RAIO_SPAWN_CAIXA = 38
+local TEMPO_MAX_PRESENTE = 1.0
+local TENTATIVAS_MAX_CAIXA = 2
+local DESVIO_REANCORAR = 4
+local TTL_LISTA_NPC = 0.1
+
+local CLICK_FANTASMA_ATIVO = true
+local CLICKS_VIRTUAIS_NPC = 2
+local CLICKS_VIRTUAIS_CAIXA = 1
+local PULAR_CLIQUE_SOBRE_UI = false
+
+local minimizado = false
+local ultimoErroCompleto = ""
+local reconectandoAgora = false
+local horaInicioRejoin = 0
+
+local presentesAbertosCache = setmetatable({}, {__mode = "k"})
+local presentesVivos = {}
+local totalPresentesVivos = 0
+local npcsDaMinhaCaixa = {}
+local estadoNPC = setmetatable({}, {__mode = "k"})
+local esperandoCaixaQuebrar = false
+local posCaixaQuebrada = nil
+local horaCaixaQuebrada = 0
+local espMap = {}
+
+local cframeGrupoTravado = nil
+local tweenAtual = nil
+local destinoAtual = nil
+local cframeFlutuarTrava = nil
+local alvoMouseCFrame = nil
+local alvoMousePart = nil
+local boxAlvoAtual = nil
+local partAlvoAtual = nil
+local tentativasCaixa = 0
+
+local indoParaFruta = nil
+local frutasConhecidas = {}
+local totalFrutasConhecidas = 0
+local espFrutasAtivo = Config.EspFrutas
+local cooldownsSkill = {Z = 0, X = 0, C = 0}
+local temposSkill = {Z = 4, X = 7, C = 10}
+
+-- Identifica a execucao visual atual. Uma nova execucao invalida apenas os ciclos visuais antigos.
+local CHAVE_GERACAO_VISUAL = "__AutoNatalV4_GeracaoVisual"
+local geracaoVisualAtual = (tonumber(getgenv()[CHAVE_GERACAO_VISUAL]) or 0) + 1
+getgenv()[CHAVE_GERACAO_VISUAL] = geracaoVisualAtual
+
+-- Limpa indicadores registrados pela versao anterior, sem tocar no estado do farm.
+local limpezaVisualAnterior = getgenv().__AutoNatalV4_LimparVisuais
+if type(limpezaVisualAnterior) == "function" then
+    pcall(limpezaVisualAnterior)
+end
+getgenv().__AutoNatalV4_LimparVisuais = nil
+
+local interfaceAtiva = true
+local function ExecucaoVisualAtiva()
+    return interfaceAtiva and getgenv()[CHAVE_GERACAO_VISUAL] == geracaoVisualAtual
+end
+
+local conexoesInterface = {}
+local function ConectarInterface(sinal, callback)
+    local conexao = sinal:Connect(callback)
+    conexoesInterface[#conexoesInterface + 1] = conexao
+    return conexao
+end
+
+local function DesconectarInterface()
+    if not interfaceAtiva then return end
+    interfaceAtiva = false
+    for i = #conexoesInterface, 1, -1 do
+        local conexao = conexoesInterface[i]
+        if conexao then
+            pcall(function() conexao:Disconnect() end)
+        end
+        conexoesInterface[i] = nil
+    end
+end
+
+local function CommF()
+    local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+    return remotes and remotes:FindFirstChild("CommF_")
+end
+
+-- Limpa somente BillboardGuis desta execucao; nao altera os registros usados pelo farm.
+local function LimparVisuaisDaExecucao()
+    for obj, bb in pairs(espMap) do
+        if bb then pcall(function() bb:Destroy() end) end
+        espMap[obj] = nil
+    end
+    for obj, info in pairs(frutasConhecidas) do
+        if info and info.bb then pcall(function() info.bb:Destroy() end) end
+        frutasConhecidas[obj] = nil
+    end
+    totalFrutasConhecidas = 0
+end
+
+-- A proxima execucao pode chamar esta funcao para limpar os indicadores anteriores.
+getgenv().__AutoNatalV4_LimparVisuais = LimparVisuaisDaExecucao
+
+-- =========================================================
+-- MINI MOUSE + LIMPEZA DE INTERFACES DE EXECUCOES ANTERIORES
+-- =========================================================
+local raizInterface = (gethui and gethui()) or lp:WaitForChild("PlayerGui")
+
+-- Evita acumular ScreenGuis duplicadas quando o script for executado novamente.
+for _, nomeGui in ipairs({"AutoNatalMiniMouse", "AutoNatalUltimateSave"}) do
+    local guiAntiga = raizInterface:FindFirstChild(nomeGui)
+    if guiAntiga then
+        pcall(function()
+            guiAntiga:Destroy()
+        end)
+    end
+end
+
+local guiMouse = Instance.new("ScreenGui")
+guiMouse.Name = "AutoNatalMiniMouse"
+guiMouse.ResetOnSpawn = false
+guiMouse.IgnoreGuiInset = true
+guiMouse.DisplayOrder = 5000
+guiMouse.Parent = raizInterface
+
+local miniMouse = Instance.new("Frame")
+miniMouse.Name = "MiniMouse"
+miniMouse.Size = UDim2.new(0, 16, 0, 16)
+miniMouse.Position = UDim2.new(0, -50, 0, -50)
+miniMouse.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+miniMouse.BorderSizePixel = 0
+miniMouse.Active = false
+miniMouse.Visible = false
+miniMouse.ZIndex = 5001
+miniMouse.Parent = guiMouse
+
+local cMouse = Instance.new("UICorner")
+cMouse.CornerRadius = UDim.new(1, 0)
+cMouse.Parent = miniMouse
+
+local sMouse = Instance.new("UIStroke")
+sMouse.Color = Color3.fromRGB(15, 15, 20)
+sMouse.Thickness = 2
+sMouse.Parent = miniMouse
+
+local anelMouse = Instance.new("Frame")
+anelMouse.Name = "Anel"
+anelMouse.Size = UDim2.new(0, 26, 0, 26)
+anelMouse.Position = UDim2.new(0.5, -13, 0.5, -13)
+anelMouse.BackgroundTransparency = 1
+anelMouse.Active = false
+anelMouse.ZIndex = 5000
+anelMouse.Parent = miniMouse
+
+local cAnel = Instance.new("UICorner")
+cAnel.CornerRadius = UDim.new(1, 0)
+cAnel.Parent = anelMouse
+
+local sAnel = Instance.new("UIStroke")
+sAnel.Color = Color3.fromRGB(90, 255, 170)
+sAnel.Thickness = 1.4
+sAnel.Transparency = 0.3
+sAnel.Parent = anelMouse
+
+-- Reutiliza as configuracoes das animacoes e mantem no maximo um tween ativo por propriedade.
+local MINI_MOUSE_TWEEN_MOVIMENTO = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local MINI_MOUSE_TWEEN_REDUZIR = TweenInfo.new(0.09, Enum.EasingStyle.Quad)
+local MINI_MOUSE_TWEEN_RESTAURAR = TweenInfo.new(0.12, Enum.EasingStyle.Quad)
+local tweenMiniMouseMovimento = nil
+local tweenMiniMouseTamanho = nil
+local geracaoPulsoMiniMouse = 0
+
+local function CancelarTweenMiniMouse(tween)
+    if tween then
+        pcall(function()
+            tween:Cancel()
+        end)
+    end
+end
+
+local function MoverMiniMouse(x, y)
+    if not miniMouse.Parent then return end
+    miniMouse.Visible = true
+
+    CancelarTweenMiniMouse(tweenMiniMouseMovimento)
+    tweenMiniMouseMovimento = TweenService:Create(miniMouse, MINI_MOUSE_TWEEN_MOVIMENTO, {
+        Position = UDim2.new(0, math.floor(x) - 8, 0, math.floor(y) - 8)
+    })
+    tweenMiniMouseMovimento:Play()
+end
+
+local function PosicionarMiniMouseDireto(x, y)
+    if not miniMouse.Parent then return end
+    CancelarTweenMiniMouse(tweenMiniMouseMovimento)
+    tweenMiniMouseMovimento = nil
+    miniMouse.Visible = true
+    miniMouse.Position = UDim2.new(0, math.floor(x) - 8, 0, math.floor(y) - 8)
+end
+
+local function PulsarMiniMouse()
+    if not miniMouse.Parent then return end
+    geracaoPulsoMiniMouse = geracaoPulsoMiniMouse + 1
+    local minhaGeracao = geracaoPulsoMiniMouse
+
+    CancelarTweenMiniMouse(tweenMiniMouseTamanho)
+    tweenMiniMouseTamanho = TweenService:Create(miniMouse, MINI_MOUSE_TWEEN_REDUZIR, {
+        Size = UDim2.new(0, 10, 0, 10)
+    })
+    tweenMiniMouseTamanho:Play()
+
+    task.delay(0.12, function()
+        -- Ignora o retorno de um pulso antigo ou de uma interface que ja foi destruida.
+        if minhaGeracao ~= geracaoPulsoMiniMouse or not miniMouse.Parent then return end
+        CancelarTweenMiniMouse(tweenMiniMouseTamanho)
+        tweenMiniMouseTamanho = TweenService:Create(miniMouse, MINI_MOUSE_TWEEN_RESTAURAR, {
+            Size = UDim2.new(0, 16, 0, 16)
+        })
+        tweenMiniMouseTamanho:Play()
+    end)
+end
+
+guiMouse.Destroying:Connect(function()
+    geracaoPulsoMiniMouse = geracaoPulsoMiniMouse + 1
+    CancelarTweenMiniMouse(tweenMiniMouseMovimento)
+    CancelarTweenMiniMouse(tweenMiniMouseTamanho)
+    tweenMiniMouseMovimento = nil
+    tweenMiniMouseTamanho = nil
+end)
+
+-- =========================================================
+-- ANTI-AFK + REJOIN
+-- =========================================================
+pcall(function()
+    lp.Idled:Connect(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end)
+end)
+
+task.spawn(function()
+    while task.wait(60) do
+        pcall(function()
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.new())
+        end)
+    end
+end)
+
+local function ExecutarRejoinAutomatico()
+    if reconectandoAgora then return end
+    reconectandoAgora = true
+    horaInicioRejoin = os.clock()
+    SalvarConfiguracaoDelta()
+
+    task.spawn(function()
+        while true do
+            pcall(function()
+                if #Players:GetPlayers() <= 1 then
+                    TeleportService:Teleport(game.PlaceId, lp)
+                else
+                    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, lp)
+                end
+            end)
+            task.wait(3)
+            pcall(function()
+                TeleportService:Teleport(game.PlaceId, lp)
+            end)
+            task.wait(4)
+        end
+    end)
+end
+
+pcall(function()
+    GuiService.ErrorMessageChanged:Connect(function(msg)
+        if msg and msg ~= "" then
+            ExecutarRejoinAutomatico()
+        end
+    end)
+end)
+
+task.spawn(function()
+    local ultimoPingServidor = tick()
+    RunService.Stepped:Connect(function()
+        ultimoPingServidor = tick()
+    end)
+
+    while task.wait(2) do
+        if reconectandoAgora and (os.clock() - horaInicioRejoin) > 25 then
+            reconectandoAgora = false
+        end
+        local promptOverlay = CoreGui:FindFirstChild("RobloxPromptGui") and CoreGui.RobloxPromptGui:FindFirstChild("promptOverlay")
+        if promptOverlay and promptOverlay:FindFirstChild("ErrorPrompt") then
+            ExecutarRejoinAutomatico()
+        end
+        if (tick() - ultimoPingServidor) > 18 then
+            ExecutarRejoinAutomatico()
+        end
+    end
+end)
+
+-- =========================================================
+-- HOOK DE MIRA
+-- =========================================================
+pcall(function()
+    if hookmetamethod and getnamecallmethod and checkcaller then
+        local oldIndex
+        oldIndex = hookmetamethod(game, "__index", function(self, key)
+            if not checkcaller() and self == mouse and getgenv().AutoNatalAtivo and alvoMouseCFrame then
+                if key == "Hit" then
+                    return alvoMouseCFrame
+                elseif key == "Target" and alvoMousePart then
+                    return alvoMousePart
+                end
+            end
+            return oldIndex(self, key)
+        end)
+
+        local oldNamecall
+        oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+            local method = getnamecallmethod()
+            local totalArgs = select("#", ...)
+            if totalArgs > 0 and not checkcaller() and getgenv().AutoNatalAtivo and alvoMouseCFrame then
+                local primeiro = ...
+                local tipo = typeof(primeiro)
+                if (method == "InvokeServer" or method == "FireServer") and (tipo == "Vector3" or tipo == "CFrame") then
+                    local args = table.pack(...)
+                    if tipo == "Vector3" then
+                        args[1] = alvoMouseCFrame.Position
+                    else
+                        args[1] = alvoMouseCFrame
+                    end
+                    return oldNamecall(self, table.unpack(args, 1, totalArgs))
+                end
+            end
+            return oldNamecall(self, ...)
+        end)
+    end
+end)
+
+-- =========================================================
+-- GRAPHICS OPTIMIZER (nunca toca em NPC)
+-- =========================================================
+local otimizacaoAtiva = false
+local guardado = setmetatable({}, {__mode = "k"})
+local filaOtimizacao = {}
+local naFila = setmetatable({}, {__mode = "k"})
+local drenandoFila = false
+local passadaEmAndamento = false
+local conexaoOtimizacao = nil
+local conexaoLuz = nil
+local luzGuardada = nil
+local cacheModeloNPC = setmetatable({}, {__mode = "k"})
+
+local function EhDeNPC(v)
+    local atual = v.Parent
+    local voltas = 0
+    while atual and atual ~= Workspace and voltas < 5 do
+        if atual:IsA("Model") then
+            local cache = cacheModeloNPC[atual]
+            if cache == nil then
+                cache = atual:FindFirstChildOfClass("Humanoid") ~= nil
+                cacheModeloNPC[atual] = cache
+            end
+            if cache then return true end
+        end
+        atual = atual.Parent
+        voltas = voltas + 1
+    end
+    return false
+end
+
+local function Guardar(inst, prop, valor)
+    local t = guardado[inst]
+    if not t then
+        t = {}
+        guardado[inst] = t
+    end
+    -- Guarda o valor diretamente: evita uma tabela extra por propriedade.
+    if t[prop] == nil then
+        t[prop] = valor
+    end
+end
+
+local function OtimizarObjeto(v)
+    if not otimizacaoAtiva or not v or guardado[v] then return end
+    pcall(function()
+        if v:IsA("BasePart") then
+            if v == lp.Character or EhDeNPC(v) then return end
+            Guardar(v, "Material", v.Material)
+            Guardar(v, "Reflectance", v.Reflectance)
+            Guardar(v, "CastShadow", v.CastShadow)
+            v.Material = Enum.Material.SmoothPlastic
+            v.Reflectance = 0
+            v.CastShadow = false
+            if v:IsA("MeshPart") then
+                Guardar(v, "RenderFidelity", v.RenderFidelity)
+                v.RenderFidelity = Enum.RenderFidelity.Performance
+            end
+        elseif v:IsA("Decal") or v:IsA("Texture") then
+            Guardar(v, "Transparency", v.Transparency)
+            v.Transparency = 1
+        elseif v:IsA("SurfaceGui") then
+            Guardar(v, "Enabled", v.Enabled)
+            v.Enabled = false
+        elseif v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke")
+            or v:IsA("Fire") or v:IsA("Sparkles") or v:IsA("Beam") then
+            Guardar(v, "Enabled", v.Enabled)
+            v.Enabled = false
+        elseif v:IsA("Explosion") then
+            Guardar(v, "BlastPressure", v.BlastPressure)
+            Guardar(v, "BlastRadius", v.BlastRadius)
+            v.BlastPressure = 1
+            v.BlastRadius = 1
+        elseif v:IsA("Light") then
+            Guardar(v, "Enabled", v.Enabled)
+            v.Enabled = false
+        elseif v:IsA("Highlight") then
+            Guardar(v, "Enabled", v.Enabled)
+            v.Enabled = false
+        elseif v:IsA("PostEffect") then
+            Guardar(v, "Enabled", v.Enabled)
+            v.Enabled = false
+        elseif v:IsA("Sky") then
+            Guardar(v, "StarCount", v.StarCount)
+            Guardar(v, "CelestialBodiesShown", v.CelestialBodiesShown)
+            Guardar(v, "MoonAngularSize", v.MoonAngularSize)
+            v.StarCount = 0
+            v.CelestialBodiesShown = false
+            v.MoonAngularSize = 0
+        elseif v:IsA("Clouds") then
+            Guardar(v, "Cover", v.Cover)
+            Guardar(v, "Density", v.Density)
+            v.Cover = 0
+            v.Density = 0
+        elseif v:IsA("Atmosphere") then
+            Guardar(v, "Density", v.Density)
+            Guardar(v, "Haze", v.Haze)
+            Guardar(v, "Glare", v.Glare)
+            v.Density = 0
+            v.Haze = 0
+            v.Glare = 0
+        end
+    end)
+end
+
+local function Enfileirar(obj)
+    if not otimizacaoAtiva or not obj or naFila[obj] or guardado[obj] then return end
+    if #filaOtimizacao >= 800 then return end
+    naFila[obj] = true
+    filaOtimizacao[#filaOtimizacao + 1] = obj
+end
+
+-- dreno com lote adaptativo ao aparelho
+local function DrenarFila()
+    if drenandoFila then return end
+    drenandoFila = true
+    task.spawn(function()
+        while #filaOtimizacao > 0 do
+            if not otimizacaoAtiva then
+                table.clear(filaOtimizacao)
+                table.clear(naFila)
+                break
+            end
+            local lote = Perf.Lote()
+            for _ = 1, math.min(#filaOtimizacao, lote) do
+                local obj = filaOtimizacao[#filaOtimizacao]
+                filaOtimizacao[#filaOtimizacao] = nil
+                if obj then
+                    naFila[obj] = nil
+                    OtimizarObjeto(obj)
+                end
+            end
+            task.wait()
+        end
+        drenandoFila = false
+    end)
+end
+
+local function PassadaCompleta()
+    if passadaEmAndamento then return end
+    passadaEmAndamento = true
+    task.spawn(function()
+        -- Percorre em profundidade para nao criar uma lista gigante com
+        -- todos os descendentes do Workspace de uma so vez.
+        local pilha = {{itens = Workspace:GetChildren(), indice = 1}}
+        local processados = 0
+        local lote = Perf.Lote()
+
+        while #pilha > 0 do
+            if not otimizacaoAtiva then break end
+
+            local quadro = pilha[#pilha]
+            local obj = quadro.itens[quadro.indice]
+
+            if obj then
+                quadro.indice = quadro.indice + 1
+                OtimizarObjeto(obj)
+                processados = processados + 1
+
+                local filhos = obj:GetChildren()
+                if #filhos > 0 then
+                    pilha[#pilha + 1] = {itens = filhos, indice = 1}
+                end
+
+                if processados >= lote then
+                    processados = 0
+                    task.wait()
+                    lote = Perf.Lote()
+                end
+            else
+                pilha[#pilha] = nil
+            end
+        end
+
+        table.clear(pilha)
+        pilha = nil
+        passadaEmAndamento = false
+    end)
+end
+
+local function RestaurarEmLotes(callback)
+    local lista = {}
+    for inst, props in pairs(guardado) do
+        lista[#lista + 1] = {inst, props}
+    end
+    table.clear(guardado)
+
+    task.spawn(function()
+        local i = 1
+        while i <= #lista do
+            local fim = math.min(i + 39, #lista)
+            for k = i, fim do
+                local inst, props = lista[k][1], lista[k][2]
+                if inst then
+                    for prop, valor in pairs(props) do
+                        pcall(function()
+                            inst[prop] = valor
+                        end)
+                    end
+                end
+            end
+            i = fim + 1
+            task.wait()
+        end
+        table.clear(lista)
+        lista = nil
+        if callback then callback() end
+    end)
+end
+
+local function AplicarOtimizacao()
+    if otimizacaoAtiva then return end
+    otimizacaoAtiva = true
+
+    pcall(function()
+        luzGuardada = {
+            Qualidade = settings().Rendering.QualityLevel,
+            Detalhe = settings().Rendering.MeshPartDetail,
+            Sombras = Lighting.GlobalShadows,
+            FogEnd = Lighting.FogEnd,
+            FogStart = Lighting.FogStart,
+            Brilho = Lighting.Brightness,
+            Ambiente = Lighting.Ambient,
+            AmbienteExterno = Lighting.OutdoorAmbient,
+            Difusa = Lighting.EnvironmentDiffuseScale,
+            Especular = Lighting.EnvironmentSpecularScale,
+            Efeitos = {},
+            Terreno = {}
+        }
+
+        for _, eff in ipairs(Lighting:GetChildren()) do
+            if eff:IsA("PostEffect") then
+                luzGuardada.Efeitos[eff] = eff.Enabled
+                eff.Enabled = false
+            end
+        end
+
+        pcall(function()
+            settings().Rendering.MeshPartDetail = Enum.MeshDetailLevel.Low
+        end)
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        Lighting.GlobalShadows = false
+        Lighting.FogEnd = 9e9
+        Lighting.FogStart = 9e9
+        Lighting.Brightness = 2
+        Lighting.Ambient = Color3.fromRGB(178, 178, 178)
+        Lighting.OutdoorAmbient = Color3.fromRGB(178, 178, 178)
+        Lighting.EnvironmentDiffuseScale = 0
+        Lighting.EnvironmentSpecularScale = 0
+
+        local terreno = Workspace:FindFirstChildOfClass("Terrain")
+        if terreno then
+            luzGuardada.Terreno = {
+                WaterWaveSize = terreno.WaterWaveSize,
+                WaterWaveSpeed = terreno.WaterWaveSpeed,
+                WaterReflectance = terreno.WaterReflectance,
+                WaterTransparency = terreno.WaterTransparency,
+                Decoration = terreno.Decoration
+            }
+            terreno.WaterWaveSize = 0
+            terreno.WaterWaveSpeed = 0
+            terreno.WaterReflectance = 0
+            terreno.WaterTransparency = 1
+            terreno.Decoration = false
+        end
+    end)
+
+    if conexaoOtimizacao then
+        conexaoOtimizacao:Disconnect()
+        conexaoOtimizacao = nil
+    end
+    conexaoOtimizacao = Workspace.DescendantAdded:Connect(function(obj)
+        Enfileirar(obj)
+        DrenarFila()
+    end)
+
+    if conexaoLuz then
+        conexaoLuz:Disconnect()
+        conexaoLuz = nil
+    end
+    conexaoLuz = Lighting.ChildAdded:Connect(function(eff)
+        if otimizacaoAtiva and eff:IsA("PostEffect") then
+            pcall(function() eff.Enabled = false end)
+        end
+    end)
+
+    PassadaCompleta()
+end
+
+local function RemoverOtimizacao()
+    if not otimizacaoAtiva then return end
+    otimizacaoAtiva = false
+    table.clear(filaOtimizacao)
+    table.clear(naFila)
+
+    if conexaoOtimizacao then
+        conexaoOtimizacao:Disconnect()
+        conexaoOtimizacao = nil
+    end
+    if conexaoLuz then
+        conexaoLuz:Disconnect()
+        conexaoLuz = nil
+    end
+
+    pcall(function()
+        if luzGuardada then
+            settings().Rendering.QualityLevel = luzGuardada.Qualidade
+            pcall(function()
+                settings().Rendering.MeshPartDetail = luzGuardada.Detalhe
+            end)
+            Lighting.GlobalShadows = luzGuardada.Sombras
+            Lighting.FogEnd = luzGuardada.FogEnd
+            Lighting.FogStart = luzGuardada.FogStart
+            Lighting.Brightness = luzGuardada.Brilho
+            Lighting.Ambient = luzGuardada.Ambiente
+            Lighting.OutdoorAmbient = luzGuardada.AmbienteExterno
+            Lighting.EnvironmentDiffuseScale = luzGuardada.Difusa
+            Lighting.EnvironmentSpecularScale = luzGuardada.Especular
+            for eff, estado in pairs(luzGuardada.Efeitos) do
+                if eff and eff.Parent then
+                    eff.Enabled = estado
+                end
+            end
+            local terreno = Workspace:FindFirstChildOfClass("Terrain")
+            if terreno then
+                for prop, valor in pairs(luzGuardada.Terreno) do
+                    terreno[prop] = valor
+                end
+            end
+        end
+    end)
+
+    luzGuardada = nil
+    RestaurarEmLotes()
+end
+
+Modulos.GraphicsOptimizer = {
+    Aplicar = AplicarOtimizacao,
+    Remover = RemoverOtimizacao,
+    Enfileirar = Enfileirar
+}
+
+-- =========================================================
+-- INTERFACE
+-- =========================================================
+local gui = Instance.new("ScreenGui")
+gui.Name = "AutoNatalUltimateSave"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 100
+gui.Parent = raizInterface
+
+gui.Destroying:Connect(function()
+    DesconectarInterface()
+    LimparVisuaisDaExecucao()
+end)
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 240, 0, 292)
+frame.Position = UDim2.new(0.04, 0, 0.16, 0)
+frame.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.ClipsDescendants = true
+frame.Parent = gui
+
+local cFrame = Instance.new("UICorner")
+cFrame.CornerRadius = UDim.new(0, 8)
+cFrame.Parent = frame
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(55, 65, 85)
+stroke.Thickness = 1.5
+stroke.Parent = frame
+
+local titulo = Instance.new("TextLabel")
+titulo.Size = UDim2.new(0.80, 0, 0, 24)
+titulo.Position = UDim2.new(0.05, 0, 0, 0)
+titulo.BackgroundTransparency = 1
+titulo.Text = "NATAL FAST V4 + ESP FRUTA"
+titulo.TextColor3 = Color3.fromRGB(120, 255, 160)
+titulo.Font = Enum.Font.GothamBold
+titulo.TextSize = 9
+titulo.TextXAlignment = Enum.TextXAlignment.Left
+titulo.Parent = frame
+
+local btnMin = Instance.new("TextButton")
+btnMin.Size = UDim2.new(0, 22, 0, 20)
+btnMin.Position = UDim2.new(1, -26, 0, 2)
+btnMin.BackgroundColor3 = Color3.fromRGB(35, 40, 52)
+btnMin.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnMin.Font = Enum.Font.GothamBold
+btnMin.TextSize = 13
+btnMin.Text = "-"
+btnMin.Parent = frame
+
+local cMin = Instance.new("UICorner")
+cMin.CornerRadius = UDim.new(0, 4)
+cMin.Parent = btnMin
+
+ConectarInterface(btnMin.MouseButton1Click, function()
+    minimizado = not minimizado
+    frame.Size = minimizado and UDim2.new(0, 240, 0, 25) or UDim2.new(0, 240, 0, 292)
+    btnMin.Text = minimizado and "+" or "-"
+end)
+
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.new(0.90, 0, 0, 30)
+btn.Position = UDim2.new(0.05, 0, 0, 25)
+btn.BackgroundColor3 = Config.AutoNatalAtivo and Color3.fromRGB(35, 165, 85) or Color3.fromRGB(185, 45, 55)
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.Font = Enum.Font.GothamBold
+btn.TextSize = 12
+btn.Text = Config.AutoNatalAtivo and "DESLIGAR FARM" or "LIGAR FARM"
+btn.Parent = frame
+
+local cBtn = Instance.new("UICorner")
+cBtn.CornerRadius = UDim.new(0, 6)
+cBtn.Parent = btn
+
+local btnMelee = Instance.new("TextButton")
+btnMelee.Size = UDim2.new(0.43, 0, 0, 25)
+btnMelee.Position = UDim2.new(0.05, 0, 0, 61)
+btnMelee.BackgroundColor3 = (Config.ArmaNatal == "Melee") and Color3.fromRGB(45, 130, 230) or Color3.fromRGB(35, 38, 48)
+btnMelee.TextColor3 = (Config.ArmaNatal == "Melee") and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 185, 200)
+btnMelee.Font = Enum.Font.GothamBold
+btnMelee.TextSize = 10
+btnMelee.Text = "Estilo Luta"
+btnMelee.Parent = frame
+
+local cMelee = Instance.new("UICorner")
+cMelee.CornerRadius = UDim.new(0, 5)
+cMelee.Parent = btnMelee
+
+local btnSword = Instance.new("TextButton")
+btnSword.Size = UDim2.new(0.43, 0, 0, 25)
+btnSword.Position = UDim2.new(0.52, 0, 0, 61)
+btnSword.BackgroundColor3 = (Config.ArmaNatal == "Sword") and Color3.fromRGB(45, 130, 230) or Color3.fromRGB(35, 38, 48)
+btnSword.TextColor3 = (Config.ArmaNatal == "Sword") and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 185, 200)
+btnSword.Font = Enum.Font.GothamBold
+btnSword.TextSize = 10
+btnSword.Text = "Espada"
+btnSword.Parent = frame
+
+local cSword = Instance.new("UICorner")
+cSword.CornerRadius = UDim.new(0, 5)
+cSword.Parent = btnSword
+
+local btnSkills = Instance.new("TextButton")
+btnSkills.Size = UDim2.new(0.90, 0, 0, 22)
+btnSkills.Position = UDim2.new(0.05, 0, 0, 91)
+btnSkills.BackgroundColor3 = Config.SkillsInteligentes and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+btnSkills.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnSkills.Font = Enum.Font.GothamBold
+btnSkills.TextSize = 9
+btnSkills.Text = Config.SkillsInteligentes and "Skills: ON" or "Skills: OFF"
+btnSkills.Parent = frame
+
+local cSk = Instance.new("UICorner")
+cSk.CornerRadius = UDim.new(0, 5)
+cSk.Parent = btnSkills
+
+local btnOtimizar = Instance.new("TextButton")
+btnOtimizar.Size = UDim2.new(0.90, 0, 0, 22)
+btnOtimizar.Position = UDim2.new(0.05, 0, 0, 118)
+btnOtimizar.BackgroundColor3 = Config.OtimizarJogo and Color3.fromRGB(55, 115, 195) or Color3.fromRGB(45, 48, 58)
+btnOtimizar.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnOtimizar.Font = Enum.Font.GothamBold
+btnOtimizar.TextSize = 9
+btnOtimizar.Text = Config.OtimizarJogo and "Deixa Leve: ON" or "Deixa Leve: OFF"
+btnOtimizar.Parent = frame
+
+local cOtim = Instance.new("UICorner")
+cOtim.CornerRadius = UDim.new(0, 5)
+cOtim.Parent = btnOtimizar
+
+local btnEspFruta = Instance.new("TextButton")
+btnEspFruta.Size = UDim2.new(0.90, 0, 0, 22)
+btnEspFruta.Position = UDim2.new(0.05, 0, 0, 145)
+btnEspFruta.BackgroundColor3 = espFrutasAtivo and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+btnEspFruta.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnEspFruta.Font = Enum.Font.GothamBold
+btnEspFruta.TextSize = 9
+btnEspFruta.Text = espFrutasAtivo and "ESP fruta: ON" or "ESP fruta: OFF"
+btnEspFruta.Parent = frame
+
+local cEf = Instance.new("UICorner")
+cEf.CornerRadius = UDim.new(0, 5)
+cEf.Parent = btnEspFruta
+
+local btnModo = Instance.new("TextButton")
+btnModo.Size = UDim2.new(0.90, 0, 0, 22)
+btnModo.Position = UDim2.new(0.05, 0, 0, 172)
+btnModo.BackgroundColor3 = Color3.fromRGB(70, 55, 120)
+btnModo.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnModo.Font = Enum.Font.GothamBold
+btnModo.TextSize = 9
+btnModo.Text = "Modo: " .. Perf.modo
+btnModo.Parent = frame
+
+local cModo = Instance.new("UICorner")
+cModo.CornerRadius = UDim.new(0, 5)
+cModo.Parent = btnModo
+
+local btnIrFruta = Instance.new("TextButton")
+btnIrFruta.Size = UDim2.new(0.90, 0, 0, 22)
+btnIrFruta.Position = UDim2.new(0.05, 0, 0, 199)
+btnIrFruta.BackgroundColor3 = Color3.fromRGB(35, 95, 150)
+btnIrFruta.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnIrFruta.Font = Enum.Font.GothamBold
+btnIrFruta.TextSize = 9
+btnIrFruta.Text = "IR ATÉ A FRUTA"
+btnIrFruta.Parent = frame
+
+local cIf = Instance.new("UICorner")
+cIf.CornerRadius = UDim.new(0, 5)
+cIf.Parent = btnIrFruta
+
+local statusLbl = Instance.new("TextLabel")
+statusLbl.Size = UDim2.new(0.92, 0, 0, 18)
+statusLbl.Position = UDim2.new(0.04, 0, 0, 226)
+statusLbl.BackgroundTransparency = 1
+statusLbl.TextColor3 = Color3.fromRGB(130, 235, 255)
+statusLbl.Font = Enum.Font.GothamSemibold
+statusLbl.TextSize = 10
+statusLbl.Text = Config.AutoNatalAtivo and "Status: Auto-Resume Ativo!" or "Status: Parado (Save Delta ON)"
+statusLbl.Parent = frame
+
+local diagLbl = Instance.new("TextLabel")
+diagLbl.Size = UDim2.new(0.92, 0, 0, 18)
+diagLbl.Position = UDim2.new(0.04, 0, 0, 246)
+diagLbl.BackgroundTransparency = 1
+diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
+diagLbl.Font = Enum.Font.Gotham
+diagLbl.TextSize = 9
+diagLbl.Text = "FPS: -- | Alvos: -- | Modo: " .. Perf.modo
+diagLbl.Parent = frame
+
+local contLbl = Instance.new("TextLabel")
+contLbl.Size = UDim2.new(0.92, 0, 0, 18)
+contLbl.Position = UDim2.new(0.04, 0, 0, 266)
+contLbl.BackgroundTransparency = 1
+contLbl.TextColor3 = Color3.fromRGB(190, 195, 210)
+contLbl.Font = Enum.Font.Gotham
+contLbl.TextSize = 10
+contLbl.Text = ""
+contLbl.Parent = frame
+
+local function atualizarContadorUI()
+    local textoContador = "Presentes: " .. Config.PresentesNoServerAtual .. " | Total: " .. Config.TotalPresentesGeral
+    if contLbl.Text ~= textoContador then
+        contLbl.Text = textoContador
+    end
+end
+atualizarContadorUI()
+
+ConectarInterface(btnSkills.MouseButton1Click, function()
+    Config.SkillsInteligentes = not Config.SkillsInteligentes
+    btnSkills.BackgroundColor3 = Config.SkillsInteligentes and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+    btnSkills.Text = Config.SkillsInteligentes and "Skills: ON" or "Skills: OFF"
+    SolicitarSalvamento()
+end)
+
+ConectarInterface(btnOtimizar.MouseButton1Click, function()
+    Config.OtimizarJogo = not Config.OtimizarJogo
+
+    if Config.OtimizarJogo then
+        AplicarOtimizacao()
+        btnOtimizar.Text = "Deixa Leve: ON"
+        btnOtimizar.BackgroundColor3 = Color3.fromRGB(55, 115, 195)
+    else
+        RemoverOtimizacao()
+        btnOtimizar.Text = "Deixa Leve: OFF"
+        btnOtimizar.BackgroundColor3 = Color3.fromRGB(45, 48, 58)
+    end
+
+    SolicitarSalvamento()
+end)
+
+ConectarInterface(btnModo.MouseButton1Click, function()
+    local idx = 1
+    for i, nome in ipairs(ORDEM_MODOS) do
+        if nome == Perf.modo then idx = i break end
+    end
+    idx = (idx % #ORDEM_MODOS) + 1
+    Perf.modo = ORDEM_MODOS[idx]
+    Config.ModoDesempenho = Perf.modo
+    btnModo.Text = "Modo: " .. Perf.modo
+    diagLbl.Text = "FPS: " .. math.floor(Perf.fps) .. " | Alvos: -- | Modo: " .. Perf.modo
+    SolicitarSalvamento()
+end)
+
+if Config.OtimizarJogo then
+    AplicarOtimizacao()
+end
+
+-- =========================================================
+-- CLIQUE FANTASMA
+-- =========================================================
+local ultimoVisualClique = 0
+
+local function ClickFantasma(ponto, camCF)
+    if not CLICK_FANTASMA_ATIVO or not ponto then return end
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton1(ponto, camCF)
+    end)
+end
+
+local function PosTelaDe(part)
+    if not part or not part.Parent then return nil end
+    local cam = Workspace.CurrentCamera
+    if not cam then return nil end
+    local sp, naTela = cam:WorldToViewportPoint(part.Position)
+    if not naTela then return nil end
+    local vp = cam.ViewportSize
+    if sp.X < 0 or sp.Y < 0 or sp.X > vp.X or sp.Y > vp.Y then return nil end
+    return sp
+end
+
+local function MouseSobrePainel()
+    if not PULAR_CLIQUE_SOBRE_UI then return false end
+    local mx, my = mouse.X, mouse.Y
+    local p, s = frame.AbsolutePosition, frame.AbsoluteSize
+    return mx >= p.X and mx <= p.X + s.X and my >= p.Y and my <= p.Y + s.Y
+end
+
+local function ClickNoAlvo(part, vezes, comPulso)
+    if MouseSobrePainel() then return false end
+    local sp = PosTelaDe(part)
+    if not sp then return false end
+
+    local agora = os.clock()
+    if (agora - ultimoVisualClique) >= Perf.Cfg().visualClique then
+        ultimoVisualClique = agora
+        if comPulso then
+            MoverMiniMouse(sp.X, sp.Y)
+            PulsarMiniMouse()
+        else
+            PosicionarMiniMouseDireto(sp.X, sp.Y)
+        end
+    end
+
+    local ponto = Vector2.new(sp.X, sp.Y)
+    local camCF = Workspace.CurrentCamera.CFrame
+    for _ = 1, (vezes or 1) do
+        ClickFantasma(ponto, camCF)
+    end
+    return true
+end
+
+Modulos.ClickVisualManager = {
+    NoAlvo = ClickNoAlvo,
+    PosTela = PosTelaDe
+}
+
+-- =========================================================
+-- ALERTA
+-- =========================================================
+local alertaFrame = Instance.new("Frame")
+alertaFrame.Size = UDim2.new(0, 280, 0, 170)
+alertaFrame.Position = UDim2.new(0.5, -140, 0.03, 0)
+alertaFrame.BackgroundColor3 = Color3.fromRGB(45, 12, 16)
+alertaFrame.Visible = false
+alertaFrame.Active = true
+alertaFrame.Draggable = true
+alertaFrame.ZIndex = 20
+alertaFrame.Parent = gui
+
+local cAlerta = Instance.new("UICorner")
+cAlerta.CornerRadius = UDim.new(0, 10)
+cAlerta.Parent = alertaFrame
+
+local strokeAlerta = Instance.new("UIStroke")
+strokeAlerta.Color = Color3.fromRGB(255, 75, 75)
+strokeAlerta.Thickness = 2
+strokeAlerta.Parent = alertaFrame
+
+local tituloAlerta = Instance.new("TextLabel")
+tituloAlerta.Size = UDim2.new(1, 0, 0, 26)
+tituloAlerta.BackgroundTransparency = 1
+tituloAlerta.Text = "ALERTA DE ERRO DETECTADO!"
+tituloAlerta.TextColor3 = Color3.fromRGB(255, 110, 110)
+tituloAlerta.Font = Enum.Font.GothamBold
+tituloAlerta.TextSize = 12
+tituloAlerta.ZIndex = 21
+tituloAlerta.Parent = alertaFrame
+
+local boxErro = Instance.new("TextBox")
+boxErro.Size = UDim2.new(0.92, 0, 0, 96)
+boxErro.Position = UDim2.new(0.04, 0, 0, 28)
+boxErro.BackgroundColor3 = Color3.fromRGB(20, 10, 12)
+boxErro.TextColor3 = Color3.fromRGB(255, 220, 220)
+boxErro.Font = Enum.Font.Code
+boxErro.TextSize = 11
+boxErro.TextWrapped = true
+boxErro.MultiLine = true
+boxErro.ClearTextOnFocus = false
+boxErro.TextXAlignment = Enum.TextXAlignment.Left
+boxErro.TextYAlignment = Enum.TextYAlignment.Top
+boxErro.Text = ""
+boxErro.ZIndex = 21
+boxErro.Parent = alertaFrame
+
+local btnCopiarErro = Instance.new("TextButton")
+btnCopiarErro.Size = UDim2.new(0.58, 0, 0, 30)
+btnCopiarErro.Position = UDim2.new(0.04, 0, 0, 132)
+btnCopiarErro.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
+btnCopiarErro.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnCopiarErro.Font = Enum.Font.GothamBold
+btnCopiarErro.TextSize = 11
+btnCopiarErro.Text = "COPIAR ERRO"
+btnCopiarErro.ZIndex = 21
+btnCopiarErro.Parent = alertaFrame
+
+local cCop = Instance.new("UICorner")
+cCop.CornerRadius = UDim.new(0, 5)
+cCop.Parent = btnCopiarErro
+
+local btnFecharAlerta = Instance.new("TextButton")
+btnFecharAlerta.Size = UDim2.new(0.30, 0, 0, 30)
+btnFecharAlerta.Position = UDim2.new(0.66, 0, 0, 132)
+btnFecharAlerta.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+btnFecharAlerta.TextColor3 = Color3.fromRGB(255, 255, 255)
+btnFecharAlerta.Font = Enum.Font.GothamBold
+btnFecharAlerta.TextSize = 11
+btnFecharAlerta.Text = "FECHAR"
+btnFecharAlerta.ZIndex = 21
+btnFecharAlerta.Parent = alertaFrame
+
+local cFec = Instance.new("UICorner")
+cFec.CornerRadius = UDim.new(0, 5)
+cFec.Parent = btnFecharAlerta
+
+local function DisparaAlertaErro(origem, msg)
+    if not ExecucaoVisualAtiva() or not gui.Parent then return end
+    local textoErro = "[" .. origem .. "] " .. tostring(msg)
+    if textoErro == ultimoErroCompleto then return end
+    ultimoErroCompleto = textoErro
+
+    stroke.Color = Color3.fromRGB(255, 65, 65)
+    diagLbl.TextColor3 = Color3.fromRGB(255, 90, 90)
+    diagLbl.Text = "ERRO! Veja o alerta na tela"
+
+    boxErro.Text = textoErro
+    alertaFrame.Visible = true
+end
+
+Modulos.ErrorManager = { Alertar = DisparaAlertaErro }
+
+ConectarInterface(btnCopiarErro.MouseButton1Click, function()
+    if setclipboard then
+        setclipboard(boxErro.Text)
+        btnCopiarErro.Text = "COPIADO!"
+        task.wait(1)
+        if btnCopiarErro.Parent then
+            btnCopiarErro.Text = "COPIAR ERRO"
+        end
+    end
+end)
+
+ConectarInterface(btnFecharAlerta.MouseButton1Click, function()
+    alertaFrame.Visible = false
+end)
+
+ConectarInterface(btnMelee.MouseButton1Click, function()
+    getgenv().ArmaNatal = "Melee"
+    Config.ArmaNatal = "Melee"
+    btnMelee.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
+    btnMelee.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btnSword.BackgroundColor3 = Color3.fromRGB(35, 38, 48)
+    btnSword.TextColor3 = Color3.fromRGB(180, 185, 200)
+    SolicitarSalvamento()
+end)
+
+ConectarInterface(btnSword.MouseButton1Click, function()
+    getgenv().ArmaNatal = "Sword"
+    Config.ArmaNatal = "Sword"
+    btnSword.BackgroundColor3 = Color3.fromRGB(45, 130, 230)
+    btnSword.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btnMelee.BackgroundColor3 = Color3.fromRGB(35, 38, 48)
+    btnMelee.TextColor3 = Color3.fromRGB(180, 185, 200)
+    SolicitarSalvamento()
+end)
+
+-- =========================================================
+-- CACHE DE PARTES DO PERSONAGEM (sem varredura por frame)
+-- =========================================================
+local partesChar = setmetatable({}, {__mode = "k"})
+local conexaoPartesChar = nil
+
+local function RegistrarPartesChar(char)
+    if conexaoPartesChar then
+        conexaoPartesChar:Disconnect()
+        conexaoPartesChar = nil
+    end
+    partesChar = setmetatable({}, {__mode = "k"})
+
+    for _, d in ipairs(char:GetDescendants()) do
+        if d:IsA("BasePart") then
+            partesChar[d] = true
+            pcall(function() d.CanCollide = false end)
+        end
+    end
+
+    conexaoPartesChar = char.DescendantAdded:Connect(function(d)
+        if d:IsA("BasePart") then
+            partesChar[d] = true
+            pcall(function() d.CanCollide = false end)
+        end
+    end)
+end
+
+-- =========================================================
+-- RESPAWN
+-- =========================================================
+local function ResetarEstadoParaNovoVida()
+    if tweenAtual then
+        pcall(function() tweenAtual:Cancel() end)
+        tweenAtual = nil
+    end
+    destinoAtual = nil
+    cframeFlutuarTrava = nil
+    cframeGrupoTravado = nil
+    alvoMouseCFrame = nil
+    alvoMousePart = nil
+    esperandoCaixaQuebrar = false
+    boxAlvoAtual = nil
+    partAlvoAtual = nil
+    tentativasCaixa = 0
+    getgenv().IndoParaFruta = false
+    indoParaFruta = nil
+end
+
+lp.CharacterAdded:Connect(function(newChar)
+    reconectandoAgora = false
+    ResetarEstadoParaNovoVida()
+    RegistrarPartesChar(newChar)
+
+    if getgenv().AutoNatalAtivo then
+        statusLbl.Text = "Status: Renascendo..."
+        local hrp = newChar:WaitForChild("HumanoidRootPart", 7)
+        local hum = newChar:WaitForChild("Humanoid", 7)
+        if hrp and hum then
+            task.wait(0.7)
+            if getgenv().AutoNatalAtivo then
+                statusLbl.Text = "Status: Retomando farm..."
+                pcall(function()
+                    local commF = CommF()
+                    if commF then
+                        commF:InvokeServer("Buso")
+                    end
+                end)
+            end
+        end
+    end
+end)
+
+if lp.Character then
+    RegistrarPartesChar(lp.Character)
+end
+
+-- =========================================================
+-- NPC TRACKER
+-- =========================================================
+local cacheListaNPC = {t = 0, lista = {}}
+
+local function ApagarRegistroNPC(npc, contarAbate)
+    if not npc then return end
+    if npcsDaMinhaCaixa[npc] then
+        npcsDaMinhaCaixa[npc] = nil
+        estadoNPC[npc] = nil
+        if contarAbate then
+            Config.TotalNPCsGeral = Config.TotalNPCsGeral + 1
+            SolicitarSalvamento()
+        end
+    end
+    pcall(function()
+        local nHrp = npc:FindFirstChild("HumanoidRootPart")
+        if nHrp then
+            nHrp.Anchored = false
+            nHrp.CanCollide = false
+            if nHrp:FindFirstChild("NatalMobLockBP") then nHrp.NatalMobLockBP:Destroy() end
+            if nHrp:FindFirstChild("NatalMobLockBV") then nHrp.NatalMobLockBV:Destroy() end
+        end
+    end)
+end
+
+local function TentarCapturarSpawnDaCaixa(npc)
+    if not getgenv().AutoNatalAtivo then return end
+    if not npc or not npc:IsA("Model") or npc == lp.Character then return end
+    if npcsDaMinhaCaixa[npc] then return end
+
+    local janelaValida = esperandoCaixaQuebrar or (posCaixaQuebrada ~= nil and (tick() - horaCaixaQuebrada) <= 2.4)
+    if not janelaValida then return end
+
+    local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+    local nHrp = npc:WaitForChild("HumanoidRootPart", 1.4)
+    local hum = npc:FindFirstChildOfClass("Humanoid") or npc:WaitForChild("Humanoid", 1.4)
+    if not nHrp or not hum or hum.Health <= 0 then return end
+
+    local pontoRef = posCaixaQuebrada or (hrp and hrp.Position)
+    if not pontoRef then return end
+
+    if (nHrp.Position - pontoRef).Magnitude <= RAIO_SPAWN_CAIXA then
+        npcsDaMinhaCaixa[npc] = true
+        cacheListaNPC.t = 0
+        hum.Died:Connect(function()
+            ApagarRegistroNPC(npc, true)
+        end)
+    end
+end
+
+task.spawn(function()
+    while true do
+        local enemies = Workspace:FindFirstChild("Enemies") or Workspace:WaitForChild("Enemies", 20)
+        if enemies then
+            local connAdd = enemies.ChildAdded:Connect(TentarCapturarSpawnDaCaixa)
+            local connRem = enemies.ChildRemoved:Connect(function(child)
+                if npcsDaMinhaCaixa[child] then
+                    ApagarRegistroNPC(child, true)
+                end
+            end)
+            while enemies.Parent do
+                task.wait(2)
+            end
+            connAdd:Disconnect()
+            connRem:Disconnect()
+        else
+            task.wait(2)
+        end
+    end
+end)
+
+-- lista com TTL curto: várias rotinas por frame usam a mesma varredura
+local function NPCsVivos()
+    local agora = os.clock()
+    if (agora - cacheListaNPC.t) < TTL_LISTA_NPC then
+        return cacheListaNPC.lista
+    end
+    cacheListaNPC.t = agora
+
+    local vivos = {}
+    for npc in pairs(npcsDaMinhaCaixa) do
+        local hum = npc and npc:FindFirstChildOfClass("Humanoid")
+        local nHrp = npc and npc:FindFirstChild("HumanoidRootPart")
+        if npc and npc.Parent and hum and hum.Health > 0 and nHrp then
+            vivos[#vivos + 1] = npc
+        else
+            ApagarRegistroNPC(npc, hum and hum.Health <= 0)
+        end
+    end
+    cacheListaNPC.lista = vivos
+    return vivos
+end
+
+local ObterApenasNPCsDaMinhaCaixa = NPCsVivos
+
+-- =========================================================
+-- SESSÃO DE COMBATE
+-- =========================================================
+local SessaoID = nil
+
+local function ObterSessaoID()
+    if SessaoID then return SessaoID end
+    pcall(function()
+        if not getrenv or not getupvalues then return end
+        local sendHits = getrenv()._G and getrenv()._G.SendHitsToServer
+        if not sendHits then return end
+        local thread = getupvalues(sendHits)[1]
+        if not thread then return end
+        SessaoID = tostring(lp.UserId):sub(2, 4) .. tostring(thread):sub(10, 15)
+    end)
+    return SessaoID
+end
+
+task.spawn(function()
+    while true do
+        task.wait(25)
+        SessaoID = nil
+        ObterSessaoID()
+    end
+end)
+
+local cacheRemotes = nil
+local cacheRemotesTempo = 0
+
+local function ObterRemotes()
+    if cacheRemotes and (os.clock() - cacheRemotesTempo) < 5 then
+        return cacheRemotes
+    end
+    cacheRemotesTempo = os.clock()
+    local modules = ReplicatedStorage:FindFirstChild("Modules")
+    local net = modules and modules:FindFirstChild("Net")
+    cacheRemotes = {
+        attack = net and net:FindFirstChild("RE/RegisterAttack"),
+        hit = net and net:FindFirstChild("RE/RegisterHit")
+    }
+    return cacheRemotes
+end
+
+-- extras montado uma única vez por lote de disparos
+local function PrepararExtras(lista)
+    local extras = {}
+    for _, outro in ipairs(lista) do
+        local h = outro:FindFirstChild("HumanoidRootPart")
+        if h then
+            extras[#extras + 1] = {outro, h}
+        end
+    end
+    return extras
+end
+
+local function DispararHitEmTodos(lista, extras)
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum or hum.Health <= 0 then return end
+
+    local remotes = ObterRemotes()
+    local regAttack, regHit = remotes.attack, remotes.hit
+    if not regAttack or not regHit then return end
+
+    lista = lista or NPCsVivos()
+    if #lista == 0 then return end
+    extras = extras or PrepararExtras(lista)
+
+    local sessao = ObterSessaoID()
+    regAttack:FireServer(0.4)
+
+    for _, npc in ipairs(lista) do
+        local alvoHrp = npc:FindFirstChild("HumanoidRootPart")
+        if alvoHrp then
+            if sessao then
+                regHit:FireServer(alvoHrp, extras, nil, sessao)
+            else
+                regHit:FireServer(alvoHrp, extras)
+            end
+        end
+    end
+end
+
+-- =========================================================
+-- NPC: STUN ÚNICO + MANUTENÇÃO COM ORÇAMENTO
+-- =========================================================
+local function AplicarStunCompleto(npc)
+    if not cframeGrupoTravado then return end
+    local nHrp = npc:FindFirstChild("HumanoidRootPart")
+    local nHum = npc:FindFirstChildOfClass("Humanoid")
+    if not nHrp or not nHum or nHum.Health <= 0 then return end
+
+    local est = estadoNPC[npc]
+    if est and est.aplicado then return end
+    est = {}
+    estadoNPC[npc] = est
+
+    pcall(function()
+        nHum.WalkSpeed = 0
+        nHum.JumpPower = 0
+        nHum.AutoRotate = false
+        nHum.PlatformStand = true
+        nHum:ChangeState(Enum.HumanoidStateType.Physics)
+
+        nHrp.CanCollide = false
+        if nHrp.Size ~= Vector3.new(32, 32, 32) then
+            nHrp.Size = Vector3.new(32, 32, 32)
+        end
+        nHrp.AssemblyLinearVelocity = Vector3.zero
+        nHrp.AssemblyAngularVelocity = Vector3.zero
+
+        local bp = nHrp:FindFirstChild("NatalMobLockBP")
+        if not bp then
+            bp = Instance.new("BodyPosition")
+            bp.Name = "NatalMobLockBP"
+            bp.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+            bp.P = 100000
+            bp.D = 1000
+            bp.Parent = nHrp
+        end
+        bp.Position = cframeGrupoTravado.Position
+
+        local bv = nHrp:FindFirstChild("NatalMobLockBV")
+        if not bv then
+            bv = Instance.new("BodyVelocity")
+            bv.Name = "NatalMobLockBV"
+            bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+            bv.Velocity = Vector3.zero
+            bv.Parent = nHrp
+        end
+
+        nHrp.CFrame = cframeGrupoTravado
+        est.aplicado = true
+    end)
+end
+
+local function ManutencaoNPCs()
+    if not cframeGrupoTravado then return end
+    local lista = NPCsVivos()
+    if #lista == 0 then return end
+
+    local orcamento = Perf.Cfg().orcamentoNPC
+    for _, npc in ipairs(lista) do
+        if orcamento <= 0 then break end
+        local nHrp = npc:FindFirstChild("HumanoidRootPart")
+        if nHrp then
+            local est = estadoNPC[npc]
+            local desvio = (nHrp.Position - cframeGrupoTravado.Position).Magnitude
+            if not est or not est.aplicado then
+                orcamento -= 1
+                AplicarStunCompleto(npc)
+            elseif desvio > DESVIO_REANCORAR then
+                orcamento -= 1
+                pcall(function()
+                    local bp = nHrp:FindFirstChild("NatalMobLockBP")
+                    if bp then bp.Position = cframeGrupoTravado.Position end
+                    nHrp.CFrame = cframeGrupoTravado
+                end)
+            end
+        end
+    end
+end
+
+local function DefinirGrupoTravado(lista)
+    if #lista == 0 then
+        cframeGrupoTravado = nil
+        return
+    end
+    if cframeGrupoTravado then return end
+    local baseHrp = lista[1]:FindFirstChild("HumanoidRootPart")
+    if baseHrp then
+        cframeGrupoTravado = CFrame.new(baseHrp.Position)
+        pcall(function()
+            if sethiddenproperty then
+                sethiddenproperty(lp, "SimulationRadius", math.huge)
+            end
+        end)
+    end
+end
+
+local ultimoCicloNPC = 0
+
+RunService.Stepped:Connect(function()
+    if not getgenv().AutoNatalAtivo then return end
+    local agora = os.clock()
+    if (agora - ultimoCicloNPC) < Perf.Cfg().reancorar then return end
+    ultimoCicloNPC = agora
+
+    local lista = NPCsVivos()
+    if #lista == 0 then
+        cframeGrupoTravado = nil
+        return
+    end
+    DefinirGrupoTravado(lista)
+    ManutencaoNPCs()
+end)
+
+Modulos.NPCTracker = {
+    Vivos = NPCsVivos,
+    Apagar = ApagarRegistroNPC
+}
+
+-- =========================================================
+-- PRESENTES
+-- =========================================================
+local refreshSujo = false
+local function MarcarSujo()
+    refreshSujo = true
+end
+
+local function ObterBasePartReal(obj)
+    if not obj then return nil end
+    if obj:IsA("BasePart") then return obj end
+    if obj:IsA("Model") then
+        if obj.PrimaryPart and obj.PrimaryPart:IsA("BasePart") then
+            return obj.PrimaryPart
+        end
+        for _, desc in ipairs(obj:GetDescendants()) do
+            if desc:IsA("BasePart") then return desc end
+        end
+    end
+    return nil
+end
+
+local function PresenteAindaFechado(box)
+    if not box or not box.Parent then return false end
+    if presentesAbertosCache[box] then return false end
+    if box.Name ~= "ChristmasGiftBox" then return false end
+
+    if box:GetAttribute("Opened") == true or box:GetAttribute("Broken") == true then
+        presentesAbertosCache[box] = true
+        return false
+    end
+
+    local part = ObterBasePartReal(box)
+    if not part or not part.Parent then return false end
+    return true
+end
+
+local function PresenteJaQuebrou(box)
+    if not box or not box.Parent then return true end
+    if presentesAbertosCache[box] then return true end
+    if box.Name ~= "ChristmasGiftBox" then return true end
+    if box:GetAttribute("Opened") == true or box:GetAttribute("Broken") == true or box:GetAttribute("Open") == true then
+        return true
+    end
+    for _, d in ipairs(box:GetChildren()) do
+        if d.Name == "Opened" or d.Name == "Broken" or d.Name == "Open" then return true end
+        if d:IsA("ProximityPrompt") and d.Enabled == false then return true end
+    end
+    return false
+end
+
+local function ApagarPresenteAberto(box)
+    if not box then return end
+    presentesAbertosCache[box] = true
+    if espMap[box] then
+        pcall(function() espMap[box]:Destroy() end)
+        espMap[box] = nil
+    end
+end
+
+local function RemoverPresente(obj)
+    if presentesVivos[obj] then
+        presentesVivos[obj] = nil
+        totalPresentesVivos = math.max(totalPresentesVivos - 1, 0)
+        if espMap[obj] then
+            pcall(function() espMap[obj]:Destroy() end)
+            espMap[obj] = nil
+        end
+    end
+end
+
+local function RegistrarPresente(obj)
+    if not obj or presentesVivos[obj] then return end
+    if not obj:IsDescendantOf(Workspace) then return end
+    if not PresenteAindaFechado(obj) then return end
+
+    presentesVivos[obj] = {part = ObterBasePartReal(obj)}
+    totalPresentesVivos = totalPresentesVivos + 1
+    MarcarSujo()
+end
+
+local conexaoNovosPresentes = nil
+local conexaoSaidaPresentes = nil
+
+local function LigarRegistroPresentes()
+    if conexaoNovosPresentes then conexaoNovosPresentes:Disconnect() end
+    if conexaoSaidaPresentes then conexaoSaidaPresentes:Disconnect() end
+
+    conexaoNovosPresentes = Workspace.DescendantAdded:Connect(function(desc)
+        if desc.Name == "ChristmasGiftBox" then
+            RegistrarPresente(desc)
+            return
+        end
+        if desc:IsA("BasePart") then
+            local atual = desc.Parent
+            local voltas = 0
+            while atual and atual ~= Workspace and voltas < 4 do
+                local info = presentesVivos[atual]
+                if info then
+                    if not info.part then
+                        info.part = desc
+                        MarcarSujo()
+                    end
+                    break
+                end
+                atual = atual.Parent
+                voltas = voltas + 1
+            end
+        end
+    end)
+
+    conexaoSaidaPresentes = Workspace.DescendantRemoving:Connect(function(desc)
+        if presentesVivos[desc] then
+            RemoverPresente(desc)
+        end
+    end)
+end
+
+LigarRegistroPresentes()
+
+task.spawn(function()
+    local descs = Workspace:GetDescendants()
+    local i = 1
+    while i <= #descs do
+        local fim = math.min(i + 399, #descs)
+        for k = i, fim do
+            local d = descs[k]
+            if d.Name == "ChristmasGiftBox" then
+                RegistrarPresente(d)
+            end
+        end
+        i = fim + 1
+        task.wait()
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(1.5)
+        local pasta = Workspace:FindFirstChild("ChristmasGiftBoxes")
+        if pasta then
+            for _, obj in ipairs(pasta:GetChildren()) do
+                if not presentesVivos[obj] then
+                    RegistrarPresente(obj)
+                end
+            end
+        end
+    end
+end)
+
+-- Pool fixo de 32 registros temporarios: evita criar uma tabela para cada
+-- presente em cada atualizacao do ESP.
+local LIMITE_ESP_PRESENTES = 32
+local itensESPReuso = {}
+for i = 1, LIMITE_ESP_PRESENTES do
+    itensESPReuso[i] = {box = nil, part = nil, dist = math.huge}
+end
+
+-- Validacao leve exclusiva do ESP: usa a BasePart ja armazenada e evita
+-- chamar ObterBasePartReal/GetDescendants repetidamente durante cada atualizacao.
+local function PresenteValidoParaESP(obj, part)
+    if not obj or not obj.Parent or not part or not part.Parent then return false end
+    if presentesAbertosCache[obj] then return false end
+    if obj.Name ~= "ChristmasGiftBox" then return false end
+    if obj:GetAttribute("Opened") == true or obj:GetAttribute("Broken") == true then
+        return false
+    end
+    return true
+end
+
+local function AtualizarLocaisEEsp()
+    if not ExecucaoVisualAtiva() then return end
+    local ok, err = pcall(function()
+        local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+
+        for obj, bb in pairs(espMap) do
+            local info = presentesVivos[obj]
+            if not info or not PresenteValidoParaESP(obj, info.part) then
+                pcall(function() bb:Destroy() end)
+                espMap[obj] = nil
+            end
+        end
+
+        if not getgenv().AutoNatalAtivo then return end
+
+        -- Mantem os 32 presentes mais proximos sem montar uma lista temporaria
+        -- de todos os presentes encontrados.
+        local limite = math.min(Perf.Cfg().limiteEsp, LIMITE_ESP_PRESENTES)
+        local quantidade = 0
+
+        for obj, info in pairs(presentesVivos) do
+            local part = info.part
+            if PresenteValidoParaESP(obj, part) then
+                local dist = hrp and (hrp.Position - part.Position).Magnitude or 0
+                local baixo, alto = 1, quantidade
+
+                -- Busca binaria da posicao de insercao na lista ja ordenada.
+                while baixo <= alto do
+                    local meio = math.floor((baixo + alto) / 2)
+                    if itensESPReuso[meio].dist <= dist then
+                        baixo = meio + 1
+                    else
+                        alto = meio - 1
+                    end
+                end
+
+                local posicao = baixo
+                if posicao <= limite then
+                    if quantidade < limite then
+                        quantidade = quantidade + 1
+                    end
+                    for i = quantidade, posicao + 1, -1 do
+                        local destino = itensESPReuso[i]
+                        local origem = itensESPReuso[i - 1]
+                        destino.box = origem.box
+                        destino.part = origem.part
+                        destino.dist = origem.dist
+                    end
+                    local item = itensESPReuso[posicao]
+                    item.box = obj
+                    item.part = part
+                    item.dist = dist
+                end
+            end
+        end
+
+        -- Libera as referencias dos slots que nao foram usados nesta passada.
+        for i = quantidade + 1, LIMITE_ESP_PRESENTES do
+            local item = itensESPReuso[i]
+            item.box = nil
+            item.part = nil
+            item.dist = math.huge
+        end
+
+        -- Remove indicadores que deixaram de estar entre os 32 selecionados.
+        for obj, bb in pairs(espMap) do
+            local selecionado = false
+            for i = 1, quantidade do
+                if itensESPReuso[i].box == obj then
+                    selecionado = true
+                    break
+                end
+            end
+            if not selecionado then
+                pcall(function() bb:Destroy() end)
+                espMap[obj] = nil
+            end
+        end
+
+        if ultimoErroCompleto == "" then
+            local textoDiag = "FPS: " .. math.floor(Perf.fps) .. " | Alvos: " .. #NPCsVivos() .. " | Modo: " .. Perf.modo
+            if diagLbl.Text ~= textoDiag then
+                diagLbl.Text = textoDiag
+            end
+        end
+
+        for i = 1, quantidade do
+            local item = itensESPReuso[i]
+            local box, part = item.box, item.part
+            local bb = espMap[box]
+            if not bb then
+                bb = Instance.new("BillboardGui")
+                bb.Name = "PresenteESP"
+                bb.Size = UDim2.new(0, 105, 0, 20)
+                bb.StudsOffset = Vector3.new(0, 3, 0)
+                bb.AlwaysOnTop = true
+                bb.Parent = part
+
+                local lbl = Instance.new("TextLabel")
+                lbl.Name = "Dist"
+                lbl.Size = UDim2.new(1, 0, 1, 0)
+                lbl.BackgroundTransparency = 1
+                lbl.TextColor3 = Color3.fromRGB(0, 255, 130)
+                lbl.TextStrokeTransparency = 0.2
+                lbl.Font = Enum.Font.GothamBold
+                lbl.TextSize = 11
+                lbl.Text = "PRESENTE"
+                lbl.Parent = bb
+
+                espMap[box] = bb
+            end
+
+            local lbl = bb:FindFirstChild("Dist")
+            if lbl and hrp then
+                local textoDistancia = "[" .. math.floor((hrp.Position - part.Position).Magnitude) .. "m]"
+                if lbl.Text ~= textoDistancia then
+                    lbl.Text = textoDistancia
+                end
+            end
+        end
+    end)
+    if not ok then
+        DisparaAlertaErro("AtualizarESP", err)
+    end
+end
+
+task.spawn(function()
+    while ExecucaoVisualAtiva() do
+        if refreshSujo then
+            refreshSujo = false
+            AtualizarLocaisEEsp()
+            task.wait(0.05)
+        else
+            task.wait(Perf.Cfg().esp)
+            AtualizarLocaisEEsp()
+        end
+    end
+end)
+
+-- =========================================================
+-- FRUTAS
+-- =========================================================
+local RARIDADES = {
+    {"kitsune", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"dragon", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"leopard", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"yeti", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"gas", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"dough", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"venom", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"spirit", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"control", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"shadow", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"mammoth", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"rex", "MITICA", Color3.fromRGB(255, 90, 190)},
+    {"quake", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"gravity", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"paw", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"portal", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"rumble", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"blizzard", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"phoenix", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"sound", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"spider", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"buddha", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"love", "LENDARIA", Color3.fromRGB(255, 200, 60)},
+    {"magma", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"barrier", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"ghost", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"light", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"rubber", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"diamond", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"dark", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"sand", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"ice", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"falcon", "RARA", Color3.fromRGB(90, 170, 255)},
+    {"flame", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"spike", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"smoke", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"bomb", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"spring", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"chop", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"spin", "COMUM", Color3.fromRGB(210, 210, 210)},
+    {"rocket", "COMUM", Color3.fromRGB(210, 210, 210)}
+}
+
+local function ObterRaridade(nome)
+    local n = string.lower(nome)
+    for _, item in ipairs(RARIDADES) do
+        if string.find(n, item[1], 1, true) then
+            return item[2], item[3]
+        end
+    end
+    return "FRUTA", Color3.fromRGB(220, 220, 220)
+end
+
+local function DirecaoFlecha(de, para)
+    local dir = Vector3.new(para.X - de.X, 0, para.Z - de.Z)
+    if dir.Magnitude < 0.05 then return "•" end
+    local cam = Workspace.CurrentCamera
+    if not cam then return "•" end
+    local look = cam.CFrame.LookVector
+    local flatLook = Vector3.new(look.X, 0, look.Z)
+    if flatLook.Magnitude < 0.05 then flatLook = Vector3.new(0, 0, -1) end
+    local cross = flatLook:Cross(dir).Y
+    local dot = flatLook:Dot(dir)
+    local ang = math.deg(math.atan2(cross, dot))
+    if ang > -22.5 and ang <= 22.5 then return "↑"
+    elseif ang > 22.5 and ang <= 67.5 then return "↖"
+    elseif ang > 67.5 and ang <= 112.5 then return "←"
+    elseif ang > 112.5 and ang <= 157.5 then return "↙"
+    elseif ang > 157.5 or ang <= -157.5 then return "↓"
+    elseif ang > -67.5 and ang <= -22.5 then return "↗"
+    elseif ang > -112.5 and ang <= -67.5 then return "→"
+    else return "↘" end
+end
+
+local function ParteDaFruta(obj)
+    if not obj or not obj.Parent then return nil end
+    if obj:IsA("BasePart") then return obj end
+    if obj:IsA("Model") then
+        local h = obj:FindFirstChild("Handle")
+        if h and h:IsA("BasePart") then return h end
+        for _, d in ipairs(obj:GetDescendants()) do
+            if d:IsA("BasePart") then return d end
+        end
+    end
+    return nil
+end
+
+local function EhFruta(obj)
+    if not obj or not obj.Parent then return false end
+    if obj == lp.Character then return false end
+    if obj:IsA("Tool") then return false end
+    if not (obj:IsA("Model") or obj:IsA("BasePart")) then return false end
+
+    local n = string.lower(obj.Name)
+    if not (string.find(n, "fruit") or string.find(n, "fruta")) then return false end
+
+    for _, ex in ipairs({"dealer", "gacha", "spawner", "shop", "stand", "vendor", "citizen", "blox fruit"}) do
+        if string.find(n, ex) then return false end
+    end
+
+    if not obj:FindFirstChild("Handle") then
+        if not obj:FindFirstChildOfClass("ProximityPrompt") and not obj:GetAttribute("FruitId") and not obj:GetAttribute("Fruit") then
+            return false
+        end
+    end
+
+    return true
+end
+
+local function VoarAteFruta(obj)
+    local info = frutasConhecidas[obj]
+    if not info or not info.part or not info.part.Parent then return end
+
+    if tweenAtual then
+        pcall(function() tweenAtual:Cancel() end)
+        tweenAtual = nil
+    end
+    destinoAtual = nil
+    cframeFlutuarTrava = nil
+
+    getgenv().IndoParaFruta = true
+    indoParaFruta = obj
+
+    task.spawn(function()
+        local alvo = info.part.Position + Vector3.new(0, 3.2, 0)
+
+        while getgenv().IndoParaFruta and indoParaFruta == obj do
+            local char = lp.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if not hrp or not hum or hum.Health <= 0 then break end
+            if not info.part.Parent then break end
+
+            alvo = info.part.Position + Vector3.new(0, 3.2, 0)
+            local dist = (alvo - hrp.Position).Magnitude
+
+            if dist <= 4 then
+                hrp.CFrame = CFrame.new(alvo)
+                hrp.AssemblyLinearVelocity = Vector3.zero
+                break
+            end
+
+            local passo = math.clamp(300 / math.max(dist, 1) * 0.03, 0.06, 1)
+            hrp.CFrame = hrp.CFrame:Lerp(CFrame.new(alvo), passo)
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            task.wait(0.03)
+        end
+
+        while getgenv().IndoParaFruta and indoParaFruta == obj do
+            local char = lp.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if not hrp then break end
+            if not info.part.Parent then break end
+            hrp.CFrame = CFrame.new(info.part.Position + Vector3.new(0, 3.2, 0))
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            task.wait(0.05)
+        end
+    end)
+end
+
+local function RemoverFruta(obj, motivo)
+    local info = frutasConhecidas[obj]
+    if not info then return end
+    frutasConhecidas[obj] = nil
+    totalFrutasConhecidas = math.max(totalFrutasConhecidas - 1, 0)
+
+    if info.bb then pcall(function() info.bb:Destroy() end) end
+
+    if indoParaFruta == obj then
+        indoParaFruta = nil
+        getgenv().IndoParaFruta = false
+        if motivo then
+            statusLbl.Text = "Status: " .. motivo
+        end
+    end
+end
+
+local function CriarEspFruta(obj, part)
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "FrutaESP"
+    bb.Size = UDim2.new(0, 230, 0, 32)
+    bb.StudsOffset = Vector3.new(0, 3.4, 0)
+    bb.AlwaysOnTop = true
+    bb.MaxDistance = 6000
+    bb.Parent = part
+
+    local tit = Instance.new("TextLabel")
+    tit.Name = "Tit"
+    tit.Size = UDim2.new(1, 0, 0, 16)
+    tit.BackgroundTransparency = 1
+    tit.TextStrokeTransparency = 0.15
+    tit.Font = Enum.Font.GothamBold
+    tit.TextSize = 11
+    tit.Text = obj.Name
+    tit.Parent = bb
+
+    local inf = Instance.new("TextLabel")
+    inf.Name = "Inf"
+    inf.Size = UDim2.new(0, 0, 0, 14)
+    inf.Position = UDim2.new(0, 0, 0, 16)
+    inf.BackgroundTransparency = 1
+    inf.TextColor3 = Color3.fromRGB(255, 255, 255)
+    inf.TextStrokeTransparency = 0.15
+    inf.Font = Enum.Font.GothamSemibold
+    inf.TextSize = 10
+    inf.Text = "--"
+    inf.Parent = bb
+
+    return bb
+end
+
+local function DefinirEspFrutas(ativo)
+    espFrutasAtivo = ativo
+    Config.EspFrutas = ativo
+    btnEspFruta.Text = ativo and "ESP fruta: ON" or "ESP fruta: OFF"
+    btnEspFruta.BackgroundColor3 = ativo and Color3.fromRGB(40, 135, 95) or Color3.fromRGB(45, 48, 58)
+
+    if not ativo then
+        for obj, info in pairs(frutasConhecidas) do
+            if info.bb then pcall(function() info.bb:Destroy() end) end
+        end
+        frutasConhecidas = {}
+        totalFrutasConhecidas = 0
+    end
+
+    SolicitarSalvamento()
+end
+
+ConectarInterface(btnEspFruta.MouseButton1Click, function()
+    DefinirEspFrutas(not espFrutasAtivo)
+end)
+
+local contadorScanFruta = 0
+-- Amostra no maximo 10 frutas por vez; quando uma sair, a proxima pode ocupar a vaga.
+local LIMITE_FRUTAS = 10
+
+local function AtualizarFrutas()
+    if not ExecucaoVisualAtiva() or not espFrutasAtivo then return end
+
+    local ok, err = pcall(function()
+        local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+
+        for obj, info in pairs(frutasConhecidas) do
+            if not obj.Parent or not info.part or not info.part.Parent then
+                RemoverFruta(obj, "Fruta pega — retomando farm")
+            end
+        end
+
+        contadorScanFruta = contadorScanFruta + 1
+        if contadorScanFruta % 4 == 0 or totalFrutasConhecidas == 0 then
+            local function avaliar(obj)
+                if frutasConhecidas[obj] then return end
+                if totalFrutasConhecidas >= LIMITE_FRUTAS then return end
+                if not EhFruta(obj) then return end
+                local part = ParteDaFruta(obj)
+                if not part then return end
+
+                frutasConhecidas[obj] = {part = part, bb = CriarEspFruta(obj, part)}
+                totalFrutasConhecidas = totalFrutasConhecidas + 1
+            end
+
+            local pastaFrutas = Workspace:FindFirstChild("Fruits") or Workspace:FindFirstChild("Fruit")
+            if pastaFrutas then
+                for _, c in ipairs(pastaFrutas:GetChildren()) do
+                    avaliar(c)
+                end
+            end
+            for _, c in ipairs(Workspace:GetChildren()) do
+                avaliar(c)
+            end
+        end
+
+        for obj, info in pairs(frutasConhecidas) do
+            local part = info.part
+            if part and part.Parent and info.bb and info.bb.Parent then
+                local pos = part.Position
+                local d = hrp and math.floor((hrp.Position - pos).Magnitude) or 0
+                local rar, cor = ObterRaridade(obj.Name)
+                local alvoAtual = (indoParaFruta == obj)
+
+                local textoTitulo = obj.Name .. "  [" .. rar .. "]"
+                local corTitulo = alvoAtual and Color3.fromRGB(255, 230, 120) or cor
+                local textoInfo = DirecaoFlecha(hrp and hrp.Position or pos, pos)
+                    .. " " .. d .. "m  ("
+                    .. math.floor(pos.X) .. ", " .. math.floor(pos.Y) .. ", " .. math.floor(pos.Z) .. ")"
+
+                if info.bb.Tit.Text ~= textoTitulo then
+                    info.bb.Tit.Text = textoTitulo
+                end
+                if info.bb.Tit.TextColor3 ~= corTitulo then
+                    info.bb.Tit.TextColor3 = corTitulo
+                end
+                if info.bb.Inf.Text ~= textoInfo then
+                    info.bb.Inf.Text = textoInfo
+                end
+            end
+        end
+    end)
+    if not ok then
+        DisparaAlertaErro("AtualizarFrutas", err)
+    end
+end
+
+task.spawn(function()
+    while ExecucaoVisualAtiva() do
+        task.wait(Perf.Cfg().frutas)
+        if ExecucaoVisualAtiva() then
+            AtualizarFrutas()
+        end
+    end
+end)
+
+Modulos.FruitESP = { Atualizar = AtualizarFrutas, Ir = VoarAteFruta, Definir = DefinirEspFrutas }
+
+ConectarInterface(btnIrFruta.MouseButton1Click, function()
+    if getgenv().IndoParaFruta then
+        getgenv().IndoParaFruta = false
+        indoParaFruta = nil
+        statusLbl.Text = "Status: Retomando farm"
+        return
+    end
+
+    local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local melhor, menor = nil, math.huge
+    for obj, info in pairs(frutasConhecidas) do
+        if info.part and info.part.Parent then
+            local d = (info.part.Position - hrp.Position).Magnitude
+            if d < menor then
+                menor = d
+                melhor = obj
+            end
+        end
+    end
+
+    if melhor then
+        VoarAteFruta(melhor)
+    else
+        statusLbl.Text = "Status: Nenhuma fruta no mapa"
+    end
+end)
+
+-- =========================================================
+-- FLUTUAÇÃO (limitada a ~30Hz, sem varredura de descendentes)
+-- =========================================================
+local intervaloFlutuar = 1 / 30
+local ultimoFlutuar = 0
+
+RunService.Heartbeat:Connect(function()
+    local agora = os.clock()
+    if (agora - ultimoFlutuar) < intervaloFlutuar then return end
+    ultimoFlutuar = agora
+
+    local ok, err = pcall(function()
+        local char = lp.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+        if getgenv().AutoNatalAtivo and hrp and hum and hum.Health > 0 then
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+
+            if not hum.PlatformStand then
+                hum.PlatformStand = true
+            end
+
+            if not hrp:FindFirstChild("NatalFlutuarBV") then
+                local bv = Instance.new("BodyVelocity")
+                bv.Name = "NatalFlutuarBV"
+                bv.MaxForce = Vector3.new(100000, 100000, 100000)
+                bv.Velocity = Vector3.zero
+                bv.Parent = hrp
+            end
+
+            if cframeFlutuarTrava and not getgenv().IndoParaFruta then
+                hrp.CFrame = cframeFlutuarTrava
+            end
+        else
+            cframeFlutuarTrava = nil
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
+            if hrp then
+                local bv = hrp:FindFirstChild("NatalFlutuarBV")
+                if bv then bv:Destroy() end
+            end
+        end
+    end)
+    if not ok then
+        DisparaAlertaErro("FlutuarHeartbeat", err)
+    end
+end)
+
+-- =========================================================
+-- VOO
+-- =========================================================
+local function VoarComTween(targetPos, olharPos)
+    local ok, err = pcall(function()
+        local char = lp.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not hrp or not hum or hum.Health <= 0 then return end
+
+        local targetCF = olharPos and CFrame.lookAt(targetPos, olharPos) or CFrame.new(targetPos)
+        local dist = (targetPos - hrp.Position).Magnitude
+
+        if dist <= SALTO_INSTANTANEO then
+            if tweenAtual then
+                tweenAtual:Cancel()
+                tweenAtual = nil
+            end
+            destinoAtual = nil
+            cframeFlutuarTrava = targetCF
+            hrp.CFrame = targetCF
+            return
+        end
+
+        cframeFlutuarTrava = nil
+
+        if tweenAtual and tweenAtual.PlaybackState == Enum.PlaybackState.Playing and destinoAtual
+            and (destinoAtual - targetPos).Magnitude < 4 then
+            return
+        end
+
+        if tweenAtual then tweenAtual:Cancel() end
+        destinoAtual = targetPos
+        local tempo = math.max(dist / VELOCIDADE_TWEEN, 0.04)
+        tweenAtual = TweenService:Create(hrp, TweenInfo.new(tempo, Enum.EasingStyle.Linear), {CFrame = targetCF})
+        tweenAtual:Play()
+    end)
+    if not ok then
+        DisparaAlertaErro("VoarComTween", err)
+    end
+end
+
+-- =========================================================
+-- HAKI + ARMA
+-- =========================================================
+local function AutoHakiEArma()
+    local ok, err = pcall(function()
+        local char = lp.Character
+        if not char then return end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not hum or hum.Health <= 0 then return end
+
+        if not char:FindFirstChild("HasBuso") then
+            local commF = CommF()
+            if commF then
+                commF:InvokeServer("Buso")
+            end
+        end
+
+        local equipada = char:FindFirstChildOfClass("Tool")
+        if not equipada or equipada.ToolTip ~= getgenv().ArmaNatal then
+            local bp = lp:FindFirstChild("Backpack")
+            if bp then
+                for _, item in ipairs(bp:GetChildren()) do
+                    if item:IsA("Tool") and item.ToolTip == getgenv().ArmaNatal then
+                        hum:EquipTool(item)
+                        break
+                    end
+                end
+            end
+        end
+    end)
+    if not ok then
+        DisparaAlertaErro("AutoHakiEArma", err)
+    end
+end
+
+-- =========================================================
+-- SKILLS
+-- =========================================================
+local function AcionarSkillCompleta(letra, keyCode, posAlvo)
+    local cam = Workspace.CurrentCamera
+    local screenPos = cam and cam:WorldToViewportPoint(posAlvo)
+    local mx = (screenPos and screenPos.X) or 400
+    local my = (screenPos and screenPos.Y) or 300
+
+    if screenPos then
+        MoverMiniMouse(mx, my)
+        PulsarMiniMouse()
+    end
+
+    pcall(function()
+        VirtualInputManager:SendMouseMoveEvent(mx, my, game)
+    end)
+
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+    end)
+
+    local playerGui = lp:FindFirstChild("PlayerGui")
+    local skillsGui = playerGui and playerGui:FindFirstChild("Main") and playerGui.Main:FindFirstChild("Skills")
+    if skillsGui then
+        for _, obj in ipairs(skillsGui:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local n = string.upper(obj.Name)
+                local t = string.upper(obj.Text or "")
+                if n == letra or t == letra or string.find(n, "^" .. letra) then
+                    pcall(function()
+                        if firesignal then
+                            firesignal(obj.MouseButton1Down)
+                        end
+                    end)
+                end
+            end
+        end
+    end
+
+    task.wait(0.05)
+
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, true, game, 1)
+        task.wait(0.03)
+        VirtualInputManager:SendMouseButtonEvent(mx, my, 0, false, game, 1)
+    end)
+
+    if skillsGui then
+        for _, obj in ipairs(skillsGui:GetDescendants()) do
+            if obj:IsA("GuiButton") and obj.Visible then
+                local n = string.upper(obj.Name)
+                local t = string.upper(obj.Text or "")
+                if n == letra or t == letra or string.find(n, "^" .. letra) then
+                    pcall(function()
+                        if firesignal then
+                            firesignal(obj.MouseButton1Up)
+                            firesignal(obj.MouseButton1Click)
+                        end
+                    end)
+                end
+            end
+        end
+    end
+end
+
+local function UsarSkillsComMouseNosNPCs(listaNPCs)
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local tool = char and char:FindFirstChildOfClass("Tool")
+
+    if not hrp or not hum or hum.Health <= 0 or not tool or tool.ToolTip ~= getgenv().ArmaNatal or #listaNPCs == 0 then
+        return false
+    end
+
+    local refHrp = listaNPCs[1]:FindFirstChild("HumanoidRootPart")
+    if not refHrp then return false end
+
+    local centro = cframeGrupoTravado or refHrp.CFrame
+    local usouAlguma = false
+
+    local listaSkills = {
+        {letra = "Z", code = Enum.KeyCode.Z},
+        {letra = "X", code = Enum.KeyCode.X},
+        {letra = "C", code = Enum.KeyCode.C}
+    }
+
+    for _, sk in ipairs(listaSkills) do
+        if not getgenv().AutoNatalAtivo or hum.Health <= 0 then break end
+        if tick() < (cooldownsSkill[sk.letra] or 0) then continue end
+
+        local vivosAgora = NPCsVivos()
+        if #vivosAgora == 0 then break end
+
+        local tAtual = char:FindFirstChildOfClass("Tool")
+        if not tAtual or tAtual.ToolTip ~= getgenv().ArmaNatal then break end
+
+        local baseAlvo = cframeGrupoTravado or centro
+        alvoMouseCFrame = baseAlvo
+        alvoMousePart = refHrp
+        cframeFlutuarTrava = CFrame.lookAt(hrp.Position, baseAlvo.Position)
+        hrp.CFrame = cframeFlutuarTrava
+
+        cooldownsSkill[sk.letra] = tick() + (temposSkill[sk.letra] or 6)
+        usouAlguma = true
+
+        AcionarSkillCompleta(sk.letra, sk.code, baseAlvo.Position)
+        DispararHitEmTodos()
+        task.wait(0.1)
+    end
+
+    alvoMouseCFrame = nil
+    alvoMousePart = nil
+    return usouAlguma
+end
+
+task.spawn(function()
+    while true do
+        if getgenv().AutoNatalAtivo and Config.SkillsInteligentes and not getgenv().GirandoGacha and not getgenv().IndoParaFruta then
+            local ok, err = pcall(function()
+                local char = lp.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local npcsPerto = NPCsVivos()
+
+                if #npcsPerto > 0 and hrp and hum and hum.Health > 0 then
+                    local alvoHrp = npcsPerto[1]:FindFirstChild("HumanoidRootPart")
+                    if alvoHrp and (hrp.Position - alvoHrp.Position).Magnitude <= 25 then
+                        UsarSkillsComMouseNosNPCs(npcsPerto)
+                    end
+                else
+                    alvoMouseCFrame = nil
+                    alvoMousePart = nil
+                end
+            end)
+            if not ok then
+                DisparaAlertaErro("AutoSkillsMouse", err)
+            end
+            task.wait(0.3)
+        else
+            alvoMouseCFrame = nil
+            alvoMousePart = nil
+            task.wait(0.1)
+        end
+    end
+end)
+
+-- =========================================================
+-- MELHOR ALVO NA TELA
+-- =========================================================
+local function MelhorParteNPC(root, lista)
+    local melhor, menor = nil, math.huge
+    for _, npc in ipairs(lista) do
+        local hrp = npc:FindFirstChild("HumanoidRootPart")
+        local hum = npc:FindFirstChildOfClass("Humanoid")
+        if hrp and hum and hum.Health > 0 then
+            local d = (hrp.Position - root.Position).Magnitude
+            if d < menor then
+                local sp = PosTelaDe(hrp)
+                if sp then
+                    melhor, menor = hrp, d
+                end
+            end
+        end
+    end
+    return melhor
+end
+
+-- =========================================================
+-- FAST CLICK COM TAXA DINÂMICA
+-- =========================================================
+task.spawn(function()
+    local acumuladorNPC = 0
+    local acumuladorCaixa = 0
+    local ultimoTempo = os.clock()
+
+    while true do
+        local agora = os.clock()
+        local dt = agora - ultimoTempo
+        ultimoTempo = agora
+
+        if getgenv().AutoNatalAtivo and not getgenv().GirandoGacha then
+            if dt > 0.25 then dt = 0.25 end
+            local cfg = Perf.Cfg()
+
+            acumuladorNPC = acumuladorNPC + dt * cfg.hits
+            local disparosNPC = math.min(math.floor(acumuladorNPC), 12)
+            acumuladorNPC = acumuladorNPC - disparosNPC
+
+            acumuladorCaixa = acumuladorCaixa + dt * 110
+            local cliquesCaixa = math.min(math.floor(acumuladorCaixa), 6)
+            acumuladorCaixa = acumuladorCaixa - cliquesCaixa
+
+            local ok, err = pcall(function()
+                local char = lp.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local tool = char and char:FindFirstChildOfClass("Tool")
+                if not hrp or not hum or hum.Health <= 0 then return end
+
+                if tool then
+                    local remote = tool:FindFirstChild("LeftClickRemote")
+                    if remote and remote:IsA("RemoteEvent") then
+                        local alvoPos = partAlvoAtual and partAlvoAtual.Position
+                            or (cframeGrupoTravado and cframeGrupoTravado.Position)
+                        local dir = alvoPos and (alvoPos - hrp.Position).Unit or Vector3.new(0, -1, 0)
+                        remote:FireServer(dir, 1)
+                    end
+                end
+
+                if disparosNPC > 0 then
+                    local listaAgora = NPCsVivos()
+                    if #listaAgora > 0 then
+                        local remotes = ObterRemotes()
+                        local regAttack, regHit = remotes.attack, remotes.hit
+                        if regAttack and regHit then
+                            local extras = PrepararExtras(listaAgora)
+                            local sessao = ObterSessaoID()
+                            regAttack:FireServer(0.4)
+                            for _ = 1, disparosNPC do
+                                for _, npc in ipairs(listaAgora) do
+                                    local alvoHrp = npc:FindFirstChild("HumanoidRootPart")
+                                    if alvoHrp then
+                                        if sessao then
+                                            regHit:FireServer(alvoHrp, extras, nil, sessao)
+                                        else
+                                            regHit:FireServer(alvoHrp, extras)
+                                        end
+                                    end
+                                end
+                            end
+                        end
+
+                        local alvoNPC = MelhorParteNPC(hrp, listaAgora)
+                        if alvoNPC then
+                            alvoMouseCFrame = cframeGrupoTravado or CFrame.new(alvoNPC.Position)
+                            alvoMousePart = alvoNPC
+                            ClickNoAlvo(alvoNPC, CLICKS_VIRTUAIS_NPC, false)
+                        end
+                    end
+                end
+
+                if cliquesCaixa > 0 and boxAlvoAtual and partAlvoAtual then
+                    alvoMouseCFrame = CFrame.new(partAlvoAtual.Position)
+                    alvoMousePart = partAlvoAtual
+                    ClickNoAlvo(partAlvoAtual, CLICKS_VIRTUAIS_CAIXA, false)
+
+                    local remotes = ObterRemotes()
+                    local regAttack, regHit = remotes.attack, remotes.hit
+
+                    if regAttack and regHit then
+                        local todasPecas = {}
+                        for _, desc in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if desc:IsA("BasePart") and desc ~= partAlvoAtual then
+                                todasPecas[#todasPecas + 1] = {boxAlvoAtual, desc}
+                            end
+                        end
+                        local sessao = ObterSessaoID()
+                        regAttack:FireServer(0.4)
+                        for _ = 1, cliquesCaixa do
+                            if sessao then
+                                regHit:FireServer(partAlvoAtual, todasPecas, nil, sessao)
+                            else
+                                regHit:FireServer(partAlvoAtual, todasPecas)
+                            end
+                        end
+                    end
+
+                    if fireclickdetector then
+                        for _, cd in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if cd:IsA("ClickDetector") then fireclickdetector(cd) end
+                        end
+                    end
+                    if fireproximityprompt then
+                        for _, pp in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if pp:IsA("ProximityPrompt") then fireproximityprompt(pp) end
+                        end
+                    end
+                    if firetouchinterest then
+                        for _, ti in ipairs(boxAlvoAtual:GetDescendants()) do
+                            if ti:IsA("TouchTransmitter") and ti.Parent then
+                                firetouchinterest(hrp, ti.Parent, 0)
+                                firetouchinterest(hrp, ti.Parent, 1)
+                            end
+                        end
+                    end
+                end
+            end)
+            if not ok then
+                DisparaAlertaErro("FastClick", err)
+            end
+
+            task.wait()
+        else
+            acumuladorNPC = 0
+            acumuladorCaixa = 0
+            task.wait(0.04)
+        end
+    end
+end)
+
+-- =========================================================
+-- PRESENTE MAIS PRÓXIMO
+-- =========================================================
+local function PegarPresenteMaisProximo()
+    local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil, nil end
+
+    local maisPerto, partMaisPerto = nil, nil
+    local menorDist = math.huge
+
+    for obj, info in pairs(presentesVivos) do
+        local part = info.part
+        if part and part.Parent and PresenteAindaFechado(obj) then
+            local dist = (hrp.Position - part.Position).Magnitude
+            if dist < menorDist then
+                menorDist = dist
+                maisPerto = obj
+                partMaisPerto = part
+            end
+        end
+    end
+
+    return maisPerto, partMaisPerto
+end
+
+-- =========================================================
+-- LOOP PRINCIPAL
+-- =========================================================
+-- Evita reatribuir o mesmo texto de status a cada ciclo do farm.
+-- Não altera temporizadores, alvos, movimento ou sequência do farm.
+local function AtualizarStatusFarm(texto)
+    if statusLbl and statusLbl.Parent and statusLbl.Text ~= texto then
+        statusLbl.Text = texto
+    end
+end
+
+task.spawn(function()
+    local tempoInicioPresente = 0
+    local posUltimoPresente = nil
+
+    if getgenv().AutoNatalAtivo then
+        task.wait(1.4)
+        AtualizarLocaisEEsp()
+    end
+
+    while task.wait(0.03) do
+        if not getgenv().AutoNatalAtivo then
+            continue
+        end
+
+        local ok, err = pcall(function()
+            local char = lp.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+            if not hrp or not hum or hum.Health <= 0 then
+                ResetarEstadoParaNovoVida()
+                tempoInicioPresente = 0
+                AtualizarStatusFarm("Status: Morreu - Aguardando Respawn")
+                return
+            end
+
+            AutoHakiEArma()
+
+            if getgenv().IndoParaFruta then
+                AtualizarStatusFarm("Status: Indo até a fruta (botão volta)")
+                return
+            end
+
+            if getgenv().GirandoGacha then
+                AtualizarStatusFarm("Status: Girando gacha...")
+                return
+            end
+
+            if boxAlvoAtual and (not PresenteAindaFechado(boxAlvoAtual) or PresenteJaQuebrou(boxAlvoAtual)) then
+                if posUltimoPresente then
+                    posCaixaQuebrada = posUltimoPresente
+                    horaCaixaQuebrada = tick()
+                end
+                esperandoCaixaQuebrar = false
+                ApagarPresenteAberto(boxAlvoAtual)
+                boxAlvoAtual = nil
+                partAlvoAtual = nil
+                tempoInicioPresente = 0
+                tentativasCaixa = 0
+
+                Config.PresentesNoServerAtual = Config.PresentesNoServerAtual + 1
+                Config.TotalPresentesGeral = Config.TotalPresentesGeral + 1
+                atualizarContadorUI()
+                SolicitarSalvamento()
+
+                boxAlvoAtual, partAlvoAtual = PegarPresenteMaisProximo()
+                AtualizarLocaisEEsp()
+            end
+
+            local listaNPCs = NPCsVivos()
+            if #listaNPCs > 0 then
+                if tweenAtual then
+                    tweenAtual:Cancel()
+                    tweenAtual = nil
+                end
+
+                DefinirGrupoTravado(listaNPCs)
+
+                local basePos = cframeGrupoTravado and cframeGrupoTravado.Position
+                    or listaNPCs[1].HumanoidRootPart.Position
+                local posFlutuarNPC = basePos + Vector3.new(0, ALTURA_EM_CIMA_NPC, 0)
+                VoarComTween(posFlutuarNPC, basePos)
+
+                local distNPC = (hrp.Position - posFlutuarNPC).Magnitude
+                if distNPC <= 14 then
+                    AtualizarStatusFarm("Status: Batendo em " .. #listaNPCs .. " NPCs (todos)")
+                else
+                    AtualizarStatusFarm("Status: Indo aos NPCs (" .. math.floor(distNPC) .. "m)")
+                end
+                return
+            end
+
+            if not boxAlvoAtual or not PresenteAindaFechado(boxAlvoAtual) then
+                boxAlvoAtual, partAlvoAtual = PegarPresenteMaisProximo()
+                tempoInicioPresente = 0
+                tentativasCaixa = 0
+                esperandoCaixaQuebrar = false
+            end
+
+            if boxAlvoAtual and partAlvoAtual then
+                posUltimoPresente = partAlvoAtual.Position
+                local posFlutuarPresente = partAlvoAtual.Position + Vector3.new(0, ALTURA_EM_CIMA_PRESENTE, 0)
+                VoarComTween(posFlutuarPresente, partAlvoAtual.Position)
+
+                local dist = (hrp.Position - posFlutuarPresente).Magnitude
+                if dist <= RAIO_QUEBRA_PRESENTE then
+                    esperandoCaixaQuebrar = true
+                    posCaixaQuebrada = partAlvoAtual.Position
+                    horaCaixaQuebrada = tick()
+
+                    if tempoInicioPresente == 0 then
+                        tempoInicioPresente = tick()
+                    end
+
+                    if (tick() - tempoInicioPresente) >= TEMPO_MAX_PRESENTE then
+                        if PresenteAindaFechado(boxAlvoAtual) and tentativasCaixa < TENTATIVAS_MAX_CAIXA then
+                            tentativasCaixa = tentativasCaixa + 1
+                            tempoInicioPresente = 0
+                        else
+                            local posRef = partAlvoAtual.Position
+                            ApagarPresenteAberto(boxAlvoAtual)
+                            boxAlvoAtual = nil
+                            partAlvoAtual = nil
+                            tempoInicioPresente = 0
+                            tentativasCaixa = 0
+                            esperandoCaixaQuebrar = false
+                            posCaixaQuebrada = posRef
+                            horaCaixaQuebrada = tick()
+
+                            Config.PresentesNoServerAtual = Config.PresentesNoServerAtual + 1
+                            Config.TotalPresentesGeral = Config.TotalPresentesGeral + 1
+                            atualizarContadorUI()
+                            SolicitarSalvamento()
+
+                            boxAlvoAtual, partAlvoAtual = PegarPresenteMaisProximo()
+                            AtualizarLocaisEEsp()
+                            return
+                        end
+                    end
+
+                    cframeFlutuarTrava = CFrame.lookAt(posFlutuarPresente, partAlvoAtual.Position)
+                    hrp.CFrame = cframeFlutuarTrava
+                    AtualizarStatusFarm("Status: Quebrando (" .. string.format("%.1f", tick() - tempoInicioPresente) .. "s / 1.0s)")
+                else
+                    esperandoCaixaQuebrar = false
+                    AtualizarStatusFarm("Status: Voando (" .. math.floor(dist) .. "m)")
+                end
+            else
+                esperandoCaixaQuebrar = false
+                cframeFlutuarTrava = hrp.CFrame
+                AtualizarStatusFarm("Status: Nenhum presente fechado!")
+                AtualizarLocaisEEsp()
+            end
+        end)
+
+        if not ok then
+            DisparaAlertaErro("LoopPrincipal", err)
+        end
+    end
+end)
+
+-- =========================================================
+-- LIGA / DESLIGA
+-- =========================================================
+ConectarInterface(btn.MouseButton1Click, function()
+    getgenv().AutoNatalAtivo = not getgenv().AutoNatalAtivo
+    Config.AutoNatalAtivo = getgenv().AutoNatalAtivo
+    SalvarConfiguracaoDelta()
+
+    if getgenv().AutoNatalAtivo then
+        ultimoErroCompleto = ""
+        npcsDaMinhaCaixa = {}
+        estadoNPC = setmetatable({}, {__mode = "k"})
+        cacheListaNPC.t = 0
+        SessaoID = nil
+        ObterSessaoID()
+        ResetarEstadoParaNovoVida()
+        stroke.Color = Color3.fromRGB(55, 65, 85)
+        diagLbl.TextColor3 = Color3.fromRGB(255, 190, 110)
+        btn.Text = "DESLIGAR FARM"
+        btn.BackgroundColor3 = Color3.fromRGB(35, 165, 85)
+        statusLbl.Text = "Status: Iniciando..."
+        AtualizarLocaisEEsp()
+    else
+        ResetarEstadoParaNovoVida()
+        npcsDaMinhaCaixa = {}
+        estadoNPC = setmetatable({}, {__mode = "k"})
+        cacheListaNPC.lista = {}
+        miniMouse.Visible = false
+        btn.Text = "LIGAR FARM"
+        btn.BackgroundColor3 = Color3.fromRGB(185, 45, 55)
+        statusLbl.Text = "Status: Parado (Salvo no Delta)"
+        for obj, bb in pairs(espMap) do
+            if bb then bb:Destroy() end
+        end
+        espMap = {}
+    end
+end)
